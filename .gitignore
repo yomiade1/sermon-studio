@@ -1,0 +1,11 @@
+target/
+node_modules/
+dist/
+.svelte-kit/
+*.log
+.DS_Store
+Thumbs.db
+*.pfx
+*.p12
+*.key
+.env

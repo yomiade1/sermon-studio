@@ -1,0 +1,56 @@
+# Status
+
+Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
+
+**Current phase:** none started. Waiting for the owner to merge the plan and say "start Phase 1".
+
+## Phase 1: Foundation
+
+| Package | State | Pull request | Notes |
+| --- | --- | --- | --- |
+| P1-01 Workspace and CI | not started | | |
+| P1-02 Golden files from the legacy app | not started | | Needs `yomiade1/sermon-project` attached |
+| P1-03 Design system | not started | | |
+| P1-04 Core types and canonical JSON | not started | | After P1-01 |
+| P1-05 Store and legacy import | not started | | After P1-04 |
+| P1-06 Speech engine benchmark and decision | not started | | Needs real services from the owner |
+| P1-07 Editor spike | not started | | After P1-03 |
+| P1-08 App shell | not started | | After P1-03 and P1-05 |
+
+**Gate:** not checked.
+
+## Phase 2: Engine and library
+
+Not started. Packages P2-01 to P2-09.
+
+## Phase 3: Review
+
+Not started. Packages P3-01 to P3-09.
+
+## Phase 4: Publish and trust
+
+Not started. Packages P4-01 to P4-10.
+
+## Phase 5: Hardening and release
+
+Not started. Packages P5-01 to P5-08.
+
+## Decisions
+
+| Date | Decision | By |
+| --- | --- | --- |
+| 2026-11-28 | Rebuild in Rust with a Tauri 2 and WebView2 interface | Owner |
+| 2026-11-28 | Look: Studio only; Lamplight dropped | Owner |
+| 2026-11-28 | New repository `yomiade1/sermon-studio`; five phases | Owner |
+
+## Open questions for the owner
+
+1. Which ten real services can be used for the speech benchmark, and where will they be kept (not in this repository)?
+2. Who buys and holds the code-signing certificate? It gates Phase 4.
+3. Should the three urgent fixes to 1.1.x go ahead in `yomiade1/sermon-project` now?
+4. Are MP3 export, chapters and language choice confirmed for the first release?
+5. Licence for this repository.
+
+## Deferred until after release
+
+Batch details and batch publish, podcast feed file, custom shortcuts, macOS and Linux builds.
