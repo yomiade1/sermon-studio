@@ -1,0 +1,1017 @@
+<title>Sermon Studio Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* Layout: one window, one sermon, one next step. A quiet library on the left; the open sermon fills
+   the page with three steps (Boundaries, Transcript, Publish) and a transport bar that never moves.
+   Amber means "you are here" (playhead, the word being spoken). Blue is the one action to press. */
+:root{
+  --bg:#F4F5F8;--surface:#FFFFFF;--surface-2:#F8F9FB;--sunken:#ECEEF2;--sidebar:#E9ECF1;
+  --text:#16181D;--muted:#4D5361;--subtle:#626977;--border:#DCDFE6;--border-strong:#858C9B;
+  --accent:#1D4FD7;--accent-hover:#163FB0;--on-accent:#FFFFFF;--accent-soft:#E6EDFF;--accent-ink:#163A9E;
+  --now:#D9982F;--now-soft:#FBEBC8;--on-now:#1D1915;
+  --ok:#1A6E36;--ok-soft:#E3F3E7;--warn:#7A5000;--warn-soft:#FBF0D0;--danger:#B3261E;--danger-soft:#FBE7E5;
+  --focus:#1D4FD7;--wave:#B9BEC9;--wave-in:#2A2F3A;
+  --s-music:#7D4FA5;--s-scripture:#00687D;--s-prayer:#936F38;--s-preach:#1D4FD7;--s-other:#8A91A0;
+  --shadow-1:0 1px 2px rgba(22,24,29,.06),0 2px 8px rgba(22,24,29,.05);--shadow-2:0 12px 40px rgba(22,24,29,.18);
+  --font-ui:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
+  --font-display:"Segoe UI Variable Display","Segoe UI",Inter,system-ui,sans-serif;
+  --font-read:"Source Serif 4","Sitka Text","Iowan Old Style",Georgia,serif;
+  --r-s:6px;--r-m:10px;--r-l:14px;
+  --gl:max(16px,env(safe-area-inset-left,0px));--gr:max(16px,env(safe-area-inset-right,0px));
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F1115;--surface:#181B21;--surface-2:#1E222A;--sunken:#0B0D10;--sidebar:#14171C;
+  --text:#F1F3F7;--muted:#B4BAC6;--subtle:#969DAA;--border:#2B303A;--border-strong:#6C7381;
+  --accent:#86AEFF;--accent-hover:#A7C4FF;--on-accent:#0A1A3F;--accent-soft:#1B2A4D;--accent-ink:#C5D7FF;
+  --now:#F0B95A;--now-soft:#4A3716;--on-now:#1A0D06;
+  --ok:#7CC48C;--ok-soft:#14301C;--warn:#E9B44C;--warn-soft:#3A2C0C;--danger:#FF8A80;--danger-soft:#40191A;
+  --focus:#86AEFF;--wave:#4A505C;--wave-in:#E8EBF1;
+  --s-music:#B48FE0;--s-scripture:#3FC4D9;--s-prayer:#D6A75F;--s-preach:#86AEFF;--s-other:#7A8190;
+  --shadow-1:0 1px 2px rgba(0,0,0,.5);--shadow-2:0 12px 40px rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1115;--surface:#181B21;--surface-2:#1E222A;--sunken:#0B0D10;--sidebar:#14171C;
+  --text:#F1F3F7;--muted:#B4BAC6;--subtle:#969DAA;--border:#2B303A;--border-strong:#6C7381;
+  --accent:#86AEFF;--accent-hover:#A7C4FF;--on-accent:#0A1A3F;--accent-soft:#1B2A4D;--accent-ink:#C5D7FF;
+  --now:#F0B95A;--now-soft:#4A3716;--on-now:#1A0D06;
+  --ok:#7CC48C;--ok-soft:#14301C;--warn:#E9B44C;--warn-soft:#3A2C0C;--danger:#FF8A80;--danger-soft:#40191A;
+  --focus:#86AEFF;--wave:#4A505C;--wave-in:#E8EBF1;
+  --s-music:#B48FE0;--s-scripture:#3FC4D9;--s-prayer:#D6A75F;--s-preach:#86AEFF;--s-other:#7A8190;
+  --shadow-1:0 1px 2px rgba(0,0,0,.5);--shadow-2:0 12px 40px rgba(0,0,0,.6);color-scheme:dark}
+:root[data-contrast="more"]{--muted:var(--text);--subtle:var(--text);--border:var(--border-strong);--border-strong:var(--text)}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:400 1rem/1.45 var(--font-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+svg.i.sm{width:1rem;height:1rem}
+svg.i.solid{fill:currentColor;stroke:none}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:2.4rem;padding:0 .95rem;border-radius:var(--r-m);border:1px solid var(--border-strong);background:var(--surface);font-weight:600;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--sunken)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.quiet{border-color:transparent;background:transparent;font-weight:500}
+.btn.quiet:hover{background:var(--sunken)}
+.btn.sm{min-height:2rem;padding:0 .65rem;font-size:.92rem;border-radius:var(--r-s)}
+.btn.icon{padding:0;width:2.4rem}
+.btn.icon.sm{width:2rem}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.btn.danger{color:var(--danger)}
+kbd{font:500 .78rem var(--font-ui);padding:.1rem .35rem;border:1px solid var(--border-strong);border-radius:4px;color:var(--muted);background:var(--surface)}
+
+/* Shell */
+.app{height:100%;display:grid;grid-template-columns:15.5rem minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:.75rem;height:3.25rem;padding-left:var(--gl);padding-right:var(--gr);background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:.55rem;font:600 1rem var(--font-display);width:14.5rem;flex:none}
+.brand-mark{width:1.7rem;height:1.7rem;border-radius:8px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.cmd{flex:1;min-width:0;max-width:30rem;margin-inline:auto;display:flex;align-items:center;gap:.5rem;height:2.25rem;padding:0 .7rem;border:1px solid var(--border);border-radius:var(--r-m);background:var(--surface-2);color:var(--subtle);text-align:left}
+.cmd:hover{border-color:var(--border-strong)}
+.cmd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-actions{display:flex;gap:.15rem;margin-left:auto}
+.dot{position:relative}
+.dot[data-n]::after{content:attr(data-n);position:absolute;top:.2rem;right:.15rem;min-width:1rem;height:1rem;border-radius:1rem;background:var(--accent);color:var(--on-accent);font:700 .65rem/1rem var(--font-ui);text-align:center}
+.menu-btn{display:none}
+.side{background:var(--sidebar);border-right:1px solid var(--border);padding:.9rem .6rem .7rem var(--gl);display:flex;flex-direction:column;gap:.2rem;overflow:auto;padding-left:max(.6rem,env(safe-area-inset-left,0px))}
+.side h2{font:600 .74rem var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--subtle);padding:.9rem .6rem .35rem}
+.nav{display:flex;align-items:center;gap:.6rem;width:100%;min-height:2.3rem;padding:0 .6rem;border:0;border-radius:var(--r-s);background:transparent;text-align:left;font-weight:500}
+.nav:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
+.nav[aria-current="true"]{background:var(--surface);box-shadow:var(--shadow-1);font-weight:600}
+.nav .count{margin-left:auto;color:var(--subtle);font-size:.88rem}
+.nav span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-foot{margin-top:auto;padding-top:.8rem}
+.private{display:flex;gap:.5rem;padding:.6rem;margin-bottom:.4rem;border-radius:var(--r-m);background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--muted);font-size:.86rem;line-height:1.35}
+.main{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
+.scrim{display:none}
+
+/* Library */
+.page{flex:1;overflow:auto;padding:1.4rem var(--gr) 2.5rem var(--gl)}
+.page-in{max-width:58rem;margin-inline:auto;display:flex;flex-direction:column;gap:1.2rem}
+.page-head{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.page-head h1{font-size:1.7rem;font-weight:600;letter-spacing:-.01em;margin-right:auto}
+.field{display:flex;align-items:center;gap:.45rem;height:2.4rem;padding:0 .7rem;border:1px solid var(--border-strong);border-radius:var(--r-m);background:var(--surface)}
+.field input{border:0;background:transparent;outline:0;min-width:0;width:13rem}
+.field:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.next{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem 1.1rem;border-radius:var(--r-l);background:var(--accent-soft);color:var(--text)}
+.next .eyebrow{font:600 .76rem var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink)}
+.next h2{font-size:1.15rem;font-weight:600;margin:.1rem 0}
+.next p{color:var(--muted)}
+.next>div{flex:1;min-width:14rem}
+.month{font:600 .8rem var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--subtle);padding:.2rem .2rem .45rem}
+.list{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);overflow:hidden}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:.9rem;padding:.7rem .6rem .7rem .9rem;border-top:1px solid var(--border);position:relative}
+.row:first-child{border-top:0}
+.row:hover{background:var(--surface-2)}
+.row-open{position:absolute;inset:0;border:0;background:transparent;border-radius:0}
+.row-open:focus-visible{outline-offset:-3px}
+.plate{width:3rem;height:3rem;border-radius:var(--r-m);display:grid;place-items:center;text-align:center;font:600 .78rem/1.05 var(--font-read);color:#F6ECDC;padding:.15rem}
+.plate.none{background:var(--sunken);color:var(--subtle)}
+.row h3{font:600 1rem var(--font-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{color:var(--muted);font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .more{position:relative;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .6rem .2rem .45rem;border-radius:999px;font-size:.86rem;font-weight:600;white-space:nowrap;background:var(--sunken);color:var(--muted)}
+.pill.todo{background:var(--accent-soft);color:var(--accent-ink)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.bad{background:var(--danger-soft);color:var(--danger)}
+.prog{display:flex;flex-direction:column;gap:.3rem;width:13rem;font-size:.84rem;color:var(--muted)}
+.bar{height:.35rem;border-radius:1rem;background:var(--sunken);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:1rem;transition:width .4s}
+.empty{padding:2.5rem 1rem;text-align:center;color:var(--muted)}
+.drop-hint{border:1.5px dashed var(--border-strong);border-radius:var(--r-l);padding:1rem;text-align:center;color:var(--muted)}
+
+/* Workspace */
+.ws-head{background:var(--surface);border-bottom:1px solid var(--border);padding:.8rem var(--gr) 0 var(--gl)}
+.ws-title{display:flex;align-items:center;gap:.6rem}
+.ws-title h1:focus{outline:0}
+.ws-title h1{font-size:1.25rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-title .meta{color:var(--muted);font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-title .grow{flex:1;min-width:0}
+.tabs{display:flex;gap:.25rem;margin-top:.6rem;align-items:flex-end;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:.5rem;padding:.55rem .85rem .65rem;border:0;background:transparent;border-bottom:3px solid transparent;font-weight:500;color:var(--muted);white-space:nowrap}
+.tab .step{width:1.35rem;height:1.35rem;border-radius:50%;display:grid;place-items:center;font:700 .76rem var(--font-ui);border:1.5px solid var(--border-strong)}
+.tab[aria-selected="true"]{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.tab[aria-selected="true"] .step{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.tab.done .step{border-color:var(--ok);background:var(--ok);color:var(--surface)}
+.tab[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.save{margin-left:auto;padding-bottom:.7rem;color:var(--subtle);font-size:.86rem;display:flex;align-items:center;gap:.35rem;white-space:nowrap}
+.ws-body{flex:1;min-height:0;overflow:auto;position:relative}
+.pad{padding:1.2rem var(--gr) 2rem var(--gl)}
+.col{max-width:64rem;margin-inline:auto;display:flex;flex-direction:column;gap:1rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:1rem 1.1rem}
+.card h2{font:600 1rem var(--font-ui)}
+.hint{color:var(--muted);font-size:.92rem}
+.note{display:flex;gap:.7rem;padding:.8rem 1rem;border-radius:var(--r-m);background:var(--accent-soft)}
+.note.warn{background:var(--warn-soft)}
+.note.ok{background:var(--ok-soft)}
+.note.bad{background:var(--danger-soft)}
+.note strong{font-weight:600}
+.note>svg{margin-top:.1rem;color:var(--accent-ink)}
+.note.warn>svg{color:var(--warn)}.note.ok>svg{color:var(--ok)}.note.bad>svg{color:var(--danger)}
+
+/* Boundaries */
+.wave-wrap{position:relative;height:10.5rem;border-radius:var(--r-m);background:var(--surface-2);border:1px solid var(--border);touch-action:none;user-select:none}
+.wave-wrap canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.handle{position:absolute;top:0;bottom:0;width:2.75rem;margin-left:-1.375rem;border:0;background:transparent;cursor:ew-resize;padding:0;touch-action:none}
+.handle::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--text);border-radius:2px}
+.handle span{position:absolute;bottom:.35rem;padding:.12rem .45rem;border-radius:var(--r-s);background:var(--text);color:var(--surface);font:600 .78rem var(--font-ui);white-space:nowrap}
+.handle.start span{left:50%}.handle.end span{right:50%}
+.handle:focus-visible{outline:0}
+.handle:focus-visible::before{box-shadow:0 0 0 3px var(--focus)}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.86rem;color:var(--muted)}
+.legend i{display:inline-block;width:.7rem;height:.7rem;border-radius:3px;margin-right:.35rem;vertical-align:-1px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}
+.closeup .head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.closeup .head h2{margin-right:auto}
+.time-in{width:7.2rem;height:2rem;padding:0 .5rem;border:1px solid var(--border-strong);border-radius:var(--r-s);background:var(--surface);text-align:center}
+.words{margin-top:.7rem;font:400 1.05rem/1.9 var(--font-read)}
+.words button{border:0;background:transparent;padding:.05rem .2rem;border-radius:4px;font:inherit}
+.words button:hover{background:var(--sunken)}
+.words button.out{color:var(--subtle)}
+.words .cut{display:inline-block;width:3px;height:1.2em;background:var(--text);border-radius:2px;vertical-align:-.2em;margin:0 .25rem}
+.heard{width:100%;border-collapse:collapse;font-size:.94rem}
+.heard th{font:600 .78rem var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--subtle);text-align:left;padding:.35rem .5rem}
+.heard td{padding:.4rem .5rem;border-top:1px solid var(--border)}
+.heard tr.in td{background:color-mix(in srgb,var(--accent-soft) 60%,transparent)}
+.scroll-x{overflow-x:auto}
+.actions{position:sticky;bottom:0;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding:.8rem var(--gr) .8rem var(--gl);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--border)}
+.actions .grow{flex:1;min-width:10rem;color:var(--muted);font-size:.92rem}
+
+/* Transcript */
+.tx{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 21.5rem}
+.tx-main{min-width:0;min-height:0;display:flex;flex-direction:column}
+.tx-bar{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.55rem var(--gr) .55rem var(--gl);border-bottom:1px solid var(--border);background:var(--surface)}
+.seg{display:inline-flex;padding:2px;border-radius:var(--r-m);background:var(--sunken)}
+.seg button{border:0;background:transparent;padding:.3rem .7rem;border-radius:8px;font-weight:500;color:var(--muted);min-height:1.9rem}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-1)}
+.findbar{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.5rem var(--gr) .5rem var(--gl);background:var(--surface-2);border-bottom:1px solid var(--border)}
+.findbar input{height:2rem;padding:0 .55rem;border:1px solid var(--border-strong);border-radius:var(--r-s);background:var(--surface);width:11rem}
+.reader{flex:1;overflow:auto;padding:1.6rem var(--gr) 3rem var(--gl);scroll-behavior:smooth}
+.reader-in{max-width:44rem;margin-inline:auto}
+.para{display:grid;grid-template-columns:4.2rem minmax(0,1fr);gap:.4rem;padding:.35rem 0;border-radius:var(--r-m)}
+.para .tc{border:0;background:transparent;color:var(--subtle);font-size:.84rem;padding:.4rem .2rem 0 0;text-align:right;align-self:start;border-radius:var(--r-s)}
+.para .tc:hover{color:var(--accent-ink);text-decoration:underline}
+.para .body{font:400 1.16rem/1.75 var(--font-read);padding:.1rem .5rem;border-radius:var(--r-s);outline:0}
+.para .body:focus{background:var(--surface);box-shadow:0 0 0 1px var(--border-strong)}
+.para.now-p .tc{color:var(--text);font-weight:600}
+.w.low{text-decoration:underline dotted var(--warn);text-decoration-thickness:2px;text-underline-offset:4px}
+.w.sug{text-decoration:underline wavy var(--accent);text-underline-offset:4px}
+.w.now{background:var(--now-soft);box-shadow:0 0 0 2px var(--now-soft);border-radius:3px}
+.w.hit{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft);border-radius:3px}
+.w.flash{animation:flash 1.6s}
+@keyframes flash{0%,60%{background:var(--now);color:var(--on-now)}100%{background:transparent}}
+.mode-readable .para{grid-template-columns:minmax(0,1fr)}
+.mode-readable .tc{display:none}
+.mode-readable .w.low,.mode-readable .w.sug{text-decoration:none}
+.mode-readable .para .body{font-size:1.28rem}
+.tx-panel{border-left:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+.panel-head{padding:.9rem 1rem .7rem;border-bottom:1px solid var(--border)}
+.panel-head h2{font:600 1rem var(--font-ui);display:flex;align-items:center;gap:.5rem}
+.panel-list{flex:1;overflow:auto;padding:.7rem;display:flex;flex-direction:column;gap:.6rem}
+.chk{flex:none;border:1px solid var(--border);border-radius:var(--r-m);padding:.7rem .75rem;display:flex;flex-direction:column;gap:.5rem;background:var(--surface)}
+.chk.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.chk.done{background:var(--surface-2)}
+.chk .kind{display:flex;align-items:center;gap:.4rem;font:600 .8rem var(--font-ui);color:var(--muted)}
+.chk .kind .st{white-space:nowrap;margin-left:auto;color:var(--ok);display:flex;align-items:center;gap:.25rem}
+.chk q{font:400 1.02rem/1.45 var(--font-read);quotes:none}
+.chk .why{font-size:.88rem;color:var(--muted)}
+.chk .btns{display:flex;gap:.35rem;flex-wrap:wrap}
+.chk input{height:2rem;padding:0 .5rem;border:1px solid var(--border-strong);border-radius:var(--r-s);background:var(--surface);width:100%}
+.panel-toggle{display:none}
+
+/* Publish */
+.pub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24rem);gap:1rem;max-width:72rem;margin-inline:auto;align-items:start}
+.pub>div{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.6rem;margin-top:.7rem}
+.tile{display:flex;flex-direction:column;gap:.2rem;text-align:left;padding:.75rem .8rem;border:1px solid var(--border-strong);border-radius:var(--r-m);background:var(--surface)}
+.tile small{color:var(--muted);font-size:.86rem;line-height:1.3}
+.tile strong{font-weight:600;display:flex;align-items:center;gap:.4rem}
+.tile[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+.fgroup{margin-top:.8rem}
+.fgroup h3{font:600 .78rem var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--subtle);margin-bottom:.2rem}
+.frow{display:flex;align-items:center;gap:.6rem;padding:.4rem .2rem;border-top:1px solid var(--border);min-height:2.6rem}
+.frow:first-of-type{border-top:0}
+.frow input{width:1.15rem;height:1.15rem;accent-color:var(--accent);flex:none}
+.frow label{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 .6rem;align-items:baseline}
+.frow code{font:500 .9rem ui-monospace,"Cascadia Mono",Consolas,monospace}
+.frow small{color:var(--muted)}
+.tag-new{font:700 .68rem var(--font-ui);letter-spacing:.04em;text-transform:uppercase;padding:.1rem .35rem;border-radius:4px;background:var(--now-soft);color:var(--text)}
+.lbl{display:block;font-weight:600;margin-bottom:.3rem}
+.inp{width:100%;height:2.4rem;padding:0 .7rem;border:1px solid var(--border-strong);border-radius:var(--r-m);background:var(--surface)}
+select.inp{padding-right:.4rem}
+.err{color:var(--danger);font-size:.9rem;margin-top:.3rem;display:flex;gap:.35rem;align-items:center}
+.tree{list-style:none;margin:.6rem 0 0;padding:0;font-size:.92rem}
+.tree button{display:flex;align-items:center;gap:.5rem;width:100%;border:0;background:transparent;padding:.3rem .4rem;border-radius:var(--r-s);text-align:left}
+.tree button:hover{background:var(--sunken)}
+.tree button[aria-current="true"]{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.tree small{margin-left:auto;color:var(--subtle)}
+.preview{margin-top:.7rem;padding:.8rem;border-radius:var(--r-m);background:var(--surface-2);border:1px solid var(--border);font:400 .86rem/1.55 ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre-wrap;max-height:15rem;overflow:auto;overflow-wrap:anywhere}
+.ready{list-style:none;margin:.6rem 0 0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+.ready li{display:flex;gap:.5rem;align-items:flex-start}
+.ready .y{color:var(--ok)}.ready .n{color:var(--warn)}
+.link{border:0;background:transparent;padding:0;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.ref{font:600 1.5rem ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.04em}
+details.opt{border-top:1px solid var(--border);padding:.6rem 0}
+details.opt summary{font-weight:600;cursor:pointer}
+details.opt>div{padding-top:.6rem;display:flex;flex-direction:column;gap:.6rem}
+.switch{display:flex;align-items:center;gap:.7rem;justify-content:space-between}
+.switch input{appearance:none;width:2.6rem;height:1.5rem;border-radius:1rem;background:var(--border-strong);position:relative;flex:none;transition:background .12s;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:calc(1.5rem - 6px);height:calc(1.5rem - 6px);border-radius:50%;background:var(--surface);transition:transform .12s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(1.1rem)}
+
+/* Processing and failure states */
+.state{max-width:34rem;margin:2.5rem auto;display:flex;flex-direction:column;gap:1rem}
+.stages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.7rem}
+.stages li{display:flex;gap:.7rem;align-items:center;color:var(--muted)}
+.stages li.cur{color:var(--text);font-weight:600}
+.stages li.done{color:var(--text)}
+.stages .mk{width:1.4rem;height:1.4rem;border-radius:50%;border:1.5px solid var(--border-strong);display:grid;place-items:center;flex:none}
+.stages .done .mk{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.stages .cur .mk{border-color:var(--accent);border-top-color:transparent;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Transport */
+.transport{display:flex;align-items:center;gap:.5rem;padding:.5rem var(--gr) .5rem var(--gl);background:var(--surface);border-top:1px solid var(--border)}
+.transport .play{width:2.6rem;height:2.6rem;border-radius:50%;border:0;background:var(--text);color:var(--surface);display:grid;place-items:center;flex:none}
+.transport input[type=range]{flex:1;min-width:3rem;accent-color:var(--now);height:1.5rem}
+.transport .time{font-size:.9rem;color:var(--muted);white-space:nowrap}
+.transport select{height:2rem;border:1px solid var(--border-strong);border-radius:var(--r-s);background:var(--surface);padding:0 .3rem}
+
+/* Overlays */
+dialog{border:0;padding:0;border-radius:var(--r-l);background:var(--surface);color:var(--text);box-shadow:var(--shadow-2);width:min(34rem,calc(100vw - 2rem));max-height:calc(100% - 2rem)}
+dialog::backdrop{background:rgba(10,12,16,.45)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100vh - 2rem)}
+.dlg header{display:flex;align-items:center;gap:.6rem;padding:1rem 1.2rem .6rem}
+.dlg header h2{font-size:1.2rem;font-weight:600;margin-right:auto}
+.dlg .body{padding:.4rem 1.2rem 1rem;overflow:auto;display:flex;flex-direction:column;gap:.9rem}
+.dlg footer{display:flex;justify-content:flex-end;gap:.5rem;padding:.8rem 1.2rem;border-top:1px solid var(--border);flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem}
+.dropzone{border:1.5px dashed var(--border-strong);border-radius:var(--r-m);padding:1.2rem;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:.5rem;align-items:center}
+.filechip{display:flex;align-items:center;gap:.7rem;padding:.7rem .8rem;border-radius:var(--r-m);background:var(--surface-2);border:1px solid var(--border)}
+.filechip div{flex:1;min-width:0}
+.filechip strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set h3{font:600 .78rem var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--subtle);margin-bottom:.5rem}
+.set{display:flex;flex-direction:column;gap:.6rem;padding-bottom:.9rem;border-bottom:1px solid var(--border)}
+.set:last-child{border-bottom:0}
+.set .line{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+#palette{width:min(36rem,calc(100vw - 2rem));margin-top:12vh}
+#palette input{width:100%;height:3.1rem;border:0;border-bottom:1px solid var(--border);padding:0 1.1rem;background:transparent;outline:0;font-size:1.05rem}
+#palette ul{list-style:none;margin:0;padding:.4rem;max-height:20rem;overflow:auto}
+#palette li{display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem;border-radius:var(--r-s);cursor:pointer}
+#palette li[aria-selected="true"]{background:var(--accent-soft);color:var(--accent-ink)}
+#palette li small{margin-left:auto;color:var(--subtle)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;align-items:center}
+.pop{position:fixed;z-index:30;min-width:13rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);box-shadow:var(--shadow-2);padding:.3rem}
+.pop button{display:flex;align-items:center;gap:.6rem;width:100%;border:0;background:transparent;padding:.5rem .6rem;border-radius:var(--r-s);text-align:left}
+.pop button:hover,.pop button:focus-visible{background:var(--sunken)}
+.pop hr{border:0;border-top:1px solid var(--border);margin:.3rem 0}
+.pop .job{padding:.5rem .6rem;display:flex;flex-direction:column;gap:.3rem;width:17rem;max-width:calc(100vw - 3rem)}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(4.6rem + env(safe-area-inset-bottom,0px));z-index:40;display:flex;flex-direction:column;gap:.5rem;align-items:center;width:max-content;max-width:calc(100vw - 2rem)}
+.toast{display:flex;align-items:center;gap:.8rem;padding:.6rem .7rem .6rem 1rem;border-radius:var(--r-m);background:var(--text);color:var(--bg);box-shadow:var(--shadow-2);max-width:100%}
+.toast button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;padding:.2rem .4rem;border-radius:4px}
+.proto{font:600 .7rem var(--font-ui);letter-spacing:.05em;text-transform:uppercase;padding:.15rem .45rem;border-radius:4px;border:1px solid var(--border-strong);color:var(--muted)}
+
+@media (max-width:1040px){
+  .tx{grid-template-columns:minmax(0,1fr)}
+  .tx-panel{position:absolute;top:0;right:0;bottom:0;width:min(22rem,100%);z-index:5;box-shadow:var(--shadow-2);display:none}
+  .tx-panel.open{display:flex}
+  .panel-toggle{display:inline-flex}
+  .pub{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .menu-btn{display:inline-flex}
+  .brand{width:auto}.brand b,.brand .proto{display:none}
+  .top{gap:.4rem}
+  .cmd kbd{display:none}
+  .side{position:fixed;z-index:20;top:0;bottom:0;left:0;width:min(17rem,85vw);transform:translateX(-102%);transition:transform .16s;padding-top:calc(.9rem + env(safe-area-inset-top,0px))}
+  .side.open{transform:none;box-shadow:var(--shadow-2)}
+  .scrim.open{display:block;position:fixed;inset:0;z-index:19;background:rgba(10,12,16,.45);border:0}
+  .row{grid-template-columns:auto minmax(0,1fr) auto;row-gap:.3rem}
+  .row .status{grid-column:2/3;grid-row:2}
+  .row .more{grid-row:1/3;grid-column:3}
+  .prog{width:100%}
+  .para{grid-template-columns:minmax(0,1fr)}
+  .para .tc{text-align:left;padding:0 .5rem}
+  .ws-title .meta{white-space:normal}
+  .transport .skip,.transport .time .of{display:none}
+  .save{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+:root[data-motion="less"] *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+</style>
+
+<div class="app" id="app">
+  <header class="top">
+    <button class="btn quiet icon menu-btn" data-act="side" aria-label="Open the sidebar"><svg class="i"><use href="#i-menu"/></svg></button>
+    <div class="brand"><span class="brand-mark"><svg class="i sm"><use href="#i-wave"/></svg></span><b>Sermon Studio</b><span class="proto">Prototype</span></div>
+    <button class="cmd" data-act="palette" aria-label="Search sermons and commands"><svg class="i sm"><use href="#i-search"/></svg><span>Search sermons and commands</span><kbd>Ctrl K</kbd></button>
+    <div class="top-actions">
+      <button class="btn quiet icon dot" id="activityBtn" data-act="activity" aria-label="Activity"><svg class="i"><use href="#i-activity"/></svg></button>
+      <button class="btn quiet icon" data-act="keys" aria-label="Help and keyboard shortcuts"><svg class="i"><use href="#i-help"/></svg></button>
+      <button class="btn quiet icon" data-act="settings" aria-label="Settings"><svg class="i"><use href="#i-settings"/></svg></button>
+    </div>
+  </header>
+  <nav class="side" id="side" aria-label="Library"></nav>
+  <button class="scrim" id="scrim" data-act="side" aria-label="Close the sidebar"></button>
+  <main class="main" id="main"></main>
+</div>
+<div class="toasts" id="toasts"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<dialog id="palette" aria-label="Search sermons and commands"></dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 11v2M8 8v8M12 4v16M16 9v6M20 11v2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8M12 17h.01"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></symbol>
+<symbol id="i-library" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9.5h16"/></symbol>
+<symbol id="i-todo" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5M12 16h.01"/></symbol>
+<symbol id="i-done" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 12.4l2.6 2.6 5-5.4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4 4.5v4h4"/></symbol>
+<symbol id="i-fwd" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M20 4.5v4h-4"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 16v4h16v-4"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.5M12 17.5h.01"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3M5.5 11h13v9.5h-13z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M4 12h11a5 5 0 0 1 0 10h-3"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 8l4 4-4 4M20 12H9a5 5 0 0 0 0 10h3"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15V4h11"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></symbol>
+<symbol id="i-ear" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 4l1.9 5.1L19 11l-5.1 1.9L12 18l-1.9-5.1L5 11l5.1-1.9z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M5 6h14M5 10h14M5 14h10M5 18h7"/></symbol>
+</defs></svg>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ic = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const fmt = (t, ms) => { t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = Math.floor(t % 60);
+  const base = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); return ms ? base + '.' + String(Math.round(t % 1 * 10)) : base; };
+const parseTime = v => { const p = v.trim().split(':').map(Number); if (!p.length || p.some(isNaN)) return null; return p.reduce((a, b) => a * 60 + b, 0); };
+
+/* ---------- Sample data (invented church, invented sermon) ---------- */
+const PLATES = ['#7A2E1A', '#3F5A2C', '#2A4560', '#5A2F55', '#6B4A14'];
+const RECS = [
+  {id:'r1', title:'No condemnation', preacher:'Daniel Okafor', date:'2026-11-22', passage:'Romans 8:1–11', abbr:'Rom 8', series:'Romans: the long climb', len:5530, stage:'transcript'},
+  {id:'r2', title:'The widow’s offering', preacher:'Grace Adeyemi', date:'2026-11-15', passage:'Mark 12:41–44', abbr:'Mark 12', series:'', len:5184, stage:'trim'},
+  {id:'r3', title:'Midweek service, 18 November', preacher:'', date:'2026-11-18', passage:'', abbr:'', series:'', len:4212, stage:'processing', pct:42},
+  {id:'r4', title:'A living hope', preacher:'Daniel Okafor', date:'2026-11-08', passage:'1 Peter 1:3–9', abbr:'1 Pet 1', series:'', len:5321, stage:'published', ref:'SS-1F3A-9C2B'},
+  {id:'r5', title:'Salt and light', preacher:'Ruth Mensah', date:'2026-11-01', passage:'Matthew 5:13–16', abbr:'Matt 5', series:'', len:4980, stage:'published', ref:'SS-7D20-41EE'},
+  {id:'r6', title:'Harvest thanksgiving', preacher:'Daniel Okafor', date:'2026-10-25', passage:'Psalm 65', abbr:'Ps 65', series:'', len:6105, stage:'failed'},
+  {id:'r7', title:'Be still', preacher:'Grace Adeyemi', date:'2026-10-18', passage:'Psalm 46', abbr:'Ps 46', series:'', len:5012, stage:'published', ref:'SS-0B6C-A913'},
+];
+const SERVICE = 5530;
+const SECTIONS = [[0,240,'other','Welcome'],[240,1260,'music','Music'],[1260,1500,'prayer','Prayer'],[1500,1680,'other','Notices'],[1680,1980,'scripture','Scripture reading'],
+  [1980,2320,'music','Music'],[2320,4445,'preach','Preaching'],[4445,4680,'prayer','Prayer'],[4680,5300,'music','Music'],[5300,SERVICE,'other','Closing']];
+const KIND = {music:'Music', scripture:'Scripture', prayer:'Prayer', preach:'Preaching', other:'Other'};
+const NEAR = {
+  start: [[2311.2,'Please'],[2312.0,'be'],[2312.6,'seated.'],[2315.1,'Thank'],[2315.6,'you,'],[2316.2,'choir.'],[2320.0,'Good'],[2320.5,'morning,'],[2321.3,'church.'],[2323.0,'If'],[2323.3,'you'],[2323.6,'have'],[2323.9,'a'],[2324.2,'Bible,'],[2325.0,'turn'],[2325.4,'with'],[2325.7,'me'],[2326.0,'to'],[2326.3,'Romans'],[2326.9,'chapter'],[2327.4,'eight.']],
+  end: [[4433.0,'our'],[4433.4,'Lord.'],[4434.6,'Amen.'],[4438.2,'Amen.'],[4440.0,'Thank'],[4440.5,'you,'],[4441.0,'Pastor.'],[4445.0,'Would'],[4445.4,'you'],[4445.7,'stand'],[4446.2,'with'],[4446.5,'us'],[4446.8,'as'],[4447.1,'we'],[4447.5,'sing.']],
+};
+const PARAS = [
+  [0, 'Good morning, church. If you have a Bible, turn with me to Romans chapter eight. We have spent six weeks climbing this letter, and this morning we reach the summit. Paul has shown us our sin, and he has shown us our struggle. Now he shows us where we stand.'],
+  [168, 'Listen to verse one. {Their is therefor|There is therefore} now no condemnation for those who are in Christ Jesus. Not less condemnation. Not condemnation postponed until you slip again. None. The verdict has already been read, and it will not be read a second time.'],
+  [331, 'Some of you walked in here this morning carrying a ~sentence~ that God has already lifted. You replay Tuesday’s argument. You count up the prayers you did not pray. And you assume that heaven keeps the same ledger you do. It does not.'],
+  [542, 'Why not? Verse two. For the law of the Spirit of life has set you free in Christ Jesus from the law of sin and death. Paul is not describing a feeling. He is describing a transfer. You have been moved from one jurisdiction to another, as surely as a prisoner walks out through an open gate.'],
+  [820, 'Now, the law was never the problem. Paul said so back in chapter seven, and he says something like it in {Galatians five|Galatians 5} as well. The law is holy. The law is good. But the law could only describe the life God wants. It could not ~produce~ it in us.'],
+  [1095, 'So God did what the law, weakened by the flesh, could not do. He sent his own Son. Mark those words. Not an angel, not a second set of rules, not a better teacher. His own Son, in the likeness of sinful flesh, and for sin.'],
+  [1407, 'My grandmother kept a jar of buttons on her windowsill in {Abby Okuta|Abeokuta}. Every one of them had come off something that mattered once. When I asked her why she kept them, she said, nothing that was ever attached to me is rubbish. Church, that is how the Father speaks of you.'],
+  [1730, 'So what do we do with a verdict like this? We stop arguing with the judge. We stop presenting evidence against ourselves. And we walk, verse four says, not according to the flesh but according to the Spirit.'],
+  [1985, 'Let us pray. Father, thank you that the sentence is lifted and the gate is open. Teach us this week to live as free people. In the name of Jesus Christ our Lord. Amen.'],
+];
+const CHECKS = [
+  {id:'c1', type:'word', para:1, key:'Their is therefor', fix:'There is therefore', why:'Suggested wording. It matches Romans 8:1 as usually printed. Listen before you accept it.', state:'open'},
+  {id:'c2', type:'ref', para:0, key:'Romans', quote:'Romans chapter eight', why:'Bible reference. Matches the service passage, Romans 8:1–11.', state:'kept'},
+  {id:'c3', type:'hard', para:2, key:'sentence', why:'Hard to hear. The speech model was 56% sure of this word.', state:'open'},
+  {id:'c4', type:'ref', para:4, key:'Galatians five', fix:'Galatians 5', why:'Bible reference. A different book from the service passage, so check it was said.', state:'open'},
+  {id:'c5', type:'hard', para:4, key:'produce', why:'Hard to hear. The speech model was 61% sure of this word.', state:'open'},
+  {id:'c6', type:'word', para:6, key:'Abby Okuta', fix:'Abeokuta', why:'From your Names and words list: “Abeokuta”.', state:'open'},
+  {id:'c7', type:'ref', para:7, key:'verse', quote:'verse four says', why:'Bible reference. Matches Romans 8:4.', state:'open'},
+];
+const TYPE = {word:['spark','Suggested wording'], ref:['book','Bible reference'], hard:['ear','Hard to hear']};
+const FILES = [
+  ['Audio', [['sermon.mp3','Sermon audio for the web','32.4 MB',1],['sermon.wav','Sermon audio, full quality','187 MB'],['untreated.wav','Audio without sound improvements','187 MB']]],
+  ['Text', [['transcript.txt','Easy to read','18 KB'],['verbatim.txt','Word for word, with corrections','19 KB'],['recognized.txt','Word for word, as heard','19 KB'],['transcript_timestamped.txt','Transcript with times','22 KB']]],
+  ['Captions', [['sermon.srt','Captions for video','24 KB'],['sermon.vtt','Captions for the web','24 KB'],['chapters.txt','Chapter times for YouTube and podcasts','1 KB',1]]],
+  ['Documents', [['transcript.docx','Word document','41 KB'],['transcript.pdf','PDF document','96 KB']]],
+];
+const RECORDS = ['metadata.json','preset.json','manifest.json','checksums.json'];
+const PRESETS = {
+  website:['Church website','Audio, captions and a PDF to post.',['sermon.mp3','transcript.txt','sermon.srt','sermon.vtt','transcript.pdf']],
+  podcast:['Podcast','Web audio, show notes and chapters.',['sermon.mp3','transcript.txt','chapters.txt']],
+  archive:['Sermon archive','Everything, at full quality.',['sermon.wav','transcript.txt','verbatim.txt','recognized.txt','transcript_timestamped.txt','sermon.srt','transcript.docx','transcript.pdf']],
+  research:['Research collection','Word-for-word text with times.',['sermon.wav','verbatim.txt','recognized.txt','transcript_timestamped.txt','transcript.docx']],
+};
+
+/* ---------- State ---------- */
+const S = {view:'library', filter:'all', q:'', rec:null, tab:'trim', start:2320, end:4445, approved:false,
+  playing:false, t:0, rate:1, follow:true, mode:'corrected', find:false, panel:false,
+  preset:'website', files:new Set(PRESETS.website[2]), sel:'transcript.txt', folder:'2026-11-22 No condemnation', improve:false, created:null, creating:0};
+const P = {theme:'auto', scale:1, contrast:false, motion:false};
+try { Object.assign(P, JSON.parse(localStorage.getItem('ss-proto-prefs') || '{}')); } catch (e) {}
+const hostTheme = document.documentElement.dataset.theme || null;
+function applyPrefs() {
+  const r = document.documentElement;
+  if (P.theme === 'auto') { if (hostTheme) r.dataset.theme = hostTheme; else delete r.dataset.theme; } else r.dataset.theme = P.theme;
+  if (P.contrast) r.dataset.contrast = 'more'; else delete r.dataset.contrast;
+  if (P.motion) r.dataset.motion = 'less'; else delete r.dataset.motion;
+  r.style.fontSize = (93.75 * P.scale) + '%';
+  try { localStorage.setItem('ss-proto-prefs', JSON.stringify(P)); } catch (e) {}
+  requestAnimationFrame(drawWave);
+}
+const rec = () => RECS.find(r => r.id === S.rec);
+const sermonLen = () => S.end - S.start;
+const longDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const monthOf = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {month:'long', year:'numeric'});
+const STATUS = {
+  processing:r => `<div class="prog" role="status"><span>${stageName(r.pct)} · <span class="num">${eta(r.pct)}</span></span><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(r.pct)}" aria-label="Processing"><i style="width:${r.pct}%"></i></div></div>`,
+  trim:() => `<span class="pill todo">${ic('todo','sm')}Check boundaries</span>`,
+  transcript:() => `<span class="pill todo">${ic('todo','sm')}Review transcript</span>`,
+  publish:() => `<span class="pill todo">${ic('todo','sm')}Ready to publish</span>`,
+  published:() => `<span class="pill ok">${ic('done','sm')}Published</span>`,
+  failed:() => `<span class="pill bad">${ic('warn','sm')}Needs attention</span>`,
+};
+const stageName = p => p < 12 ? 'Preparing the audio' : p < 80 ? 'Listening to the service' : 'Finding the sermon';
+const eta = p => { const m = Math.max(1, Math.round((100 - p) * .13)); return `about ${m} min left`; };
+const needsYou = r => ['trim','transcript','publish','failed'].includes(r.stage);
+const openChecks = () => CHECKS.filter(c => c.state === 'open').length;
+
+/* ---------- Feedback ---------- */
+function toast(msg, action, fn) {
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  if (action) { const b = document.createElement('button'); b.textContent = action; b.onclick = () => { fn(); el.remove(); }; el.append(b); }
+  $('#toasts').append(el); $('#live').textContent = msg;
+  setTimeout(() => el.remove(), action ? 7000 : 3500);
+}
+let popEl = null;
+function closePop() { if (popEl) { popEl.remove(); popEl = null; } }
+function pop(anchor, html) {
+  closePop(); popEl = document.createElement('div'); popEl.className = 'pop'; popEl.setAttribute('role', 'menu'); popEl.innerHTML = html;
+  document.body.append(popEl); const a = anchor.getBoundingClientRect(), w = popEl.offsetWidth, hh = popEl.offsetHeight;
+  popEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, a.right - w)) + 'px';
+  popEl.style.top = (a.bottom + hh + 8 > innerHeight ? Math.max(8, a.top - hh - 4) : a.bottom + 4) + 'px';
+  const f = $('button', popEl); if (f) f.focus();
+}
+const dlg = $('#dlg');
+function sheet(title, body, foot, label) {
+  dlg.innerHTML = `<div class="dlg"><header><h2 id="dlgT">${title}</h2><button class="btn quiet icon sm" data-act="close" aria-label="Close">${ic('x')}</button></header><div class="body">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}</div>`;
+  dlg.setAttribute('aria-labelledby', 'dlgT'); if (!dlg.open) dlg.showModal();
+}
+
+/* ---------- Sidebar and library ---------- */
+function renderSide() {
+  const n = f => RECS.filter(r => f === 'all' || (f === 'todo' ? needsYou(r) : f === 'working' ? r.stage === 'processing' : r.stage === 'published')).length;
+  const item = (f, icon, label) => `<button class="nav" data-act="filter" data-f="${f}" aria-current="${S.view === 'library' && S.filter === f}">${ic(icon)}<span class="t">${label}</span><span class="count num">${n(f)}</span></button>`;
+  const recent = RECS.filter(needsYou).slice(0, 3).map(r => `<button class="nav" data-act="open" data-id="${r.id}" aria-current="${S.view === 'ws' && S.rec === r.id}">${ic('wave')}<span class="t">${esc(r.title)}</span></button>`).join('');
+  $('#side').innerHTML = `<button class="btn primary" data-act="import" style="margin:0 .2rem .5rem">${ic('import')}Import a service</button>
+    <h2>Library</h2>${item('all','library','All sermons')}${item('todo','todo','Needs you')}${item('working','activity','Working')}${item('published','done','Published')}
+    <h2>Continue</h2>${recent}
+    <div class="side-foot"><div class="private">${ic('lock','sm')}<span>Everything stays on this computer. Nothing is uploaded.</span></div>
+    <button class="nav" data-act="settings">${ic('settings')}<span class="t">Settings</span></button>
+    <button class="nav" data-act="keys">${ic('help')}<span class="t">Help and shortcuts</span></button></div>`;
+  const working = RECS.filter(r => r.stage === 'processing').length; const b = $('#activityBtn');
+  if (working) b.dataset.n = working; else delete b.dataset.n;
+}
+function rowHTML(r, i) {
+  const plate = r.abbr ? `<div class="plate" style="background:${PLATES[i % 5]}" aria-hidden="true">${esc(r.abbr)}</div>` : `<div class="plate none" aria-hidden="true">${ic('wave')}</div>`;
+  const meta = [r.preacher, longDate(r.date), r.passage, fmt(r.len)].filter(Boolean).join(' · ');
+  return `<div class="row" id="row-${r.id}"><button class="row-open" data-act="open" data-id="${r.id}" aria-label="Open ${esc(r.title)}"></button>${plate}
+    <div><h3>${esc(r.title)}</h3><div class="meta num">${esc(meta)}</div></div><div class="status">${STATUS[r.stage](r)}</div>
+    <button class="btn quiet icon sm more" data-act="rowmenu" data-id="${r.id}" aria-label="More actions for ${esc(r.title)}">${ic('more')}</button></div>`;
+}
+function listHTML() {
+  const q = S.q.toLowerCase();
+  const rows = RECS.filter(r => (S.filter === 'all' || (S.filter === 'todo' ? needsYou(r) : S.filter === 'working' ? r.stage === 'processing' : r.stage === 'published'))
+    && (!q || [r.title, r.preacher, r.passage, r.series].join(' ').toLowerCase().includes(q)));
+  if (!rows.length) return `<div class="list"><div class="empty"><strong>${q ? 'No sermons match “' + esc(S.q) + '”' : 'Nothing here yet'}</strong><p>${q ? 'Check the spelling, or search by preacher or passage.' : 'Import a service to get started.'}</p></div></div>`;
+  const groups = {}; rows.forEach(r => (groups[monthOf(r.date)] ||= []).push(r));
+  return Object.entries(groups).map(([m, rs]) => `<section aria-label="${m}"><div class="month">${m}</div><div class="list">${rs.map(r => rowHTML(r, RECS.indexOf(r))).join('')}</div></section>`).join('');
+}
+function renderLibrary() {
+  const nx = RECS.find(r => ['transcript','trim','publish'].includes(r.stage));
+  const what = nx && {transcript:`The transcript is ready. ${openChecks()} passages to check, about ${Math.max(2, openChecks() * 2)} minutes.`, trim:'We found the sermon. Check where it starts and ends.', publish:'Everything is checked. Create the files.'}[nx.stage];
+  const title = {all:'All sermons', todo:'Needs you', working:'Working', published:'Published'}[S.filter];
+  $('#main').innerHTML = `<div class="page" id="page"><div class="page-in">
+    <div class="page-head"><h1>${title}</h1>
+      <label class="field">${ic('search','sm')}<span class="sr">Search this list</span><input id="q" type="search" placeholder="Title, preacher or passage" value="${esc(S.q)}"></label>
+      <button class="btn" data-act="import">${ic('plus')}Import</button></div>
+    ${nx && S.filter !== 'published' && !S.q ? `<section class="next" aria-label="Next up"><div><div class="eyebrow">Next up</div><h2>${esc(nx.title)}</h2><p>${what}</p></div><button class="btn primary" data-act="open" data-id="${nx.id}">Continue${ic('right','sm')}</button></section>` : ''}
+    <div id="list">${listHTML()}</div>
+    <div class="drop-hint">Drop a recording anywhere in this window to import it. MP4, MOV, MKV, MP3, M4A, WAV or FLAC.</div>
+  </div></div>`;
+}
+
+/* ---------- Workspace ---------- */
+function tabState(r) {
+  const order = {processing:0, failed:0, trim:1, transcript:2, publish:3, published:4}[r.stage];
+  return {trim:{done:order > 1, lock:order < 1}, transcript:{done:order > 2, lock:order < 2}, publish:{done:order > 3, lock:order < 2}};
+}
+function renderWS() {
+  const r = rec(), ts = tabState(r);
+  const tab = (id, n, label) => { const s = ts[id]; return `<button class="tab ${s.done ? 'done' : ''}" role="tab" id="tab-${id}" data-act="tab" data-tab="${id}" aria-selected="${S.tab === id}" aria-disabled="${s.lock}" ${s.lock ? 'title="Finish the step before this one first"' : ''} tabindex="${S.tab === id ? 0 : -1}"><span class="step">${s.done ? ic('check','sm') : n}</span>${label}${s.done ? '<span class="sr"> (done)</span>' : ''}</button>`; };
+  const meta = [r.preacher, longDate(r.date), r.passage].filter(Boolean).join(' · ');
+  const busy = r.stage === 'processing' || r.stage === 'failed';
+  $('#main').innerHTML = `<div class="ws-head"><div class="ws-title">
+      <button class="btn quiet icon" data-act="library" aria-label="Back to the library">${ic('left')}</button>
+      <div class="grow"><h1>${esc(r.title)}</h1><div class="meta num">${esc(meta)}</div></div>
+      <button class="btn sm" data-act="details">Details</button>
+      <button class="btn quiet icon sm" data-act="rowmenu" data-id="${r.id}" aria-label="More actions">${ic('more')}</button></div>
+    <div class="tabs" role="tablist" aria-label="Steps">${tab('trim',1,'Boundaries')}${tab('transcript',2,'Transcript')}${tab('publish',3,'Publish')}
+      <div class="save" id="save">${ic('check','sm')}<span>All changes saved</span></div></div></div>
+    <div class="ws-body" id="body" role="tabpanel" aria-labelledby="tab-${S.tab}"></div>
+    ${busy ? '' : transportHTML()}`;
+  if (r.stage === 'processing') renderProcessing(); else if (r.stage === 'failed') renderFailed();
+  else ({trim:renderTrim, transcript:renderTranscript, publish:renderPublish})[S.tab]();
+  syncTransport();
+}
+function renderProcessing() {
+  const r = rec(), p = r.pct, st = [['Preparing the audio', 12], ['Listening to the service', 80], ['Finding the sermon', 100]];
+  let prev = 0;
+  $('#body').innerHTML = `<div class="pad"><div class="state"><h2 style="font-size:1.35rem">Working on this recording</h2>
+    <p class="hint">You can keep using Sermon Studio, or close it. It picks up where it stopped.</p>
+    <div class="card"><ul class="stages">${st.map(([n, end]) => { const c = p >= end ? 'done' : p >= prev ? 'cur' : ''; prev = end; return `<li class="${c}"><span class="mk">${c === 'done' ? ic('check','sm') : ''}</span>${n}${c === 'cur' ? ` <span class="hint num" style="margin-left:auto;font-weight:400">${Math.round(p)}% · ${eta(p)}</span>` : ''}</li>`; }).join('')}</ul>
+    <div class="bar" style="margin-top:1rem" role="progressbar" aria-label="Processing" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p)}"><i style="width:${p}%"></i></div></div>
+    <div style="display:flex;gap:.5rem"><button class="btn" data-act="say" data-msg="Paused. Finished work is kept.">Pause</button><button class="btn quiet danger" data-act="say" data-msg="Stopped. You can resume at any time.">Stop</button></div></div></div>`;
+}
+function renderFailed() {
+  $('#body').innerHTML = `<div class="pad"><div class="state"><div class="note bad">${ic('warn')}<div><strong>We could not find the recording</strong><p>It was at <span class="num">D:\\Services\\2026-10-25 Harvest.mp4</span>. The drive may be unplugged, or the file may have moved. Your finished work is safe.</p></div></div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn primary" data-act="say" data-msg="Choose the file in the real app. Processing resumes from the last checkpoint.">Find the recording</button><button class="btn" data-act="say" data-msg="Trying again from the last checkpoint.">Try again</button><button class="btn quiet" data-act="say" data-msg="A report without titles or transcripts was saved to Documents.">Save a report for support</button></div></div></div>`;
+}
+
+/* ---------- Boundaries ---------- */
+let peaks = null;
+function makePeaks(n) {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const amp = {music:.85, preach:.55, prayer:.3, scripture:.45, other:.4}; peaks = [];
+  for (let i = 0; i < n; i++) { const t = i / n * SERVICE, k = SECTIONS.find(s => t >= s[0] && t < s[1])[2];
+    let a = amp[k] * (.45 + .55 * rnd()); if (k === 'preach' && rnd() < .12) a *= .2; if (k === 'music') a *= .8 + .2 * Math.sin(i / 3); peaks.push(Math.max(.04, a)); }
+}
+function drawWave() {
+  const c = $('#wave'); if (!c) return; const wrap = c.parentElement, w = wrap.clientWidth, hh = wrap.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (!w) return; c.width = w * dpr; c.height = hh * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  const n = Math.floor(w / 3); if (!peaks || peaks.length !== n) makePeaks(n);
+  const x = t => t / SERVICE * w, mid = hh / 2 + 6, band = 7;
+  g.fillStyle = v('--accent-soft'); g.fillRect(x(S.start), 0, x(S.end) - x(S.start), hh);
+  SECTIONS.forEach(([a, b, k]) => { g.fillStyle = v('--s-' + k); g.globalAlpha = (b > S.start && a < S.end) ? 1 : .45; g.fillRect(x(a) + 1, 6, x(b) - x(a) - 2, band); });
+  g.globalAlpha = 1;
+  for (let i = 0; i < n; i++) { const t = i / n * SERVICE, inside = t >= S.start && t <= S.end, ph = peaks[i] * (hh - 54);
+    g.fillStyle = inside ? v('--wave-in') : v('--wave'); g.fillRect(i * 3, mid - ph / 2, 2, ph); }
+  if (S.tab === 'trim') { g.fillStyle = v('--now'); g.fillRect(x(S.t) - 1, 0, 2, hh); }
+  $$('.handle').forEach(hd => { const k = hd.dataset.h; hd.style.left = (S[k] / SERVICE * 100) + '%'; hd.setAttribute('aria-valuenow', Math.round(S[k])); hd.setAttribute('aria-valuetext', fmt(S[k])); $('span', hd).textContent = (k === 'start' ? 'Start ' : 'End ') + fmt(S[k]); });
+}
+function closeupHTML(k) {
+  const cur = S[k], ws = NEAR[k]; let cut = false;
+  const words = ws.map(([t, w]) => { let pre = ''; if (!cut && t >= cur - .05) { cut = true; pre = `<span class="cut" role="img" aria-label="Sermon ${k === 'start' ? 'starts' : 'ends'} here"></span>`; }
+    const out = k === 'start' ? t < cur - .05 : t >= cur - .05; return `${pre}<button class="${out ? 'out' : ''}" data-act="setb" data-h="${k}" data-t="${t}" title="Move the ${k} to ${fmt(t, 1)}">${esc(w)}</button>`; }).join(' ');
+  const L = k === 'start' ? 'Start' : 'End';
+  return `<section class="card closeup" aria-label="${L} of the sermon"><div class="head"><h2>${L}</h2>
+    <button class="btn sm" data-act="nudge" data-h="${k}" data-d="-1" aria-label="Move the ${k} 1 second earlier">−1s</button>
+    <label><span class="sr">${L} time</span><input class="time-in num" id="time-${k}" value="${fmt(cur, 1)}" inputmode="numeric"></label>
+    <button class="btn sm" data-act="nudge" data-h="${k}" data-d="1" aria-label="Move the ${k} 1 second later">+1s</button>
+    <button class="btn sm" data-act="listen" data-h="${k}">${ic('play','sm solid')}Listen</button></div>
+    <p class="words">${words}</p><p class="hint">Select a word to move the ${k} there.</p></section>`;
+}
+function renderTrim() {
+  const r = rec(), done = tabState(r).trim.done;
+  $('#body').innerHTML = `<div class="pad"><div class="col">
+    <div class="note">${ic('spark')}<div><strong>We think the sermon runs from <span class="num">38:40</span> to <span class="num">1:14:05</span>.</strong>
+      <p>We are confident about the start: a greeting and “turn with me to Romans” follow the choir. The end is the first “Amen” before the congregation is asked to stand.</p></div></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:.7rem">
+      <div class="wave-wrap" id="waveWrap"><canvas id="wave" role="img" aria-label="Sound of the whole service, coloured by part. The sermon is highlighted."></canvas>
+        <button class="handle start" data-h="start" role="slider" aria-label="Sermon start" aria-valuemin="0" aria-valuemax="${SERVICE}"><span></span></button>
+        <button class="handle end" data-h="end" role="slider" aria-label="Sermon end" aria-valuemin="0" aria-valuemax="${SERVICE}"><span></span></button></div>
+      <div class="legend" aria-hidden="true">${Object.entries(KIND).map(([k, n]) => `<span><i style="background:var(--s-${k})"></i>${n}</span>`).join('')}<span style="margin-left:auto">Drag a handle, or focus it and use ← → (Shift for 10 s, Alt for 0.1 s)</span></div></div>
+    <div class="two" id="closeups">${closeupHTML('start')}${closeupHTML('end')}</div>
+    <details class="card"><summary style="font-weight:600;cursor:pointer">What we heard in the service</summary><div class="scroll-x"><table class="heard" style="margin-top:.6rem"><thead><tr><th>Part</th><th>From</th><th>To</th><th><span class="sr">Listen</span></th></tr></thead><tbody id="heard"></tbody></table></div></details>
+  </div></div>
+  <div class="actions"><div class="grow" id="trimSum"></div>
+    <button class="btn" data-act="say" data-msg="A second section was added. Drag its handles to mark another sermon or talk.">Add another section</button>
+    <button class="btn primary" data-act="approve">${done ? 'Save new boundaries' : 'Approve and write the transcript'}</button></div>`;
+  updateTrim(); bindHandles();
+}
+function updateTrim() {
+  drawWave();
+  const h = $('#heard'); if (!h) return;
+  h.innerHTML = SECTIONS.map(([a, b, k, n]) => `<tr class="${b > S.start && a < S.end ? 'in' : ''}"><td><i style="display:inline-block;width:.7rem;height:.7rem;border-radius:3px;background:var(--s-${k});margin-right:.4rem"></i>${n}</td><td class="num">${fmt(a)}</td><td class="num">${fmt(b)}</td><td><button class="btn quiet sm" data-act="seek" data-t="${a}">${ic('play','sm solid')}Listen</button></td></tr>`).join('');
+  $('#trimSum').innerHTML = `Sermon length <strong class="num">${fmt(sermonLen())}</strong> of a <span class="num">${fmt(SERVICE)}</span> service.`;
+}
+function setBound(k, t, quiet) {
+  t = Math.round(t * 10) / 10;
+  if (k === 'start') S.start = Math.max(0, Math.min(t, S.end - 30)); else S.end = Math.min(SERVICE, Math.max(t, S.start + 30));
+  const cu = $('#closeups'); if (cu && !quiet) cu.innerHTML = closeupHTML('start') + closeupHTML('end');
+  updateTrim(); markDirty();
+}
+function bindHandles() {
+  $$('.handle').forEach(hd => {
+    const k = hd.dataset.h;
+    hd.onpointerdown = e => { hd.setPointerCapture(e.pointerId); hd.focus(); const wrap = $('#waveWrap');
+      hd.onpointermove = ev => { const b = wrap.getBoundingClientRect(); setBound(k, (ev.clientX - b.left) / b.width * SERVICE, true); };
+      hd.onpointerup = () => { hd.onpointermove = null; setBound(k, S[k]); }; };
+    hd.onkeydown = e => { const step = e.altKey ? .1 : e.shiftKey ? 10 : 1;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setBound(k, S[k] + (e.key === 'ArrowLeft' ? -step : step)); $(`.handle.${k}`).focus(); } };
+  });
+}
+
+/* ---------- Transcript ---------- */
+let WORDS = [];
+function buildParas() {
+  WORDS = [];
+  return PARAS.map(([start, text], pi) => {
+    let wi = 0, html = ''; const re = /\{([^|}]+)\|([^}]+)\}|~([^~]+)~|(\S+)/g; let m;
+    while ((m = re.exec(text))) {
+      const t = start + wi * .42;
+      if (m[1]) { const c = CHECKS.find(c => c.key === m[1]); const shown = S.mode === 'heard' ? m[1] : (c && c.state === 'fixed' ? (c.final || c.fix) : m[1]);
+        html += `<span class="w ${c && c.state === 'open' && S.mode !== 'heard' ? 'sug' : ''}" data-p="${pi}" data-t="${t}" data-key="${esc(m[1])}">${esc(shown)}</span> `; WORDS.push({p:pi, t}); wi += m[1].split(' ').length; }
+      else if (m[3]) { const c = CHECKS.find(c => c.key === m[3]); const shown = c && c.state === 'fixed' && S.mode !== 'heard' ? c.final : m[3];
+        html += `<span class="w ${c && c.state === 'open' ? 'low' : ''}" data-p="${pi}" data-t="${t}" data-key="${esc(m[3])}">${esc(shown)}</span> `; WORDS.push({p:pi, t}); wi++; }
+      else { html += `<span class="w" data-p="${pi}" data-t="${t}">${esc(m[4])}</span> `; WORDS.push({p:pi, t}); wi++; }
+    }
+    PARAS[pi][2] = wi;
+    return `<div class="para" id="p${pi}"><button class="tc num" data-act="seek" data-t="${start}" aria-label="Play from ${fmt(start)}">${fmt(start)}</button>
+      <div class="body" ${S.mode === 'heard' ? '' : 'contenteditable="true" spellcheck="true"'} role="textbox" aria-multiline="true" aria-label="Paragraph at ${fmt(start)}${S.mode === 'heard' ? ', read only' : ''}">${html.trim()}</div></div>`;
+  }).join('');
+}
+function checksHTML() {
+  const done = CHECKS.length - openChecks();
+  return `<div class="panel-head"><h2>Passages to check<span class="hint num" style="margin-left:auto;font-weight:400">${done} of ${CHECKS.length}</span>
+      <button class="btn quiet icon sm panel-toggle" data-act="panel" aria-label="Close the list">${ic('x')}</button></h2>
+    <div class="bar" style="margin-top:.6rem" role="progressbar" aria-label="Passages checked" aria-valuemin="0" aria-valuemax="${CHECKS.length}" aria-valuenow="${done}"><i style="width:${done / CHECKS.length * 100}%;background:var(--ok)"></i></div></div>
+    <div class="panel-list">${CHECKS.map(c => { const [icon, label] = TYPE[c.type], open = c.state === 'open';
+      const stateTxt = {kept:'Kept as heard', fixed:'Changed'}[c.state];
+      return `<article class="chk ${open ? '' : 'done'}" id="${c.id}" aria-label="${label}"><div class="kind">${ic(icon,'sm')}${label}${open ? '' : `<span class="st">${ic('check','sm')}${stateTxt}</span>`}</div>
+        <q>${esc(c.state === 'fixed' ? (c.final || c.fix) : (c.quote || c.key))}</q>
+        ${open ? `<p class="why">${esc(c.why)}</p>${c.editing ? `<label><span class="sr">Correct wording</span><input id="in-${c.id}" value="${esc(c.fix || c.key)}"></label>
+          <div class="btns"><button class="btn sm primary" data-act="saveChange" data-id="${c.id}">Save</button><button class="btn sm quiet" data-act="cancelChange" data-id="${c.id}">Cancel</button></div>`
+          : `<div class="btns"><button class="btn sm" data-act="show" data-id="${c.id}">${ic('play','sm solid')}Listen</button>
+          ${c.fix ? `<button class="btn sm primary" data-act="accept" data-id="${c.id}">Use “${esc(c.fix)}”</button>` : ''}
+          <button class="btn sm" data-act="keep" data-id="${c.id}">Keep</button><button class="btn sm quiet" data-act="change" data-id="${c.id}">Change</button></div>`}`
+          : `<div class="btns"><button class="btn sm quiet" data-act="reopen" data-id="${c.id}">Undo</button></div>`}</article>`; }).join('')}
+      ${openChecks() ? '' : `<div class="note ok">${ic('done')}<div><strong>Every passage is checked.</strong><p>You can publish now.</p><button class="btn primary sm" style="margin-top:.5rem" data-act="tab" data-tab="publish">Go to Publish</button></div></div>`}</div>`;
+}
+function renderTranscript() {
+  const modes = [['corrected','Corrected'],['heard','As heard'],['readable','Readable']];
+  $('#body').innerHTML = `<div class="tx"><div class="tx-main">
+    <div class="tx-bar"><div class="seg" role="group" aria-label="Version of the text">${modes.map(([m, l]) => `<button data-act="mode" data-m="${m}" aria-pressed="${S.mode === m}">${l}</button>`).join('')}</div>
+      <button class="btn quiet sm" data-act="find" aria-expanded="${S.find}">${ic('search','sm')}Find</button>
+      <button class="btn quiet icon sm" data-act="undo" aria-label="Undo">${ic('undo')}</button><button class="btn quiet icon sm" data-act="redo" aria-label="Redo">${ic('redo')}</button>
+      <button class="btn quiet sm" data-act="tools" aria-haspopup="menu">More tools</button>
+      <button class="btn sm panel-toggle" style="margin-left:auto" data-act="panel">${ic('list','sm')}To check <span class="num">(${openChecks()})</span></button></div>
+    ${S.find ? `<div class="findbar" role="search"><label class="sr" for="findQ">Find</label><input id="findQ" placeholder="Find" autocomplete="off"><label class="sr" for="replQ">Replace with</label><input id="replQ" placeholder="Replace with" autocomplete="off">
+      <span class="hint num" id="findN" aria-live="polite">Type a word</span><button class="btn sm" data-act="replaceAll">Replace all</button><button class="btn quiet icon sm" data-act="find" aria-label="Close find">${ic('x')}</button></div>` : ''}
+    <div class="reader ${S.mode === 'readable' ? 'mode-readable' : ''}" id="reader"><div class="reader-in">
+      ${S.mode === 'heard' ? `<div class="note" style="margin-bottom:1rem">${ic('lock')}<div><strong>As heard</strong><p>These are the words the speech model wrote, before any corrections. They cannot be changed.</p></div></div>` : ''}
+      ${buildParas()}<p class="hint" style="margin:1.5rem 0 0 4.6rem">Prototype: nine sample paragraphs stand in for the full sermon.</p></div></div></div>
+    <aside class="tx-panel ${S.panel ? 'open' : ''}" id="panel" aria-label="Passages to check">${checksHTML()}</aside></div>`;
+  highlight(true);
+}
+function refreshChecks() { const p = $('#panel'); if (p) p.innerHTML = checksHTML(); const r = $('#reader .reader-in'); if (r) { const top = $('#reader').scrollTop; renderTranscript(); $('#reader').scrollTop = top; } }
+let lastNow = null;
+function highlight(force) {
+  if (S.tab !== 'transcript' || !$('#reader')) return;
+  let w = null; for (const el of $$('#reader .w')) { if (+el.dataset.t <= S.t + .01) w = el; else break; }
+  if (w === lastNow && !force) return;
+  if (lastNow) { lastNow.classList.remove('now'); }
+  $$('.para.now-p').forEach(p => p.classList.remove('now-p'));
+  lastNow = w; if (!w) return; w.classList.add('now'); const para = w.closest('.para'); para.classList.add('now-p');
+  if (S.follow && S.playing) { const rd = $('#reader'), b = w.getBoundingClientRect(), rb = rd.getBoundingClientRect(); if (b.top < rb.top + 40 || b.bottom > rb.bottom - 80) rd.scrollTop += b.top - rb.top - rb.height / 3; }
+}
+function runFind() {
+  const q = ($('#findQ')?.value || '').trim().toLowerCase(); let n = 0;
+  $$('#reader .w').forEach(el => { const hit = q.length > 1 && el.textContent.toLowerCase().includes(q); el.classList.toggle('hit', hit); if (hit) n++; });
+  const out = $('#findN'); if (out) out.textContent = q.length > 1 ? (n ? `${n} found` : 'No matches') : 'Type a word';
+  if (n) $('#reader .w.hit').scrollIntoView({block:'center'});
+}
+let saveTimer;
+function markDirty() { const s = $('#save span'); if (!s) return; s.textContent = 'Saving…'; clearTimeout(saveTimer); saveTimer = setTimeout(() => { const e = $('#save span'); if (e) e.textContent = 'Saved just now'; }, 700); }
+
+/* ---------- Publish ---------- */
+function previewText(f) {
+  const plain = PARAS.map(p => p[1].replace(/\{([^|]+)\|([^}]+)\}/g, '$2').replace(/~/g, '')).slice(0, 3);
+  if (f.endsWith('.srt')) return `1\n00:00:00,000 --> 00:00:03,150\nGood morning, church.\n\n2\n00:00:03,150 --> 00:00:08,400\nIf you have a Bible, turn with me\nto Romans chapter eight.\n\n3\n00:00:08,400 --> 00:00:13,020\nWe have spent six weeks climbing this letter,`;
+  if (f.endsWith('.vtt')) return `WEBVTT\n\n00:00:00.000 --> 00:00:03.150\nGood morning, church.\n\n00:00:03.150 --> 00:00:08.400\nIf you have a Bible, turn with me\nto Romans chapter eight.`;
+  if (f === 'chapters.txt') return `00:00 Where we stand\n02:48 No condemnation (Romans 8:1)\n09:02 Set free (Romans 8:2)\n18:15 God sent his own Son (Romans 8:3)\n28:50 Walking by the Spirit (Romans 8:4)\n33:05 Prayer`;
+  if (f === 'metadata.json') return JSON.stringify({title:'No condemnation', preacher:'Daniel Okafor', service_date:'2026-11-22', passage:'Romans 8:1–11', series:'Romans: the long climb'}, null, 2);
+  if (f === 'checksums.json') return `{\n  "sermon.mp3": "sha256:9c2b41f0…",\n  "transcript.txt": "sha256:1f3a77d2…"\n}`;
+  if (f.endsWith('.json')) return `{\n  "package": "SS-1F3A-9C2B",\n  "files": ${S.files.size + 4}\n}`;
+  if (/\.(mp3|wav)$/.test(f)) return `Audio, ${fmt(sermonLen())} long.\n${f === 'sermon.mp3' ? 'MP3, 128 kbps mono, loudness matched for podcasts (−16 LUFS).' : 'WAV, 48 kHz, 16-bit.'}`;
+  if (f === 'transcript_timestamped.txt') return PARAS.slice(0, 3).map((p, i) => `[${fmt(p[0])}] ${plain[i]}`).join('\n\n');
+  if (/\.(docx|pdf)$/.test(f)) return `NO CONDEMNATION\nRomans 8:1–11\nDaniel Okafor · Sunday, 22 November 2026\n\n${plain[0]}\n\n${plain[1]}`;
+  return `No condemnation\nDaniel Okafor, 22 November 2026\n\n${plain.join('\n\n')}`;
+}
+function renderPublish() {
+  const r = rec();
+  if (S.created || r.stage === 'published') {
+    const refc = S.created || r.ref;
+    $('#body').innerHTML = `<div class="pad"><div class="state"><div class="note ok">${ic('done')}<div><strong>The files are made and checked.</strong><p>Every file matches its checksum. Nothing was replaced.</p></div></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:.8rem"><div><div class="hint">Package reference</div><div class="ref num" id="refc">${refc}</div><p class="hint">Worked out from the files themselves. Quote it when you send the files to someone.</p></div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn primary" data-act="say" data-msg="Opens Documents\\SermonStudio\\output in File Explorer.">${ic('folder')}Open the folder</button><button class="btn" data-act="copyref">${ic('copy')}Copy the reference</button><button class="btn" data-act="wp">${ic('send')}Send a draft to WordPress</button></div></div>
+      <button class="link" style="align-self:flex-start" data-act="again">Make another package with different files</button></div></div>`;
+    return;
+  }
+  const left = openChecks(), bad = /[^\w \-]/.test(S.folder) || !S.folder.trim();
+  const all = [...FILES.flatMap(g => g[1].map(f => f[0])).filter(f => S.files.has(f) && (f !== 'untreated.wav' || S.improve)), ...RECORDS];
+  if (!all.includes(S.sel)) S.sel = all[0];
+  $('#body').innerHTML = `<div class="pad"><div class="pub"><div>
+    <section class="card" aria-labelledby="who"><h2 id="who">Who are the files for?</h2><p class="hint">This picks a starting set. You can change any of it below.</p>
+      <div class="tiles" role="radiogroup" aria-labelledby="who">${Object.entries(PRESETS).map(([k, [n, d]]) => `<button class="tile" role="radio" aria-checked="${S.preset === k}" data-act="preset" data-k="${k}"><strong>${n}</strong><small>${d}</small></button>`).join('')}</div></section>
+    <section class="card" aria-labelledby="fl"><h2 id="fl">Files to create</h2>
+      ${FILES.map(([g, fs]) => `<div class="fgroup"><h3>${g}</h3>${fs.filter(f => f[0] !== 'untreated.wav' || S.improve).map(([f, d, sz, nw]) => `<div class="frow"><input type="checkbox" id="f-${f}" data-file="${f}" ${S.files.has(f) ? 'checked' : ''}><label for="f-${f}"><code>${f}</code><small>${d}${nw ? ' <span class="tag-new">New</span>' : ''}</small></label><small class="num">${sz}</small></div>`).join('')}</div>`).join('')}
+      <p class="hint" style="margin-top:.7rem">Four record files are always included, so anyone can check later that nothing changed.</p>
+      <details class="opt" style="margin-top:.8rem" ${S.improve ? 'open' : ''}><summary>Improve the sound (optional)</summary><div><label class="switch"><span>Even out the volume and reduce hum<br><small class="hint">The untouched audio is kept beside it.</small></span><input type="checkbox" id="improve" ${S.improve ? 'checked' : ''}></label></div></details>
+      <details class="opt"><summary>Document options</summary><div><label><span class="lbl">Version of the text</span><select class="inp" id="docv"><option>Easy to read</option><option>Word for word, with corrections</option><option>Word for word, as heard</option></select></label></div></details>
+      <details class="opt"><summary>Credits and permissions</summary><div><label><span class="lbl">Copyright line</span><input class="inp" id="credit" value="© 2026 Grace Chapel. Shared with permission."></label></div></details></section>
+    <section class="card"><label class="lbl" for="folder">Folder name</label><input class="inp" id="folder" value="${esc(S.folder)}" aria-describedby="folderHelp" aria-invalid="${bad}">
+      <div id="folderHelp">${bad ? `<p class="err">${ic('warn','sm')}Use only letters, numbers, spaces, hyphens and underscores.</p>` : `<p class="hint" style="margin-top:.3rem">A new folder is always made in Documents\\SermonStudio\\output. Earlier files are never replaced.</p>`}</div></section>
+    </div><div>
+    <section class="card" aria-labelledby="rd"><h2 id="rd">Before you publish</h2><ul class="ready">
+      <li>${ic('done','y')}<span>Boundaries approved, <span class="num">${fmt(sermonLen())}</span> long</span></li>
+      <li>${left ? ic('warn','n') : ic('done','y')}<span>${left ? `${left} ${left === 1 ? 'passage' : 'passages'} still to check. <button class="link" data-act="tab" data-tab="transcript">Review ${left === 1 ? 'it' : 'them'}</button>` : 'Every passage checked'}</span></li>
+      <li>${ic('done','y')}<span>Title, preacher, date and passage filled in</span></li></ul></section>
+    <section class="card" aria-labelledby="pv"><h2 id="pv">Preview</h2><p class="hint num">${all.length} files in <strong>${esc(S.folder || '…')}</strong></p>
+      <ul class="tree">${all.map(f => `<li><button data-act="sel" data-f="${f}" aria-current="${S.sel === f}">${ic('file','sm')}${f}</button></li>`).join('')}</ul>
+      <div class="preview" tabindex="0" aria-label="Contents of ${S.sel}">${esc(previewText(S.sel))}</div></section>
+    </div></div></div>
+    <div class="actions"><div class="grow">${S.creating ? `<div class="bar" role="progressbar" aria-label="Creating the files" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${S.creating}"><i style="width:${S.creating}%"></i></div>` : left ? 'You can publish now, or finish the checks first.' : 'Everything is checked.'}</div>
+      <button class="btn primary" data-act="create" ${bad || S.creating || !S.files.size ? 'disabled' : ''}>${S.creating ? 'Creating the files…' : 'Create the files'}</button></div>`;
+}
+
+/* ---------- Transport ---------- */
+const ctxDur = () => S.tab === 'trim' ? SERVICE : sermonLen();
+function transportHTML() {
+  return `<div class="transport" role="group" aria-label="Player">
+    <button class="btn quiet icon skip" data-act="skip" data-d="-10" aria-label="Back 10 seconds">${ic('back')}</button>
+    <button class="play" data-act="play" id="playBtn" aria-label="Play">${ic('play','solid')}</button>
+    <button class="btn quiet icon skip" data-act="skip" data-d="10" aria-label="Forward 10 seconds">${ic('fwd')}</button>
+    <span class="time num"><span id="tNow">0:00</span><span class="of"> / <span id="tDur">0:00</span></span></span>
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position">
+    <label><span class="sr">Speed</span><select id="rate">${[.75, 1, 1.25, 1.5, 2].map(v => `<option value="${v}" ${S.rate === v ? 'selected' : ''}>${v}×</option>`).join('')}</select></label>
+    <label class="switch skip" style="font-size:.9rem;gap:.4rem"><span>Follow</span><input type="checkbox" id="follow" ${S.follow ? 'checked' : ''}></label></div>`;
+}
+function syncTransport() {
+  const pb = $('#playBtn'); if (!pb) return; const d = ctxDur();
+  pb.innerHTML = ic(S.playing ? 'pause' : 'play', 'solid'); pb.setAttribute('aria-label', S.playing ? 'Pause' : 'Play');
+  $('#tNow').textContent = fmt(S.t); $('#tDur').textContent = fmt(d);
+  const sc = $('#scrub'); if (document.activeElement !== sc) sc.value = S.t / d * 1000; sc.setAttribute('aria-valuetext', fmt(S.t) + ' of ' + fmt(d));
+}
+function seek(t) { S.t = Math.max(0, Math.min(ctxDur() - .1, t)); syncTransport(); if (S.tab === 'trim') drawWave(); else highlight(); }
+let stopAt = null;
+setInterval(() => {
+  if (!S.playing) return; let t = S.t + .1 * S.rate;
+  if (S.tab === 'transcript') { const i = PARAS.findIndex((p, k) => t >= p[0] && (k === PARAS.length - 1 || t < PARAS[k + 1][0]));
+    if (i >= 0 && t > PARAS[i][0] + PARAS[i][2] * .42 + .4) { if (i === PARAS.length - 1) { S.playing = false; } else t = PARAS[i + 1][0]; } }
+  if (stopAt != null && t >= stopAt) { S.playing = false; stopAt = null; }
+  if (t >= ctxDur()) { t = ctxDur() - .1; S.playing = false; }
+  S.t = t; syncTransport(); if (S.tab === 'trim') drawWave(); else highlight();
+}, 100);
+setInterval(() => {
+  RECS.filter(r => r.stage === 'processing').forEach(r => {
+    r.pct = Math.min(100, r.pct + .5);
+    if (r.pct >= 100) { r.stage = 'trim'; r.title = 'Midweek service, 18 November'; renderSide(); if (S.view === 'library') $('#list').innerHTML = listHTML(); else if (S.rec === r.id) { S.tab = 'trim'; renderWS(); }
+      toast(`“${r.title}” is ready. Check its boundaries.`, 'Open', () => openRec(r.id)); return; }
+    const row = $('#row-' + r.id + ' .status'); if (row) row.innerHTML = STATUS.processing(r);
+    if (S.view === 'ws' && S.rec === r.id) renderProcessing();
+  });
+}, 1500);
+
+/* ---------- Navigation ---------- */
+function render() { renderSide(); S.view === 'library' ? renderLibrary() : renderWS(); }
+function openRec(id) {
+  const r = RECS.find(x => x.id === id); S.rec = id; S.view = 'ws'; S.playing = false; S.t = 0; S.created = null; S.creating = 0;
+  S.tab = {trim:'trim', transcript:'transcript', publish:'publish', published:'publish'}[r.stage] || 'trim';
+  S.folder = r.date + ' ' + r.title.replace(/[^\w \-]/g, ''); closeSide(); render(); $('#main h1')?.setAttribute('tabindex', '-1'); $('#main h1')?.focus();
+}
+function closeSide() { $('#side').classList.remove('open'); $('#scrim').classList.remove('open'); }
+function setTab(t) { const r = rec(); if (tabState(r)[t].lock) { toast('Finish the step before this one first.'); return; } S.tab = t; S.playing = false; S.t = 0; renderWS(); $('#tab-' + t)?.focus(); }
+
+/* ---------- Dialogs ---------- */
+function importSheet() {
+  sheet('Import a service', `<div class="filechip">${ic('file')}<div><strong>2026-11-29 Sunday service.mp4</strong><span class="hint num">1.8 GB · 1:28:44 · video with stereo sound</span></div><button class="btn sm" data-act="say" data-msg="Opens the Windows file picker in the real app.">Change</button></div>
+    <label><span class="lbl">Sermon title</span><input class="inp" id="im-title" placeholder="You can add this later" autocomplete="off"></label>
+    <div class="grid2"><label><span class="lbl">Preacher</span><input class="inp" id="im-pre" list="preachers" value="Daniel Okafor"><datalist id="preachers"><option>Daniel Okafor</option><option>Grace Adeyemi</option><option>Ruth Mensah</option></datalist></label>
+      <label><span class="lbl">Date of the service</span><input class="inp" id="im-date" type="date" value="2026-11-29"></label></div>
+    <label><span class="lbl">Bible passage</span><input class="inp" id="im-pass" placeholder="For example, Romans 8:12–17" autocomplete="off"></label>
+    <p class="hint">We read the date from the file name and remembered the preacher from last week. The recording itself is never changed.</p>
+    <details class="opt"><summary>Recognition options</summary><div class="grid2"><label><span class="lbl">Language</span><select class="inp"><option>English</option><option>Yoruba</option><option>French</option><option>Spanish</option><option>Work it out</option></select></label>
+      <label><span class="lbl">Speed or accuracy</span><select class="inp"><option>Balanced (about 12 min)</option><option>Faster (about 6 min)</option><option>Most accurate (about 30 min)</option></select></label></div></details>`,
+    `<button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="startImport">Start processing</button>`);
+  $('#im-title').focus();
+}
+function detailsSheet() {
+  const r = rec();
+  sheet('Recording details', `<label><span class="lbl">Sermon title</span><input class="inp" id="d-title" value="${esc(r.title)}"></label>
+    <div class="grid2"><label><span class="lbl">Preacher</span><input class="inp" id="d-pre" value="${esc(r.preacher)}"></label><label><span class="lbl">Date of the service</span><input class="inp" type="date" id="d-date" value="${r.date}"></label></div>
+    <div class="grid2"><label><span class="lbl">Bible passage</span><input class="inp" id="d-pass" value="${esc(r.passage)}"></label><label><span class="lbl">Series</span><input class="inp" id="d-series" value="${esc(r.series)}"></label></div>
+    <label><span class="lbl">Church</span><input class="inp" value="Grace Chapel"></label><label><span class="lbl">Topics</span><input class="inp" placeholder="Separate with commas" value="grace, assurance"></label>`,
+    `<button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="saveDetails">Save</button>`);
+}
+function settingsSheet() {
+  const seg = (key, opts) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<button role="radio" data-act="pref" data-k="${key}" data-v="${v}" aria-checked="${String(P[key]) === String(v)}">${l}</button>`).join('')}</div>`;
+  const sw = (key, label, help) => `<label class="switch"><span>${label}${help ? `<br><small class="hint">${help}</small>` : ''}</span><input type="checkbox" data-pref="${key}" ${P[key] ? 'checked' : ''}></label>`;
+  sheet('Settings', `<section class="set"><h3>Appearance</h3>
+      <div class="line"><span>Theme</span>${seg('theme', [['auto','Auto'],['light','Light'],['dark','Dark']])}</div>
+      <div class="line"><span>Text size</span>${seg('scale', [[1,'100%'],[1.15,'115%'],[1.3,'130%']])}</div>
+      ${sw('contrast','Higher contrast','Darker secondary text and stronger borders.')}${sw('motion','Reduce motion')}</section>
+    <section class="set"><h3>Recognition</h3><div class="grid2"><label><span class="lbl">Usual language</span><select class="inp"><option>English</option><option>Yoruba</option><option>French</option></select></label><label><span class="lbl">Speech model</span><select class="inp"><option>Balanced (included)</option><option>Most accurate (1.5 GB download)</option></select></label></div>
+      <label class="switch"><span>Use the graphics card when there is one<br><small class="hint">About three times faster on this computer.</small></span><input type="checkbox" checked></label></section>
+    <section class="set"><h3>Files</h3><div class="line"><span>Published files go to<br><small class="hint num">Documents\\SermonStudio\\output</small></span><button class="btn sm" data-act="say" data-msg="Opens the Windows folder picker in the real app.">Change</button></div>
+      <label class="switch"><span>Watch a folder for new recordings<br><small class="hint">New files are listed for you to approve. Nothing is imported by itself.</small></span><input type="checkbox"></label></section>
+    <section class="set"><h3>Privacy and updates</h3><p class="hint">Sermon Studio never goes online unless you ask it to.</p><div class="line"><span>Version 2.0 prototype</span><button class="btn sm" data-act="say" data-msg="You have the latest version. Updates are signed and checked before they install.">Check for updates</button></div></section>`,
+    `<button class="btn primary" data-act="close">Done</button>`);
+}
+function keysSheet() {
+  const k = [['Ctrl K','Search sermons and commands'],['Ctrl O','Import a service'],['Ctrl 1, 2, 3','Boundaries, Transcript, Publish'],['Ctrl Space','Play or pause'],['Ctrl ← / →','Back or forward 10 seconds'],['Ctrl F','Find and replace in the transcript'],['Ctrl Z / Y','Undo and redo'],['← → on a handle','Move a boundary 1 second (Shift 10 s, Alt 0.1 s)'],['F6','Move between the sidebar, the page and the player'],['Esc','Close a window or menu']];
+  sheet('Help and shortcuts', `<div class="keys">${k.map(([a, b]) => `<span>${a.split(' / ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span><span>${b}</span>`).join('')}</div>
+    <p class="hint">In the real app, F1 opens the guide for the page you are on, and the Help centre keeps all 26 guides.</p>`, `<button class="btn primary" data-act="close">Done</button>`);
+}
+/* Command palette */
+const pal = $('#palette'); let palSel = 0, palItems = [];
+function palCommands() {
+  return [{icon:'import', label:'Import a service', hint:'Ctrl O', run:importSheet}, {icon:'library', label:'Go to the library', run:() => { S.view = 'library'; render(); }},
+    ...RECS.map(r => ({icon:'wave', label:r.title, hint:[r.preacher, r.passage].filter(Boolean).join(' · '), run:() => openRec(r.id)})),
+    {icon:'settings', label:'Settings', run:settingsSheet}, {icon:'help', label:'Keyboard shortcuts', run:keysSheet},
+    {icon:'spark', label:'Switch between light and dark', run:() => { const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark'); P.theme = dark ? 'light' : 'dark'; applyPrefs(); }},
+    {icon:'file', label:'Save a report for support', run:() => toast('A report without titles or transcripts was saved to Documents.')},
+    {icon:'folder', label:'Open the output folder', run:() => toast('Opens Documents\\SermonStudio\\output in File Explorer.')}];
+}
+function openPalette() {
+  pal.innerHTML = `<input id="palQ" role="combobox" aria-expanded="true" aria-controls="palL" aria-autocomplete="list" placeholder="Search sermons and commands" autocomplete="off"><ul id="palL" role="listbox" aria-label="Results"></ul>`;
+  pal.showModal(); palSel = 0; drawPal(); $('#palQ').focus();
+}
+function drawPal() {
+  const q = ($('#palQ').value || '').toLowerCase(); palItems = palCommands().filter(c => (c.label + ' ' + (c.hint || '')).toLowerCase().includes(q));
+  palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
+  $('#palL').innerHTML = palItems.length ? palItems.map((c, i) => `<li role="option" id="pal-${i}" data-i="${i}" aria-selected="${i === palSel}">${ic(c.icon)}<span>${esc(c.label)}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</li>`).join('') : `<li class="hint">Nothing matches. Try a title, a preacher or a passage.</li>`;
+  $('#palQ').setAttribute('aria-activedescendant', 'pal-' + palSel); $('#pal-' + palSel)?.scrollIntoView({block:'nearest'});
+}
+pal.addEventListener('input', () => { palSel = 0; drawPal(); });
+pal.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palSel = (palSel + (e.key === 'ArrowDown' ? 1 : -1) + palItems.length) % (palItems.length || 1); drawPal(); }
+  if (e.key === 'Enter' && palItems[palSel]) { e.preventDefault(); const c = palItems[palSel]; pal.close(); c.run(); } });
+pal.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) { const c = palItems[+li.dataset.i]; pal.close(); c.run(); } else if (e.target === pal) pal.close(); });
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+/* ---------- Actions ---------- */
+const A = {
+  side() { $('#side').classList.toggle('open'); $('#scrim').classList.toggle('open'); },
+  palette: openPalette, settings: settingsSheet, keys: keysSheet, import: importSheet, details: detailsSheet,
+  close() { dlg.close(); },
+  say(b) { toast(b.dataset.msg); },
+  filter(b) { S.filter = b.dataset.f; S.view = 'library'; S.playing = false; closeSide(); render(); },
+  library() { S.view = 'library'; S.playing = false; render(); },
+  open(b) { openRec(b.dataset.id); },
+  tab(b) { setTab(b.dataset.tab); },
+  activity(b) { const jobs = RECS.filter(r => r.stage === 'processing');
+    pop(b, jobs.length ? jobs.map(r => `<div class="job"><strong>${esc(r.title)}</strong><span class="hint num">${stageName(r.pct)} · ${Math.round(r.pct)}% · ${eta(r.pct)}</span><div class="bar"><i style="width:${r.pct}%"></i></div></div><hr><button role="menuitem" data-act="open" data-id="${r.id}">Show it</button><button role="menuitem" data-act="say" data-msg="Paused. Finished work is kept.">Pause</button>`).join('') : `<div class="job"><strong>Nothing is running</strong><span class="hint">Imports and exports show here while they work.</span></div>`); },
+  rowmenu(b) { const id = b.dataset.id; pop(b, `<button role="menuitem" data-act="open" data-id="${id}">Open</button><button role="menuitem" data-act="say" data-msg="Every saved file was checked. Nothing needs repair.">Check this recording’s files</button><button role="menuitem" data-act="say" data-msg="Backup saved. It does not include the recording itself.">Save a backup…</button><button role="menuitem" data-act="say" data-msg="Earlier versions open in a side panel in the real app.">Earlier versions</button><hr><button role="menuitem" class="danger" data-act="remove" data-id="${id}" style="color:var(--danger)">Remove from the library</button>`); },
+  remove(b) { const i = RECS.findIndex(r => r.id === b.dataset.id), r = RECS[i]; RECS.splice(i, 1); if (S.rec === r.id) S.view = 'library'; render();
+    toast(`Removed “${r.title}”. The recording and published files were not deleted.`, 'Undo', () => { RECS.splice(i, 0, r); render(); }); },
+  startImport() { const t = $('#im-title').value.trim() || 'Sunday service, 29 November';
+    RECS.unshift({id:'r' + Date.now(), title:t, preacher:$('#im-pre').value, date:$('#im-date').value || '2026-11-29', passage:$('#im-pass').value, abbr:'', series:'', len:5324, stage:'processing', pct:1});
+    dlg.close(); S.view = 'library'; S.filter = 'all'; render(); toast('Processing started. You can keep working.'); },
+  saveDetails() { const r = rec(); r.title = $('#d-title').value || r.title; r.preacher = $('#d-pre').value; r.date = $('#d-date').value || r.date; r.passage = $('#d-pass').value; r.series = $('#d-series').value; dlg.close(); render(); toast('Details saved.'); },
+  pref(b) { const k = b.dataset.k, v = b.dataset.v; P[k] = k === 'scale' ? +v : v; applyPrefs(); settingsSheet(); },
+  /* boundaries */
+  nudge(b) { setBound(b.dataset.h, S[b.dataset.h] + +b.dataset.d); $(`[data-act="nudge"][data-h="${b.dataset.h}"][data-d="${b.dataset.d}"]`)?.focus(); },
+  setb(b) { setBound(b.dataset.h, +b.dataset.t); toast(`${b.dataset.h === 'start' ? 'Start' : 'End'} moved to ${fmt(+b.dataset.t, 1)}.`); },
+  listen(b) { const k = b.dataset.h; S.t = k === 'start' ? S.start : Math.max(0, S.end - 8); stopAt = S.t + 8; S.playing = true; syncTransport(); },
+  seek(b) { seek(+b.dataset.t); S.playing = true; syncTransport(); },
+  approve() { const r = rec(); S.approved = true; if (r.stage === 'trim') { r.stage = 'transcript'; }
+    toast(`Boundaries approved. The sermon is ${fmt(sermonLen())} long.`); S.tab = 'transcript'; S.t = 0; S.playing = false; render(); },
+  /* transcript */
+  mode(b) { S.mode = b.dataset.m; S.t = S.t; renderTranscript(); $(`[data-act="mode"][data-m="${S.mode}"]`).focus(); },
+  find() { S.find = !S.find; renderTranscript(); if (S.find) $('#findQ').focus(); },
+  replaceAll() { const q = $('#findQ').value.trim(), rp = $('#replQ').value; if (q.length < 2) return; const hits = $$('#reader .w.hit'), before = hits.map(h => h.textContent);
+    hits.forEach(h => { h.textContent = h.textContent.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), rp); h.classList.remove('hit'); }); markDirty();
+    toast(`Replaced ${hits.length} ${hits.length === 1 ? 'place' : 'places'}.`, 'Undo', () => hits.forEach((h, i) => h.textContent = before[i])); },
+  undo() { document.execCommand('undo'); }, redo() { document.execCommand('redo'); },
+  tools(b) { pop(b, ['Check spelling','Names and words','Speakers','Earlier versions','Line timings','Suggested wording'].map(t => `<button role="menuitem" data-act="say" data-msg="${t} opens beside the transcript in the real app, not in a separate window.">${t}</button>`).join('')); },
+  panel() { S.panel = !S.panel; $('#panel').classList.toggle('open', S.panel); },
+  show(b) { const c = CHECKS.find(x => x.id === b.dataset.id), el = $(`#reader .w[data-key="${CSS.escape(c.key)}"]`) || $(`#p${c.para} .w`);
+    $$('.chk.cur').forEach(x => x.classList.remove('cur')); $('#' + c.id).classList.add('cur');
+    if (el) { el.scrollIntoView({block:'center'}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); seek(Math.max(PARAS[c.para][0], +el.dataset.t - 2)); stopAt = S.t + 6; S.playing = true; syncTransport(); } },
+  keep(b) { const c = CHECKS.find(x => x.id === b.dataset.id); c.state = 'kept'; refreshChecks(); markDirty(); },
+  accept(b) { const c = CHECKS.find(x => x.id === b.dataset.id); c.state = 'fixed'; c.final = c.fix; refreshChecks(); markDirty(); },
+  change(b) { const c = CHECKS.find(x => x.id === b.dataset.id); c.editing = true; $('#panel').innerHTML = checksHTML(); $('#in-' + c.id).focus(); $('#in-' + c.id).select(); },
+  cancelChange(b) { CHECKS.find(x => x.id === b.dataset.id).editing = false; $('#panel').innerHTML = checksHTML(); },
+  saveChange(b) { const c = CHECKS.find(x => x.id === b.dataset.id); c.final = $('#in-' + c.id).value.trim() || c.key; c.state = 'fixed'; c.editing = false; refreshChecks(); markDirty(); },
+  reopen(b) { const c = CHECKS.find(x => x.id === b.dataset.id); c.state = 'open'; c.final = null; refreshChecks(); markDirty(); },
+  /* publish */
+  preset(b) { S.preset = b.dataset.k; S.files = new Set(PRESETS[S.preset][2]); renderPublish(); $(`.tile[data-k="${S.preset}"]`).focus(); },
+  sel(b) { S.sel = b.dataset.f; renderPublish(); $(`.tree [data-f="${CSS.escape(S.sel)}"]`)?.focus(); },
+  create() { S.creating = 5; renderPublish(); const iv = setInterval(() => { S.creating += 19; if (S.creating >= 100) { clearInterval(iv); S.creating = 0; S.created = 'SS-4E81-B07A'; const r = rec(); r.stage = 'published'; r.ref = S.created; render(); toast('The files are made and checked.'); } else if (S.tab === 'publish' && S.view === 'ws') renderPublish(); }, 450); },
+  copyref() { const t = $('#refc').textContent; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Reference copied.')).catch(() => { const r = document.createRange(); r.selectNodeContents($('#refc')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Reference selected. Press Ctrl C to copy it.'); }); },
+  wp() { sheet('Send a draft to WordPress', `<div class="note warn">${ic('warn')}<div><strong>This is the only step that goes online.</strong><p>The title, the easy-to-read transcript and the audio link are sent to <span class="num">gracechapel.example</span> as a draft. Nothing is published until someone presses Publish in WordPress.</p></div></div>
+    <label class="switch"><span>I have checked the transcript and want to send it</span><input type="checkbox" id="wpok"></label>`, `<button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="wpsend">Send the draft</button>`); },
+  wpsend() { if (!$('#wpok').checked) { toast('Tick the box to confirm first.'); $('#wpok').focus(); return; } dlg.close(); toast('Draft created in WordPress. Nothing is public yet.'); },
+  again() { const r = rec(); S.created = null; r.stage = 'publish'; r.ref = null; render(); },
+  play() { S.playing = !S.playing; stopAt = null; syncTransport(); },
+  skip(b) { seek(S.t + +b.dataset.d); },
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (popEl && !e.target.closest('.pop')) { const keep = b && (b.dataset.act === 'rowmenu' || b.dataset.act === 'activity' || b.dataset.act === 'tools'); if (!keep) closePop(); }
+  if (!b || b.disabled) return; const inPop = !!b.closest('.pop'); A[b.dataset.act]?.(b); if (inPop) closePop();
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { S.q = t.value; $('#list').innerHTML = listHTML(); }
+  else if (t.id === 'scrub') seek(t.value / 1000 * ctxDur());
+  else if (t.id === 'findQ') runFind();
+  else if (t.closest?.('.para .body')) markDirty();
+  else if (t.id === 'folder') { S.folder = t.value; const bad = /[^\w \-]/.test(S.folder) || !S.folder.trim(); t.setAttribute('aria-invalid', bad);
+    $('#folderHelp').innerHTML = bad ? `<p class="err">${ic('warn','sm')}Use only letters, numbers, spaces, hyphens and underscores.</p>` : `<p class="hint" style="margin-top:.3rem">A new folder is always made in Documents\\SermonStudio\\output. Earlier files are never replaced.</p>`;
+    const cb = $('[data-act="create"]'); if (cb) cb.disabled = bad; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'rate') S.rate = +t.value; else if (t.id === 'follow') S.follow = t.checked;
+  else if (t.dataset.file) { t.checked ? S.files.add(t.dataset.file) : S.files.delete(t.dataset.file); renderPublish(); $(`[data-file="${CSS.escape(t.dataset.file)}"]`)?.focus(); }
+  else if (t.id === 'improve') { S.improve = t.checked; if (t.checked) S.files.add('untreated.wav'); renderPublish(); $('#improve').focus(); }
+  else if (t.dataset.pref) { P[t.dataset.pref] = t.checked; applyPrefs(); }
+  else if (t.id === 'time-start' || t.id === 'time-end') { const v = parseTime(t.value), k = t.id.slice(5); if (v == null) { toast('Type a time such as 38:40 or 1:14:05.'); t.value = fmt(S[k], 1); } else setBound(k, v); }
+});
+document.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === 'Escape') { if (popEl) { closePop(); return; } if ($('#side').classList.contains('open')) closeSide(); }
+  if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!pal.open) openPalette(); }
+  else if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); importSheet(); }
+  else if (mod && e.key.toLowerCase() === 'f' && S.view === 'ws' && S.tab === 'transcript') { e.preventDefault(); if (!S.find) A.find(); else $('#findQ').focus(); }
+  else if (mod && ['1','2','3'].includes(e.key) && S.view === 'ws') { e.preventDefault(); setTab(['trim','transcript','publish'][e.key - 1]); }
+  else if (mod && e.code === 'Space' && $('#playBtn')) { e.preventDefault(); A.play(); }
+  else if (mod && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && $('#playBtn') && !e.target.closest('.handle,input,[contenteditable]')) { e.preventDefault(); seek(S.t + (e.key === 'ArrowLeft' ? -10 : 10)); }
+  else if (e.target.closest?.('[role=tablist]') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const tabs = $$('.tab:not([aria-disabled="true"])'), i = tabs.indexOf(e.target.closest('.tab')); const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]; if (n) n.click(); }
+});
+addEventListener('resize', drawWave);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => requestAnimationFrame(drawWave));
+['dragover','drop'].forEach(ev => addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop') importSheet(); }));
+
+applyPrefs(); render();
+})();
+</script>
