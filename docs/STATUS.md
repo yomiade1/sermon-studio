@@ -2,15 +2,17 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** none started. Waiting for the owner to merge the plan and say "start Phase 1".
+**Current phase:** Phase 1, wave A in progress (started 2026-11-28).
+
+**Branching (owner, 2026-11-28):** all Phase 1 work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
 ## Phase 1: Foundation
 
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
-| P1-01 Workspace and CI | not started | | |
-| P1-02 Golden files from the legacy app | not started | | Needs `yomiade1/sermon-project` attached |
-| P1-03 Design system | not started | | |
+| P1-01 Workspace and CI | in progress | | |
+| P1-02 Golden files from the legacy app | in progress | | Needs `yomiade1/sermon-project` attached |
+| P1-03 Design system | in progress | | |
 | P1-04 Core types and canonical JSON | not started | | After P1-01 |
 | P1-05 Store and legacy import | not started | | After P1-04 |
 | P1-06 Speech engine benchmark and decision | not started | | Needs real services from the owner |
@@ -42,14 +44,15 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-28 | Rebuild in Rust with a Tauri 2 and WebView2 interface | Owner |
 | 2026-11-28 | Look: Studio only; Lamplight dropped | Owner |
 | 2026-11-28 | New repository `yomiade1/sermon-studio`; five phases | Owner |
+| 2026-11-28 | Licence: MIT OR Apache-2.0 | Owner |
+| 2026-11-28 | Phase 1 work on one session branch; pull requests from it | Owner |
+| 2026-11-28 | No fixes to the 1.1.x app for now; the legacy repository stays read-only | Owner |
 
 ## Open questions for the owner
 
 1. Which ten real services can be used for the speech benchmark, and where will they be kept (not in this repository)?
 2. Who buys and holds the code-signing certificate? It gates Phase 4.
-3. Should the three urgent fixes to 1.1.x go ahead in `yomiade1/sermon-project` now?
-4. Are MP3 export, chapters and language choice confirmed for the first release?
-5. Licence for this repository.
+3. Are MP3 export, chapters and language choice confirmed for the first release?
 
 ## Deferred until after release
 
