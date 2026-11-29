@@ -2,7 +2,7 @@
 
 **Decision: whisper.cpp through `whisper-rs`, with the "small" model at 8 bits (`ggml-small-q8_0`), behind the `Recognizer` trait in `crates/ss-speech`. Chunks are joined by word times, not by 1.1.1's segment rule.** CTranslate2 is not kept.
 
-This needs the owner's agreement (phase 1 gate, item 4). Two things are still open and need the owner's Windows rerun (section 6): the speed on the owner's own computers, and the graphics-card numbers.
+**Accepted by the owner, 2026-11-29** (phase 1 gate, item 4). The Windows rerun (section 6) is deferred to Phase 2. It will measure the speed on the owner's own computers and the graphics-card numbers, and it will be done once the shipped build is portable.
 
 ## 1. Why
 
