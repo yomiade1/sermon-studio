@@ -33,14 +33,44 @@ describe('ListRow', () => {
 			}
 		});
 		const open = screen.getByRole('button', { name: 'Grace in the storm' });
-		const desc = document.getElementById(open.getAttribute('aria-describedby') ?? '');
-		expect(desc?.textContent).toBe('23 November · Sam Lee · Mark 4:35–41');
+		const desc = (open.getAttribute('aria-describedby') ?? '')
+			.split(' ')
+			.map((id) => document.getElementById(id)?.textContent);
+		expect(desc).toEqual(['23 November · Sam Lee · Mark 4:35–41', 'Needs you']);
 		await user.tab();
 		expect(document.activeElement).toBe(open);
 		await user.keyboard('{Enter}');
 		expect(onopen).toHaveBeenCalledOnce();
 		await user.tab();
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'More actions' }));
+		await expectNoAxeViolations(container);
+		ul.remove();
+	});
+
+	it('reads a detail after the details, and keeps a tick box its own Tab stop', async () => {
+		const user = userEvent.setup();
+		const ul = document.createElement('ul');
+		document.body.append(ul);
+		const { container } = render(ListRow, {
+			target: ul,
+			props: {
+				title: 'Living water',
+				meta: '4 October',
+				detail: html('<span>Found at 12:34: the road</span>'),
+				select: html('<input type="checkbox" aria-label="Choose Living water" />')
+			}
+		});
+		const open = screen.getByRole('button', { name: 'Living water' });
+		const desc = (open.getAttribute('aria-describedby') ?? '')
+			.split(' ')
+			.map((id) => document.getElementById(id)?.textContent);
+		expect(desc).toEqual(['4 October', 'Found at 12:34: the road']);
+		await user.tab();
+		expect(document.activeElement).toBe(
+			screen.getByRole('checkbox', { name: 'Choose Living water' })
+		);
+		await user.tab();
+		expect(document.activeElement).toBe(open);
 		await expectNoAxeViolations(container);
 		ul.remove();
 	});

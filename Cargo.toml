@@ -65,3 +65,11 @@ strip = "symbols"
 inherits = "release"
 lto = false
 codegen-units = 16
+
+# SQLite is C code built by `libsqlite3-sys`. Unoptimised, its full-text index
+# is several times slower, and the speed-budget tests run in this profile.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
+
+[profile.test.package.libsqlite3-sys]
+opt-level = 3

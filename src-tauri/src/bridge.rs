@@ -19,7 +19,8 @@ use tauri::{AppHandle, Runtime, State};
 use tauri_specta::{ErrorHandlingMode, Event};
 
 use crate::library::{
-    self, Library, LibraryCounts, LibraryCursor, LibraryError, LibraryFilter, LibraryPage,
+    self, Activity, Library, LibraryCounts, LibraryCursor, LibraryError, LibraryFilter,
+    LibraryPage, LibrarySort, ListRequest,
 };
 use crate::settings::{self, Settings};
 use crate::startup::{ReadyMark, Startup};
@@ -33,6 +34,9 @@ pub const COMMANDS: &[&str] = &[
     "app_ready",
     "library_count",
     "library_list",
+    "library_next_up",
+    "project_remove",
+    "project_restore",
     "report_problem",
     "settings_get",
     "settings_set",
@@ -48,6 +52,9 @@ macro_rules! bridge_builder {
                 app_ready::<$runtime>,
                 library_count,
                 library_list,
+                crate::library_actions::library_next_up,
+                crate::library_actions::project_remove::<$runtime>,
+                crate::library_actions::project_restore::<$runtime>,
                 report_problem,
                 settings_get,
                 settings_set::<$runtime>,
@@ -148,26 +155,42 @@ pub struct InterfaceProblem {
 
 /// One page of the Library list.
 ///
-/// `filter` is the sidebar choice and `query` the words in the search box
-/// (each matches the start of a word in the title, details or file name).
-/// Pass the page's `next` as `after` for the page after it.
+/// `filter` is the sidebar choice, `query` the words in the search box and
+/// `sort` the order. Each word matches the start of a word in the title,
+/// the details, the recording's file name or a line of the transcript; a
+/// row found by its transcript carries that line. Pass the page's `next` as
+/// `after` for the page after it.
 ///
 /// # Errors
 ///
 /// [`LibraryError`] if the library cannot be opened or read.
 #[tauri::command]
 #[specta::specta]
+// Three of the arguments are app state Tauri passes in, not the interface.
+#[allow(clippy::too_many_arguments)]
 pub async fn library_list(
     library: State<'_, Library>,
     sequence: State<'_, EventSequence>,
+    activity: State<'_, Activity>,
     filter: LibraryFilter,
     query: String,
+    sort: LibrarySort,
     after: Option<LibraryCursor>,
     limit: u32,
 ) -> Result<LibraryPage, LibraryError> {
     let at = sequence.current();
+    let live = activity.snapshot();
     library
-        .read(move |reader| library::list(reader, filter, &query, after.as_ref(), limit, at))
+        .read(move |reader| {
+            let request = ListRequest {
+                filter,
+                search: &query,
+                sort,
+                after: after.as_ref(),
+                limit,
+            };
+            library::list(reader, &request, &live, at)
+        })
         .await
 }
 
@@ -281,7 +304,7 @@ mod tests {
             invoke(
                 &main,
                 "library_list",
-                serde_json::json!({ "filter": "all", "query": "", "after": null, "limit": 100 }),
+                serde_json::json!({ "filter": "all", "query": "", "sort": "newest", "after": null, "limit": 100 }),
             )
             .unwrap(),
         );
@@ -294,7 +317,7 @@ mod tests {
             invoke(
                 &main,
                 "library_list",
-                serde_json::json!({ "filter": "all", "query": "", "after": null, "limit": 100 }),
+                serde_json::json!({ "filter": "all", "query": "", "sort": "newest", "after": null, "limit": 100 }),
             )
             .unwrap(),
         );
@@ -311,7 +334,7 @@ mod tests {
                 invoke(
                     &main,
                     "library_list",
-                    serde_json::json!({ "filter": "all", "query": "", "after": after, "limit": 500 }),
+                    serde_json::json!({ "filter": "all", "query": "", "sort": "newest", "after": after, "limit": 500 }),
                 )
                 .unwrap(),
             );
@@ -339,7 +362,7 @@ mod tests {
                 invoke(
                     &main,
                     "library_list",
-                    serde_json::json!({ "filter": "published", "query": "", "after": after, "limit": 37 }),
+                    serde_json::json!({ "filter": "published", "query": "", "sort": "newest", "after": after, "limit": 37 }),
                 )
                 .unwrap(),
             );
@@ -365,7 +388,7 @@ mod tests {
                 invoke(
                     &main,
                     "library_list",
-                    serde_json::json!({ "filter": "all", "query": query, "after": null, "limit": 100 }),
+                    serde_json::json!({ "filter": "all", "query": query, "sort": "newest", "after": null, "limit": 100 }),
                 )
                 .unwrap(),
             )
@@ -476,7 +499,7 @@ mod tests {
         let error = invoke(
             &main,
             "library_list",
-            serde_json::json!({ "filter": "all", "query": "", "after": null, "limit": 10 }),
+            serde_json::json!({ "filter": "all", "query": "", "sort": "newest", "after": null, "limit": 10 }),
         )
         .unwrap_err();
         let error: LibraryError = serde_json::from_value(error).unwrap();
@@ -562,6 +585,11 @@ mod tests {
             "settingsChanged",
             "appFailed",
             "export type LibraryItem",
+            "libraryNextUp: (",
+            "projectRemove: (",
+            "projectRestore: (",
+            "export type LibraryLine",
+            "export type LibrarySort",
         ] {
             assert!(bindings.contains(needle), "{needle} missing:\n{bindings}");
         }

@@ -86,7 +86,8 @@ test.describe('library', () => {
 			(from) =>
 				(window.__ssMock?.calls ?? [])
 					.slice(from)
-					.filter((c) => c.cmd === 'library_list')
+					// First pages only: the rest of the list may still be arriving.
+					.filter((c) => c.cmd === 'library_list' && (c.args as { after: unknown }).after === null)
 					.map((c) => (c.args as { query: string }).query),
 			before
 		);
@@ -105,7 +106,7 @@ test.describe('library', () => {
 
 	test('arrow keys move along the list and keep the row in view', async ({ page }) => {
 		await open(page);
-		await rows(page).first().getByRole('button').focus();
+		await rows(page).first().locator('h3 button').focus();
 		for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowDown');
 		await expect(page.locator(':focus')).toHaveText('Rest for the restless (3)');
 		await page.keyboard.press('Control+End');

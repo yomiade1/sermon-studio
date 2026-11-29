@@ -124,7 +124,7 @@ pub struct RecoveryItem {
 
 /// A read-only connection to a store.
 pub struct Reader {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl std::fmt::Debug for Reader {
@@ -139,7 +139,7 @@ pub(crate) fn file_name(path: &str) -> &str {
 }
 
 /// An FTS5 query matching each word as a literal prefix.
-fn fts_query(text: &str) -> Option<String> {
+pub(crate) fn fts_query(text: &str) -> Option<String> {
     let words: Vec<String> = text
         .split_whitespace()
         .map(|w| format!("\"{}\"*", w.replace('"', "\"\"")))
@@ -147,12 +147,12 @@ fn fts_query(text: &str) -> Option<String> {
     (!words.is_empty()).then(|| words.join(" "))
 }
 
-const SUMMARY: &str =
+pub(crate) const SUMMARY: &str =
     "SELECT p.id, p.title, p.church, p.preacher, p.service_date, p.passage, p.series, p.topics,
     p.stage, p.source_path, p.duration_ms, p.created_at_ms, p.updated_at_ms, p.hidden,
     (SELECT COUNT(*) FROM cuts c WHERE c.project = p.id) FROM projects p";
 
-fn summary(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectSummary> {
+pub(crate) fn summary(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectSummary> {
     let source: String = r.get(9)?;
     Ok(ProjectSummary {
         id: r.get(0)?,

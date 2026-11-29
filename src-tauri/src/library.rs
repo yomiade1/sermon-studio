@@ -4,19 +4,24 @@
 //! The interface never sees the store's own types. Each row arrives as a
 //! [`LibraryItem`] with its words already written (title, details line, month
 //! and status), the way 1.1.1 wrote them (`ui/recordings_list.py`), so the
-//! interface only draws.
+//! interface only draws. A row found by its transcript also carries the line
+//! that was found ([`LibraryLine`]), so the sermon can open at it.
 
+use std::collections::HashMap;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use ss_core::{Millis, Stage};
-use ss_store::{MAX_PAGE, PageCursor, PageQuery, ProjectSummary, Reader, Store};
+use ss_store::{
+    LineMatch, MAX_PAGE, MAX_SEARCH_PAGE, PageQuery, ProjectSummary, Reader, SearchQuery,
+    SortOrder, Store,
+};
 use tokio::sync::OnceCell;
 
 /// Most rows one [`library_list`](crate::bridge::library_list) call returns.
-pub const MAX_LIMIT: u32 = MAX_PAGE;
+pub const MAX_LIMIT: u32 = MAX_SEARCH_PAGE;
 
 /// Which part of the Library to list, as in the sidebar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, specta::Type)]
@@ -32,15 +37,56 @@ pub enum LibraryFilter {
     Working,
     /// Published.
     Published,
+    /// Removed from the Library, and kept so they can be put back.
+    Removed,
 }
 
 impl LibraryFilter {
     fn admits(self, stage: Stage) -> bool {
         match self {
-            Self::All => true,
+            Self::All | Self::Removed => true,
             Self::NeedsYou => stage.awaits_a_person() || stage == Stage::Failed,
             Self::Working => is_running(stage),
             Self::Published => stage == Stage::Completed,
+        }
+    }
+
+    /// The stages this filter shows, or `None` for every stage.
+    fn stages(self) -> Option<Vec<Stage>> {
+        match self {
+            Self::All | Self::Removed => None,
+            _ => Some(
+                Stage::ALL
+                    .into_iter()
+                    .filter(|stage| self.admits(*stage))
+                    .collect(),
+            ),
+        }
+    }
+}
+
+/// How the Library list is ordered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum LibrarySort {
+    /// Service date, newest first. Rows sit under month headings.
+    #[default]
+    Newest,
+    /// Service date, oldest first. Rows sit under month headings.
+    Oldest,
+    /// Most recently changed first.
+    Changed,
+    /// Title, A to Z.
+    Title,
+}
+
+impl From<LibrarySort> for SortOrder {
+    fn from(sort: LibrarySort) -> Self {
+        match sort {
+            LibrarySort::Newest => Self::Newest,
+            LibrarySort::Oldest => Self::Oldest,
+            LibrarySort::Changed => Self::Changed,
+            LibrarySort::Title => Self::Title,
         }
     }
 }
@@ -77,16 +123,80 @@ pub enum StatusTone {
 pub struct LibraryCursor(pub String);
 
 impl LibraryCursor {
-    fn from_store(cursor: &PageCursor) -> Self {
-        Self(format!("{}:{}", cursor.updated_at_ms, cursor.id))
+    fn at(offset: u32) -> Self {
+        Self(format!("from:{offset}"))
     }
 
-    fn to_store(&self) -> Option<PageCursor> {
-        let (ms, id) = self.0.split_once(':')?;
-        Some(PageCursor {
-            updated_at_ms: ms.parse().ok()?,
-            id: id.to_owned(),
-        })
+    fn offset(&self) -> Option<u32> {
+        self.0.strip_prefix("from:")?.parse().ok()
+    }
+}
+
+/// A piece of a transcript line; the words the search found are `marked`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LinePart {
+    pub text: String,
+    pub marked: bool,
+}
+
+/// The transcript line a search found, to open the sermon at.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryLine {
+    /// The line (cue) to open at.
+    pub cue: String,
+    /// The section of the sermon it is in.
+    pub cut: String,
+    /// When the line starts, as on a clock: "12:34", or "1:02:03".
+    pub time: String,
+    /// The same time in words for screen readers: "12 min 34 sec".
+    pub spoken_time: String,
+    /// The line, shortened around the found words.
+    pub parts: Vec<LinePart>,
+}
+
+/// A time in words, for screen readers: "1 hour 2 minutes 3 seconds",
+/// "12 minutes 34 seconds", "1 second". Seconds are cut off, as on the clock.
+#[must_use]
+pub fn spoken_time(ms: i64) -> String {
+    let secs = ms.max(0) / 1000;
+    let (h, m, s) = (secs / 3600, secs / 60 % 60, secs % 60);
+    let unit = |n: i64, one: &str| {
+        if n == 1 {
+            format!("1 {one}")
+        } else {
+            format!("{n} {one}s")
+        }
+    };
+    let mut parts = Vec::new();
+    if h > 0 {
+        parts.push(unit(h, "hour"));
+    }
+    if h > 0 || m > 0 {
+        parts.push(unit(m, "minute"));
+    }
+    parts.push(unit(s, "second"));
+    parts.join(" ")
+}
+
+impl From<LineMatch> for LibraryLine {
+    fn from(line: LineMatch) -> Self {
+        let at = Millis::from_millis(line.start_ms);
+        Self {
+            cue: line.cue.to_string(),
+            cut: line.cut,
+            time: at.clock(),
+            spoken_time: spoken_time(line.start_ms),
+            parts: line
+                .parts
+                .into_iter()
+                .map(|p| LinePart {
+                    text: p.text,
+                    marked: p.marked,
+                })
+                .collect(),
+        }
     }
 }
 
@@ -106,16 +216,27 @@ pub struct LibraryItem {
     pub status: String,
     /// How the status reads at a glance.
     pub tone: StatusTone,
+    /// How far the step being worked on now has got, from 0 to 100, when it
+    /// is known. The status words say the same.
+    pub percent: Option<u8>,
+    /// The transcript line the search found, when the words were not in the
+    /// title or details.
+    pub line: Option<LibraryLine>,
 }
 
 /// A page of the Library list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryPage {
-    /// The rows, most recently changed first.
+    /// The rows, in the order asked for.
     pub items: Vec<LibraryItem>,
     /// Where the next page starts, or nothing on the last page.
     pub next: Option<LibraryCursor>,
+    /// How many rows the whole list has, on every page.
+    pub total: u32,
+    /// The search words are in nearly every transcript, so only titles and
+    /// details were searched.
+    pub lines_skipped: bool,
     /// The event sequence this page is up to date with. A `libraryChanged`
     /// event with a higher number means the page should be read again.
     pub sequence: u32,
@@ -129,6 +250,8 @@ pub struct LibraryCounts {
     pub needs_you: u32,
     pub working: u32,
     pub published: u32,
+    /// Removed from the Library, and kept so they can be put back.
+    pub removed: u32,
     /// As in [`LibraryPage::sequence`].
     pub sequence: u32,
 }
@@ -153,6 +276,39 @@ impl From<ss_store::StoreError> for LibraryError {
         Self::Unavailable {
             message: error.to_string(),
         }
+    }
+}
+
+/// The recordings being processed right now, with how far the current step
+/// has got (0 to 1, or `None` while that is not known). The job queue keeps
+/// it; the Library only reads it, so a row says "Listening to the service ·
+/// 42%" while it works and "Ready to carry on" once it stops.
+#[derive(Debug, Default)]
+pub struct Activity(Mutex<HashMap<String, Option<f32>>>);
+
+impl Activity {
+    /// `project` is being processed, `ratio` of the way through its step.
+    pub fn set(&self, project: &str, ratio: Option<f32>) {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(project.to_owned(), ratio.map(|r| r.clamp(0.0, 1.0)));
+    }
+
+    /// `project` is no longer being processed.
+    pub fn clear(&self, project: &str) {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(project);
+    }
+
+    /// A copy, so a read does not hold the lock.
+    pub(crate) fn snapshot(&self) -> HashMap<String, Option<f32>> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 }
 
@@ -382,69 +538,56 @@ fn open_store(path: &Path) -> Result<Open, LibraryError> {
     })
 }
 
-/// One page of the list for `filter` and `search`, starting after `after`.
-///
-/// The store pages by most recently changed; rows the filter leaves out are
-/// skipped here, so a filtered page may read several store pages.
+/// What to list: the sidebar filter, the search words and the order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListRequest<'a> {
+    pub filter: LibraryFilter,
+    pub search: &'a str,
+    pub sort: LibrarySort,
+    pub after: Option<&'a LibraryCursor>,
+    pub limit: u32,
+}
+
+/// One page of the list for `request`.
 ///
 /// # Errors
 ///
 /// Store errors.
 pub fn list(
     reader: &Reader,
-    filter: LibraryFilter,
-    search: &str,
-    after: Option<&LibraryCursor>,
-    limit: u32,
+    request: &ListRequest<'_>,
+    activity: &HashMap<String, Option<f32>>,
     sequence: u32,
 ) -> Result<LibraryPage, LibraryError> {
-    let limit = limit.clamp(1, MAX_LIMIT) as usize;
-    let search = search.trim();
-    let mut query = PageQuery {
-        include_hidden: false,
-        search: (!search.is_empty()).then(|| search.to_owned()),
-        after: after.and_then(LibraryCursor::to_store),
-        limit: if filter == LibraryFilter::All {
-            u32::try_from(limit).unwrap_or(MAX_PAGE)
-        } else {
-            MAX_PAGE
-        },
-    };
-    let mut items = Vec::with_capacity(limit);
-    loop {
-        let page = reader.project_page(&query)?;
-        let count = page.items.len();
-        for (i, project) in page.items.iter().enumerate() {
-            if !filter.admits(project.stage()) {
-                continue;
-            }
-            items.push(describe(project));
-            if items.len() == limit {
-                let last_overall = i + 1 == count && page.next.is_none();
-                let next = (!last_overall).then(|| {
-                    LibraryCursor::from_store(&PageCursor {
-                        updated_at_ms: project.updated_at_ms,
-                        id: project.id.clone(),
-                    })
-                });
-                return Ok(LibraryPage {
-                    items,
-                    next,
-                    sequence,
-                });
-            }
-        }
-        match page.next {
-            Some(next) => query.after = Some(next),
-            None => {
-                return Ok(LibraryPage {
-                    items,
-                    next: None,
-                    sequence,
-                });
-            }
-        }
-    }
+    let limit = request.limit.clamp(1, MAX_LIMIT);
+    let offset = request.after.and_then(LibraryCursor::offset).unwrap_or(0);
+    let page = reader.search(&SearchQuery {
+        text: request.search.trim().to_owned(),
+        stages: request.filter.stages(),
+        removed: request.filter == LibraryFilter::Removed,
+        sort: request.sort.into(),
+        offset,
+        limit,
+    })?;
+    let shown = u32::try_from(page.rows.len()).unwrap_or(limit);
+    let end = offset.saturating_add(shown);
+    let items = page
+        .rows
+        .into_iter()
+        .map(|row| {
+            let live = activity.get(&row.project.id).copied();
+            let mut item = describe_live(&row.project, live);
+            item.line = row.line.map(LibraryLine::from);
+            item
+        })
+        .collect();
+    Ok(LibraryPage {
+        items,
+        next: (end < page.total).then(|| LibraryCursor::at(end)),
+        total: page.total,
+        lines_skipped: page.lines_skipped,
+        sequence,
+    })
 }
 
 /// How many sermons each filter holds (hidden ones are left out).
@@ -478,7 +621,10 @@ pub fn counts(reader: &Reader, sequence: u32) -> Result<LibraryCounts, LibraryEr
         }
         match page.next {
             Some(next) => query.after = Some(next),
-            None => return Ok(counts),
+            None => {
+                counts.removed = u32::try_from(reader.removed_count()?).unwrap_or(u32::MAX);
+                return Ok(counts);
+            }
         }
     }
 }
@@ -541,9 +687,22 @@ fn short_date(service_date: &str) -> String {
     })
 }
 
-/// What a row's status says, and its tone (1.1.1 `status_for`). Nothing is
-/// processed in this version yet, so a running stage reads "Ready to carry
-/// on", as it does in 1.1.1 when processing is stopped.
+/// What a running stage is called while it works (1.1.1 `STAGE_LABELS`).
+fn working_label(stage: Stage) -> Option<&'static str> {
+    Some(match stage {
+        Stage::PreparingAudio => "Preparing the audio",
+        Stage::AnalyzingService => "Listening to the service",
+        Stage::ProposingCuts => "Finding the sermon",
+        Stage::ExtractingSermon => "Saving the sermon audio",
+        Stage::TranscribingSermon => "Writing the transcript",
+        Stage::Exporting => "Creating files",
+        _ => return None,
+    })
+}
+
+/// What a row's status says, and its tone (1.1.1 `status_for`), for a
+/// project that is not being processed now. A running stage reads "Ready to
+/// carry on", as it does in 1.1.1 when processing is stopped.
 #[must_use]
 pub fn status(stage: Stage) -> (&'static str, StatusTone) {
     match stage {
@@ -558,9 +717,41 @@ pub fn status(stage: Stage) -> (&'static str, StatusTone) {
     }
 }
 
-/// A Library row for `project` (1.1.1 `describe`).
+/// What a row's status says, its tone and its percent. `live` is set while
+/// the project is being processed: `Some(ratio)` of the way through the
+/// step, or `Some(None)` while that is not known (1.1.1 `status_for` with
+/// `processing`).
+#[must_use]
+pub fn live_status(stage: Stage, live: Option<Option<f32>>) -> (String, StatusTone, Option<u8>) {
+    match (working_label(stage), live) {
+        (Some(label), Some(Some(ratio))) => {
+            // In 0..=100 after the clamp, so the cast cannot wrap.
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let percent = (ratio.clamp(0.0, 1.0) * 100.0).round() as u8;
+            (
+                format!("{label} · {percent}%"),
+                StatusTone::Neutral,
+                Some(percent),
+            )
+        }
+        (Some(label), Some(None)) => (label.to_owned(), StatusTone::Neutral, None),
+        _ => {
+            let (words, tone) = status(stage);
+            (words.to_owned(), tone, None)
+        }
+    }
+}
+
+/// A Library row for `project`, when it is not being processed (1.1.1
+/// `describe`).
 #[must_use]
 pub fn describe(project: &ProjectSummary) -> LibraryItem {
+    describe_live(project, None)
+}
+
+/// A Library row for `project`; `live` as in [`live_status`].
+#[must_use]
+pub fn describe_live(project: &ProjectSummary, live: Option<Option<f32>>) -> LibraryItem {
     let title = if project.title.is_empty() {
         project.source_name.clone()
     } else {
@@ -586,14 +777,16 @@ pub fn describe(project: &ProjectSummary) -> LibraryItem {
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
         .join(" · ");
-    let (status, tone) = status(project.stage());
+    let (status, tone, percent) = live_status(project.stage(), live);
     LibraryItem {
         id: project.id.clone(),
         title,
         details,
         month: month_label(&project.service_date),
-        status: status.to_owned(),
+        status,
         tone,
+        percent,
+        line: None,
     }
 }
 
@@ -624,6 +817,17 @@ mod tests {
             hidden: false,
             cut_count: 0,
         }
+    }
+
+    #[test]
+    fn filters_list_their_stages() {
+        assert_eq!(LibraryFilter::All.stages(), None);
+        assert_eq!(LibraryFilter::Removed.stages(), None);
+        assert_eq!(
+            LibraryFilter::Published.stages(),
+            Some(vec![Stage::Completed])
+        );
+        assert_eq!(LibraryFilter::Working.stages().map(|s| s.len()), Some(6));
     }
 
     #[test]
@@ -683,14 +887,56 @@ mod tests {
     }
 
     #[test]
+    fn times_are_said_in_words() {
+        assert_eq!(spoken_time(754_999), "12 minutes 34 seconds");
+        assert_eq!(spoken_time(3_723_000), "1 hour 2 minutes 3 seconds");
+        assert_eq!(spoken_time(3_600_000), "1 hour 0 minutes 0 seconds");
+        assert_eq!(spoken_time(1_000), "1 second");
+        assert_eq!(spoken_time(-5), "0 seconds");
+    }
+
+    #[test]
     fn cursors_survive_the_round_trip() {
-        let store = PageCursor {
-            updated_at_ms: 1_764_000_000_000,
-            id: "a:b".into(),
-        };
-        let cursor = LibraryCursor::from_store(&store);
-        assert_eq!(cursor.to_store(), Some(store));
-        assert_eq!(LibraryCursor("nonsense".into()).to_store(), None);
+        assert_eq!(LibraryCursor::at(120).offset(), Some(120));
+        assert_eq!(LibraryCursor("nonsense".into()).offset(), None);
+    }
+
+    /// Every row state in the parity checklist (Recordings), in words.
+    #[test]
+    fn every_row_state_in_the_checklist() {
+        let words = |stage, live| live_status(stage, live).0;
+        assert_eq!(words(Stage::Queued, None), "Not processed yet");
+        for (stage, label) in [
+            (Stage::PreparingAudio, "Preparing the audio"),
+            (Stage::AnalyzingService, "Listening to the service"),
+            (Stage::ProposingCuts, "Finding the sermon"),
+            (Stage::ExtractingSermon, "Saving the sermon audio"),
+            (Stage::TranscribingSermon, "Writing the transcript"),
+            (Stage::Exporting, "Creating files"),
+        ] {
+            assert_eq!(words(stage, Some(Some(0.424))), format!("{label} · 42%"));
+            assert_eq!(live_status(stage, Some(Some(0.424))).2, Some(42));
+            assert_eq!(words(stage, Some(None)), label);
+            assert_eq!(words(stage, None), "Ready to carry on");
+        }
+        assert_eq!(
+            words(Stage::AwaitingCutApproval, None),
+            "Boundaries to check"
+        );
+        assert_eq!(
+            words(Stage::AwaitingTextReview, None),
+            "Transcript to review"
+        );
+        assert_eq!(words(Stage::Completed, None), "Published");
+        assert_eq!(words(Stage::Failed, None), "Needs retry");
+        assert_eq!(words(Stage::Paused, None), "Paused");
+        assert_eq!(words(Stage::Cancelled, None), "Stopped");
+        // A stage that waits for a person says so even while a job runs.
+        assert_eq!(
+            words(Stage::AwaitingCutApproval, Some(Some(0.5))),
+            "Boundaries to check"
+        );
+        assert_eq!(live_status(Stage::Exporting, Some(Some(7.0))).2, Some(100));
     }
 
     #[test]

@@ -1,5 +1,6 @@
 <!--
-  The sidebar: the Library filters with their counts, the privacy note,
+  The sidebar: the Library filters with their counts (Recently removed last),
+  the privacy note,
   Settings and Help. One of the F6 regions. Under 820 px wide it is a drawer
   that the top bar's menu button opens.
 -->
@@ -25,7 +26,8 @@
 		{ id: 'all', icon: 'library', count: 'all' },
 		{ id: 'needsYou', icon: 'todo', count: 'needsYou' },
 		{ id: 'working', icon: 'activity', count: 'working' },
-		{ id: 'published', icon: 'done', count: 'published' }
+		{ id: 'published', icon: 'done', count: 'published' },
+		{ id: 'removed', icon: 'undo', count: 'removed' }
 	];
 
 	const number = new Intl.NumberFormat('en-GB');
