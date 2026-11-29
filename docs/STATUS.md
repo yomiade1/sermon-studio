@@ -10,9 +10,9 @@ Updated by the orchestrator when a package changes state. States: not started, i
 
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
-| P1-01 Workspace and CI | in progress | | |
-| P1-02 Golden files from the legacy app | in progress | | Needs `yomiade1/sermon-project` attached |
-| P1-03 Design system | in progress | | |
+| P1-01 Workspace and CI | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | CI green on Windows and Linux. Tauri 2.13, tauri-specta rc.29, Rust 1.100.1. No checklist lines (infrastructure) |
+| P1-02 Golden files from the legacy app | in progress | [#2](https://github.com/yomiade1/sermon-studio/pull/2) (to join) | Needs `yomiade1/sermon-project` attached |
+| P1-03 Design system | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 17 components, 321 unit and 18 browser tests, contrast test passes. Light `--border-strong` darkened to reach 3:1. Checklist appearance lines wait for P1-08 |
 | P1-04 Core types and canonical JSON | not started | | After P1-01 |
 | P1-05 Store and legacy import | not started | | After P1-04 |
 | P1-06 Speech engine benchmark and decision | not started | | Needs real services from the owner |
