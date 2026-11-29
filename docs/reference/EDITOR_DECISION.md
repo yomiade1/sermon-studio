@@ -190,7 +190,7 @@ Run this on a Windows 11 PC, ideally the volunteers' kind of laptop. It takes ab
 
 ### Setup
 
-1. Install Node 22 and pnpm. Then, in the repository on branch `p1-07-editor-spike`:
+1. Install Node 22 and pnpm. Then, in the repository on branch `main`:
    ```bash
    pnpm --dir ui install
    pnpm --dir ui build
