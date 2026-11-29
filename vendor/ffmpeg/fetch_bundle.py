@@ -1,31 +1,46 @@
-"""Rebuild the Windows FFmpeg bundle from its pinned archive, for packaging.
+"""Rebuild the Windows FFmpeg bundle from its pinned archive.
 
 Usage:
-    python3 -I vendor/ffmpeg/fetch_bundle.py --archive PATH [--out DIR] [--release]
-    python3 -I vendor/ffmpeg/fetch_bundle.py --url URL [--out DIR] [--release]
+    python -I vendor/ffmpeg/fetch_bundle.py --archive PATH [--out DIR] [--release] [--check-run]
+    python -I vendor/ffmpeg/fetch_bundle.py --url URL [--out DIR] [--release] [--check-run]
+    python -I vendor/ffmpeg/fetch_bundle.py --archive PATH --write-approval
 
-The repository keeps only the bundle's record: origin.json (the publisher's
-asset id, size and SHA-256 of the archive), SOURCE.txt, the licence and
-version reports, and ../ffmpeg-approval.json (the SHA-256 of every file of the
-bundle). This script takes the archive, checks its size and SHA-256 against
-origin.json, extracts it the way the 1.1.1 integration tool did
-(tools/vendor_ffmpeg.py in the legacy repository: ffmpeg.exe, ffprobe.exe and
-the DLLs at the top, everything else under upstream/, ffplay.exe left out),
-adds the record files, and then checks that the folder holds exactly the files
-in ffmpeg-approval.json with exactly those hashes. Anything else is refused.
+The pinned archive is BtbN's Windows x64 LGPL shared build
+n8.1.3-1004-g8524289d26-20261128 (release autobuild-2026-11-28-13-45), the
+FFmpeg 8.1 revision the golden files were captured with. The 1.1.1 build
+(n8.1.3-24-g92611900bb-20261027) can no longer be downloaded; its record is
+kept in legacy-1.1.1/ for history and is not used.
+
+The repository keeps only the bundle's record: origin.json (the archive's
+name, size and SHA-256), SOURCE.txt, BUILD.txt (the version and configuration
+compiled into the programs) and ../ffmpeg-approval.json (the SHA-256 of every
+file of the bundle). This script takes the archive, checks its size and
+SHA-256 against origin.json, extracts it the way the 1.1.1 integration tool
+did (tools/vendor_ffmpeg.py in the legacy repository: ffmpeg.exe, ffprobe.exe
+and the DLLs at the top, everything else under upstream/, ffplay.exe left
+out), adds the record files, and then checks that the folder holds exactly the
+files in ffmpeg-approval.json with exactly those hashes. Anything else is
+refused.
 
 The result (default vendor/ffmpeg/dist/, which git ignores) is the folder the
-installer ships as `ffmpeg` beside the app. ss-media checks ffmpeg.exe,
-ffprobe.exe and the DLLs again, against hashes compiled into the app, before
-every run, so this script is a packaging check, not the trust anchor.
+installer ships as `ffmpeg` beside the app, and the folder the ss-media tests
+use on Windows. ss-media checks ffmpeg.exe, ffprobe.exe and the DLLs again,
+against hashes compiled into the app, before every run, so this script is a
+packaging check, not the trust anchor.
 
-The archive came from BtbN's floating `latest` release, which has moved on;
-it is no longer at its original address. Use a retained copy (--archive) or a
-mirror the owner controls (--url). Either way it must match the pinned hash.
+--check-run (Windows only) runs both programs with -version, and ffmpeg with
+-L, and refuses the bundle unless they report the pinned version and an LGPL
+version 3 configuration with no GPL or non-free parts and with the MP3
+encoder, as the 1.1.1 integration tool did.
 
 --release refuses to build a bundle while the approval record says
 distribution has not been approved (licence review A10), as the 1.1.1 release
 builder did.
+
+--write-approval is for re-pinning only: it writes ../ffmpeg-approval.json
+from the extracted archive, with distribution_approved false, and builds
+nothing. Only the owner sets distribution_approved to true, after the licence
+review.
 """
 
 from __future__ import annotations
@@ -34,6 +49,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -44,11 +60,13 @@ HERE = Path(__file__).resolve().parent
 APPROVAL = HERE.parent / "ffmpeg-approval.json"
 ORIGIN = HERE / "origin.json"
 RECORD_FILES = (
-    "LICENSE.txt",
+    "BUILD.txt",
     "SOURCE.txt",
     "origin.json",
-    "ffmpeg.exe.version.txt",
-    "ffprobe.exe.version.txt",
+)
+LICENSE_DECISION = (
+    "LGPL version 3 shared configuration (--enable-version3, no --enable-gpl, no --enable-nonfree) "
+    "read from the binaries; A10 source/license redistribution review pending"
 )
 MAX_ENTRY = 512 * 1024 * 1024
 
@@ -114,6 +132,15 @@ def extract(archive: Path, bundle: Path) -> None:
                 shutil.copyfileobj(src, out)
 
 
+def tree_hashes(bundle: Path) -> dict[str, str]:
+    """Every file's SHA-256, in the order the 1.1.1 record lists them."""
+    names = sorted(
+        (p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file()),
+        key=str.casefold,
+    )
+    return {name: sha256(bundle / name) for name in names}
+
+
 def check_against_approval(bundle: Path, approval: dict) -> None:
     expected = approval["files"]
     found = {
@@ -128,25 +155,76 @@ def check_against_approval(bundle: Path, approval: dict) -> None:
             fail(f"{name} does not match the approval record")
 
 
+def run(program: Path, flag: str) -> str:
+    result = subprocess.run(
+        [str(program), flag],
+        capture_output=True,
+        check=True,
+        timeout=60,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    return result.stdout.decode("utf-8", errors="replace")
+
+
+def check_run(bundle: Path, origin: dict) -> None:
+    """Run the programs and check what they say they are."""
+    if sys.platform != "win32":
+        fail("--check-run runs the Windows programs, so it only works on Windows")
+    for name in ("ffmpeg.exe", "ffprobe.exe"):
+        lines = run(bundle / name, "-version").splitlines()
+        expected = origin["version"].replace("ffmpeg version", name.removesuffix(".exe") + " version", 1)
+        if not lines or not lines[0].startswith(expected + " "):
+            fail(f"{name} -version does not report {expected!r}")
+        flags = next((line for line in lines if line.startswith("configuration:")), "").split()
+        if "--enable-version3" not in flags or "--enable-gpl" in flags or "--enable-nonfree" in flags:
+            fail(f"{name} is not an LGPL version 3 build")
+        if "--enable-libmp3lame" not in flags:
+            fail(f"{name} has no MP3 encoder")
+        print(f"{name}: {lines[0]}")
+    licence = run(bundle / "ffmpeg.exe", "-L")
+    if "GNU Lesser General Public License" not in licence or "version 3" not in licence:
+        fail("ffmpeg.exe -L does not report the LGPL version 3")
+    print("ffmpeg.exe -L: GNU Lesser General Public License, version 3 or later")
+
+
+def write_approval(bundle: Path, asset: dict) -> None:
+    record = {
+        "format": 1,
+        "distribution_approved": False,
+        "approved_by": "",
+        "approved_on": "",
+        "source_url": asset["browser_download_url"],
+        "license_decision": LICENSE_DECISION,
+        "files": tree_hashes(bundle),
+        "version_output_sha256": {},
+    }
+    with APPROVAL.open("w", encoding="utf-8", newline="\n") as out:
+        out.write(json.dumps(record, indent=2) + "\n")
+    print(f"Wrote {APPROVAL} ({len(record['files'])} files); distribution_approved is false")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--archive", type=Path, help="a retained copy of the archive")
+    source.add_argument("--archive", type=Path, help="a copy of the archive")
     source.add_argument("--url", help="an https:// address holding the same archive")
     parser.add_argument("--out", type=Path, default=HERE / "dist", help="where to build the bundle")
     parser.add_argument("--release", action="store_true", help="refuse an unapproved bundle")
+    parser.add_argument("--check-run", action="store_true", help="run the programs and check what they report (Windows)")
+    parser.add_argument("--write-approval", action="store_true", help="re-pinning only: write ../ffmpeg-approval.json")
     args = parser.parse_args()
 
-    approval = json.loads(APPROVAL.read_text(encoding="utf-8"))
     origin = json.loads(ORIGIN.read_text(encoding="utf-8"))
     asset = origin["asset"]
     digest = asset["digest"].removeprefix("sha256:")
-    if args.release and not approval.get("distribution_approved"):
-        fail("ffmpeg-approval.json does not approve distribution (licence review A10 is pending)")
-
-    for name in RECORD_FILES:
-        if sha256(HERE / name) != approval["files"][name]:
-            fail(f"vendor/ffmpeg/{name} does not match the approval record")
+    approval: dict = {}
+    if not args.write_approval:
+        approval = json.loads(APPROVAL.read_text(encoding="utf-8"))
+        if args.release and not approval.get("distribution_approved"):
+            fail("ffmpeg-approval.json does not approve distribution (licence review A10 is pending)")
+        for name in RECORD_FILES:
+            if sha256(HERE / name) != approval["files"].get(name):
+                fail(f"vendor/ffmpeg/{name} does not match the approval record")
 
     with tempfile.TemporaryDirectory(prefix="ffmpeg-bundle-") as temp:
         temp = Path(temp)
@@ -161,7 +239,12 @@ def main() -> None:
         extract(archive, bundle)
         for name in RECORD_FILES:
             shutil.copy2(HERE / name, bundle / name)
+        if args.write_approval:
+            write_approval(bundle, asset)
+            return
         check_against_approval(bundle, approval)
+        if args.check_run:
+            check_run(bundle, origin)
         if args.out.exists():
             shutil.rmtree(args.out)
         shutil.copytree(bundle, args.out)

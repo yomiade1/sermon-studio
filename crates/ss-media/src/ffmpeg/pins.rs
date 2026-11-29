@@ -5,13 +5,19 @@
 //! this size and SHA-256. There is no other way in: no setting, no
 //! environment variable and no search of `PATH`.
 //!
-//! **Windows** (the shipped app): the bundle 1.1.1 ships, BtbN's Windows x64
-//! LGPL shared build `n8.1.3-24-g92611900bb-20261027`. The hashes are the ones
-//! in `vendor/ffmpeg-approval.json`, which the legacy integration tool wrote
-//! from the files it extracted from the archive whose SHA-256 is in
-//! `vendor/ffmpeg/origin.json` (`092b5e24…adb5`). On Windows the libraries are
-//! loaded from the same folder as `ffmpeg.exe`, so they are pinned too:
-//! a changed library would change what runs as surely as a changed program.
+//! **Windows** (the shipped app): BtbN's Windows x64 LGPL shared build
+//! `n8.1.3-1004-g8524289d26-20261128`, from release
+//! `autobuild-2026-11-28-13-45`: the FFmpeg 8.1 revision the golden files
+//! were captured with. The hashes are the ones in `vendor/ffmpeg-approval.json`,
+//! taken from the files extracted from the archive whose SHA-256 is in
+//! `vendor/ffmpeg/origin.json` (`2e38ba85…dcd3`, checked against the
+//! release's `checksums.sha256`). On Windows the libraries are loaded from the
+//! same folder as `ffmpeg.exe`, so they are pinned too: a changed library would
+//! change what runs as surely as a changed program.
+//!
+//! The 1.1.1 build (`n8.1.3-24-g92611900bb-20261027`, archive `092b5e24…adb5`)
+//! can no longer be downloaded; the owner approved this re-pin on 2026-11-29.
+//! Its record is kept in `vendor/ffmpeg/legacy-1.1.1/`.
 //!
 //! **Linux x86-64** (development and CI only; never shipped): BtbN's Linux x64
 //! LGPL static build `n8.1.3-1004-g8524289d26-20261128`, the build the golden
@@ -55,55 +61,55 @@ impl PinnedBundle {
     }
 }
 
-/// The bundle 1.1.1 ships for Windows.
-pub const WINDOWS_X64_N8_1_3_24: PinnedBundle = PinnedBundle {
-    id: "btbn-win64-lgpl-shared-n8.1.3-24-g92611900bb-20261027",
-    version: "ffmpeg version n8.1.3-24-g92611900bb-20261027",
+/// The bundle the app ships for Windows.
+pub const WINDOWS_X64_N8_1_3_1004: PinnedBundle = PinnedBundle {
+    id: "btbn-win64-lgpl-shared-n8.1.3-1004-g8524289d26-20261128",
+    version: "ffmpeg version n8.1.3-1004-g8524289d26-20261128",
     ffmpeg: PinnedFile {
         name: "ffmpeg.exe",
-        bytes: None,
-        sha256: "31a1a1701b951ba3ce7311f6c668a380dca2aa3906c7cc64d46f2e616867dbde",
+        bytes: Some(554_496),
+        sha256: "9acb76326810fa754de40fe2d545a19b83e044f94b9033b6769897e656ac1a6e",
     },
     ffprobe: PinnedFile {
         name: "ffprobe.exe",
-        bytes: None,
-        sha256: "7f8adfe859d0b969aec4ea8e5b84fb5b2c38d6f1584e01f3f29939c0f4fe8269",
+        bytes: Some(268_800),
+        sha256: "de4ecc0b4976f5d0de4b51e78aed9d678e09715be088d105be70fd73ac35553c",
     },
     libraries: &[
         PinnedFile {
             name: "avcodec-62.dll",
-            bytes: None,
-            sha256: "d5d246343fc524906513f91e2c55db832538e169d83c42ca0583fbde957992d1",
+            bytes: Some(93_880_832),
+            sha256: "c265b9905d41d67337bb1048c563fe770d00a56d11b709fc45a52e4c13edb22a",
         },
         PinnedFile {
             name: "avdevice-62.dll",
-            bytes: None,
-            sha256: "80921ef3230d1e03e8bd044205e032faa67e20896849fc4eab81af1f533b41bc",
+            bytes: Some(4_950_016),
+            sha256: "56fa1fdc48f4475992cec9ef26aad3e9758c464ac97a30f87413d697a3ee78fd",
         },
         PinnedFile {
             name: "avfilter-11.dll",
-            bytes: None,
-            sha256: "14224ea0d765e5fe329c6ea43f5a80261a7fefa59240a19faebd2e9b0e3cd67f",
+            bytes: Some(32_129_536),
+            sha256: "b4bff2b39f2ecfd32c617e34503f5e670895d3a8219f44a7c455f8a6a39b3217",
         },
         PinnedFile {
             name: "avformat-62.dll",
-            bytes: None,
-            sha256: "96f351b5dbdb90dc1eeab14f289a4697d740e9ff61178ee18bb1cdb9b97e7dc6",
+            bytes: Some(19_947_520),
+            sha256: "c3992e6db057f8c773c98c0a878ed24d1ad4ff54d46156112e371f3e537ed89a",
         },
         PinnedFile {
             name: "avutil-60.dll",
-            bytes: None,
-            sha256: "c125ce1f85860ca6610292946549749d798207bf433594f60c9b477342efb645",
+            bytes: Some(3_026_944),
+            sha256: "668cc15613f9a9b75ead950205ad6d5fc5187e8a90615b74a25f5f09de71bf33",
         },
         PinnedFile {
             name: "swresample-6.dll",
-            bytes: None,
-            sha256: "e0948406079e7ba93a3a84d8f7d1d773ebac624c65155ef418ef93f66ebec5a6",
+            bytes: Some(749_568),
+            sha256: "79b43f1f4a574ed726df5f3f0b52bfc488393896566e367ccafbd8a23e37bba3",
         },
         PinnedFile {
             name: "swscale-9.dll",
-            bytes: None,
-            sha256: "52019db4121596767e958e78ef827c5c8507577118e685bfc134d06e882f4520",
+            bytes: Some(12_972_032),
+            sha256: "8a2357e993302b86c6863432c474a119523a148dd677066726a34ca5e5270482",
         },
     ],
 };
@@ -128,7 +134,7 @@ pub const LINUX_X64_N8_1_3_1004: PinnedBundle = PinnedBundle {
 /// The bundle this build of Sermon Studio accepts, if any.
 pub const fn bundled() -> Option<&'static PinnedBundle> {
     if cfg!(all(windows, target_arch = "x86_64")) {
-        Some(&WINDOWS_X64_N8_1_3_24)
+        Some(&WINDOWS_X64_N8_1_3_1004)
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         Some(&LINUX_X64_N8_1_3_1004)
     } else {
@@ -146,7 +152,7 @@ mod tests {
 
     #[test]
     fn every_pin_is_a_lower_case_sha256() {
-        for bundle in [&WINDOWS_X64_N8_1_3_24, &LINUX_X64_N8_1_3_1004] {
+        for bundle in [&WINDOWS_X64_N8_1_3_1004, &LINUX_X64_N8_1_3_1004] {
             for file in bundle.files() {
                 assert!(is_hex64(file.sha256), "{} in {}", file.name, bundle.id);
             }
@@ -163,7 +169,7 @@ mod tests {
         let text = std::fs::read_to_string(path).unwrap();
         let record: serde_json::Value = serde_json::from_str(&text).unwrap();
         let files = record["files"].as_object().unwrap();
-        for file in WINDOWS_X64_N8_1_3_24.files() {
+        for file in WINDOWS_X64_N8_1_3_1004.files() {
             assert_eq!(
                 files[file.name].as_str(),
                 Some(file.sha256),
@@ -171,5 +177,26 @@ mod tests {
                 file.name
             );
         }
+    }
+
+    /// The Windows build is the one `origin.json` names, and the revision
+    /// the golden files were captured with.
+    #[test]
+    fn windows_pins_are_the_build_origin_json_names() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../vendor/ffmpeg/origin.json"
+        );
+        let text = std::fs::read_to_string(path).unwrap();
+        let origin: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(
+            origin["version"].as_str(),
+            Some(WINDOWS_X64_N8_1_3_1004.version)
+        );
+        let revision = |v: &str| v.split("-g").nth(1).map(|r| r[..10].to_owned());
+        assert_eq!(
+            revision(WINDOWS_X64_N8_1_3_1004.version),
+            revision(LINUX_X64_N8_1_3_1004.version)
+        );
     }
 }

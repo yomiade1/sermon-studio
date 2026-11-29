@@ -1,0 +1,12 @@
+FFmpeg Windows LGPL shared bundle, retained for local development/integration.
+Archive: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-lgpl-shared-8.1.zip
+Archive SHA-256: sha256:092b5e24b2247a93aac5307507feee412c7dc8548d6aa94e8ccaaef3a3b1adb5
+Publisher metadata asset id: 682569185
+Build recipes/dependency sources/patches: https://github.com/BtbN/FFmpeg-Builds
+FFmpeg source history: https://github.com/FFmpeg/FFmpeg
+Reported FFmpeg revision: https://github.com/FFmpeg/FFmpeg/commit/92611900bb
+Exact version and configuration are recorded in ffmpeg.exe.version.txt and ffprobe.exe.version.txt.
+Original bundled license texts, documentation and source references are preserved in upstream/.
+Before public distribution, retain and offer the exact corresponding source, patches and dependency
+sources for these binaries; review every bundled license under A10. These links alone do not
+complete redistribution compliance. No distribution approval is granted by this integration.
