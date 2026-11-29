@@ -55,7 +55,7 @@ Run twice, the script gives the same files:
 - Every file's modified time is set to `2026-01-01T12:00:00.125Z`. Git does not keep modified times, so tests never rely on them.
 - SQLite files are compared by their rows (`iterdump` of a copy, with its WAL), because a WAL header holds random salts. The `-shm` file is removed: SQLite rebuilds it, and its bytes are not data.
 
-Made with the legacy app at commit `d2fc8560b7de560766fe0289b02f7d8516e889c0`, Python 3.11 from `uv`, and the SQLite that Python carries.
+Made with the legacy app at commit `d2fc8560b7de560766fe0289b02f7d8516e889c0`, Python 3.11 from `uv`, and the SQLite that Python carries. The projects carry the golden files' audio hashes and fingerprints, so remake these libraries whenever the goldens are recaptured (they were last remade after the goldens moved to FFmpeg 8.1; see [`../golden/README.md`](../golden/README.md)).
 
 ## Licence
 

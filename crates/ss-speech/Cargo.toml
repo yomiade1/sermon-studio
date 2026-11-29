@@ -9,7 +9,34 @@ authors.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+# The whisper.cpp engine (docs/reference/ENGINE_DECISION.md). Off by default so
+# the rest of the workspace builds without compiling whisper.cpp; the speech
+# smoke test, the benchmark and the app turn it on.
+whisper = ["dep:whisper-rs", "whisper-rs/tracing_backend"]
+# Graphics-card builds of the same engine, for the owner's benchmark rerun.
+# Vulkan needs the Vulkan SDK at build time; CUDA needs the CUDA toolkit.
+whisper-vulkan = ["whisper", "whisper-rs/vulkan"]
+whisper-cuda = ["whisper", "whisper-rs/cuda"]
+
 [dependencies]
+ss-core = { path = "../ss-core" }
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+whisper-rs = { workspace = true, optional = true }
+
+[dev-dependencies]
+claxon.workspace = true
+hound.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
+[[example]]
+# The benchmark's whisper.cpp runner, driven by tools/bench/speech/bench.py.
+name = "whisper_bench"
+required-features = ["whisper"]
 
 [lints]
 workspace = true

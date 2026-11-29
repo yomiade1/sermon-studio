@@ -16,6 +16,12 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # Build whisper.cpp for any x86-64 processor, not the one compiling it. A native
+  # build restored from the cache onto a runner without the same instructions
+  # (AVX-512, AMX) dies with SIGILL. The shipped build must be portable too
+  # (docs/reference/ENGINE_DECISION.md). whisper-rs-sys passes GGML_* to CMake but
+  # does not rebuild when it changes, so it is also part of the cache key below.
+  GGML_NATIVE: "OFF"
 
 jobs:
   # Fast checks on Linux: every crate except the Windows app, and the interface.
@@ -32,6 +38,8 @@ jobs:
         run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          env-vars: GGML_NATIVE
 
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
@@ -50,6 +58,18 @@ jobs:
       - name: Tests
         # The core crates are empty libraries until their packages land.
         run: cargo nextest run --workspace --exclude ss-app --locked --no-tests=warn
+
+      - name: Cache the speech smoke-test models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ss-speech-models
+          # The hashes are the pins in crates/ss-speech/src/models.rs.
+          key: speech-models-c77c5766f1cef09b-2aa269b785eeb53a
+
+      - name: Speech engine smoke test (whisper.cpp, tiny.en model)
+        # docs/reference/ENGINE_DECISION.md. Downloads only on a cache miss;
+        # the files are checked against their pinned SHA-256 either way.
+        run: bash crates/ss-speech/tests/smoke.sh
 
       - name: Dependency policy
         run: cargo deny --locked check
@@ -102,6 +122,8 @@ jobs:
         run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          env-vars: GGML_NATIVE
 
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
@@ -133,6 +155,15 @@ jobs:
 
       - name: Tests
         run: cargo nextest run --workspace --locked
+
+      - name: Cache the speech smoke-test models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ss-speech-models
+          key: speech-models-c77c5766f1cef09b-2aa269b785eeb53a
+
+      - name: Speech engine smoke test (whisper.cpp built with MSVC, tiny.en model)
+        run: bash crates/ss-speech/tests/smoke.sh
 
       - name: Check the generated bindings are committed
         # The bindings_are_generated test above rewrites ui/src/lib/bindings.ts.

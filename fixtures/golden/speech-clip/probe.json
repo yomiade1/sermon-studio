@@ -6,12 +6,12 @@
   "job_duration": 6.995438,
   "review_audio": {
     "file": "full_service.mp3",
-    "duration": 7.092
+    "duration": 6.995438
   },
   "cut_audio": {
     "cut_1": {
       "file": "sermon.mp3",
-      "duration": 7.092
+      "duration": 6.995
     }
   }
 }
