@@ -15,7 +15,7 @@
 	const title = $derived(FILTER_TITLES[library.filter]);
 	const n = $derived(library.items.length);
 	const summary = $derived.by(() => {
-		if (!library.loaded) return '';
+		if (!library.loaded || library.error) return '';
 		const words = n === 1 ? 'sermon' : 'sermons';
 		const count = library.complete ? number.format(n) : `${number.format(n)} or more`;
 		return library.shownQuery.trim() ? `${count} ${words} match` : `${count} ${words}`;

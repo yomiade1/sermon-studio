@@ -29,6 +29,9 @@ pub enum LogError {
     /// Logging was already set up.
     #[error("Logging was already started.")]
     AlreadyStarted(#[from] tracing_subscriber::util::TryInitError),
+    /// The log folder could not be made.
+    #[error("The log folder could not be made. {0}")]
+    Folder(#[from] std::io::Error),
 }
 
 /// Starts logging to `dir`. Keep the guard until the app exits: dropping it
@@ -38,6 +41,8 @@ pub enum LogError {
 ///
 /// [`LogError`] if the folder cannot be used or logging already started.
 pub fn init(dir: &Path) -> Result<WorkerGuard, LogError> {
+    // Made first: the appender looks for old files to remove as it starts.
+    std::fs::create_dir_all(dir)?;
     let appender = RollingFileAppender::builder()
         .rotation(Rotation::DAILY)
         .filename_prefix(FILE_PREFIX)
@@ -129,16 +134,16 @@ mod tests {
     #[test]
     fn lines_go_to_a_file_in_the_folder() {
         let dir = tempfile::tempdir().unwrap();
-        let guard = init(dir.path()).unwrap();
+        let guard = init(&dir.path().join("logs")).unwrap();
         tracing::info!(target: "ss_app", count = 3, "test line");
         drop(guard);
-        let files: Vec<_> = std::fs::read_dir(dir.path())
+        let files: Vec<_> = std::fs::read_dir(dir.path().join("logs"))
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         assert_eq!(files.len(), 1, "{files:?}");
         assert!(files[0].starts_with(FILE_PREFIX) && files[0].ends_with(".log"));
-        let text = std::fs::read_to_string(dir.path().join(&files[0])).unwrap();
+        let text = std::fs::read_to_string(dir.path().join("logs").join(&files[0])).unwrap();
         assert!(
             text.contains("test line") && text.contains("count=3"),
             "{text}"
