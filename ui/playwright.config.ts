@@ -18,10 +18,8 @@ export default defineConfig({
 	projects: [
 		{ name: 'browser', grepInvert: /@timing/ },
 		// Timings run last, on their own, so other tests do not compete for the CPU.
-		// At 4× slower CPU a shared runner sometimes shows one unattributed task just
-		// over 50 ms even on a page doing nothing (seen on the gallery), so a timing
-		// may run again; a real stall fails every time. Retries show as "flaky".
-		{ name: 'timing', grep: /@timing/, dependencies: ['browser'], retries: 2 }
+		// Retries are set per test in shell.e2e.ts: none for the budget itself.
+		{ name: 'timing', grep: /@timing/, dependencies: ['browser'] }
 	],
 	webServer: {
 		command: `pnpm build && pnpm preview --port ${port} --strictPort`,
