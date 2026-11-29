@@ -1,0 +1,233 @@
+{
+  "description": "core/checkpoints.py canonical_json and fingerprint. input_json is parsed with Python json.loads (which accepts NaN/Infinity, keeps the last duplicate key and turns 1e400 into inf).",
+  "cases": [
+    {
+      "name": "empty object",
+      "input_json": "{}",
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "empty array",
+      "input_json": "[]",
+      "canonical": "[]",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "null",
+      "input_json": "null",
+      "canonical": "null",
+      "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "true",
+      "input_json": "true",
+      "canonical": "true",
+      "sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "name": "sorted keys",
+      "input_json": "{\"b\": 1, \"a\": 2, \"A\": 3, \"_\": 4, \"\": 5}",
+      "canonical": "{\"\":5,\"A\":3,\"_\":4,\"a\":2,\"b\":1}",
+      "sha256": "0f52b8be760c4ad12cf8806d578b45389eb1bcdf404dcd20a585f3b75ed2e5c4"
+    },
+    {
+      "name": "nested keys",
+      "input_json": "{\"z\": {\"y\": [ {\"b\": 1, \"a\": 2} ], \"x\": {}}, \"a\": [3, 2, 1]}",
+      "canonical": "{\"a\":[3,2,1],\"z\":{\"x\":{},\"y\":[{\"a\":2,\"b\":1}]}}",
+      "sha256": "b45f03874745f509d8a7dfdfeb984ce991aefdf5abffb3fdeb37478175953c30"
+    },
+    {
+      "name": "key order by code point",
+      "input_json": "{\"é\": 1, \"e\": 2, \"z\": 3, \"Z\": 4, \"ä\": 5, \"日本\": 6, \"😀\": 7, \"￿\": 8}",
+      "canonical": "{\"Z\":4,\"e\":2,\"z\":3,\"ä\":5,\"é\":1,\"日本\":6,\"￿\":8,\"😀\":7}",
+      "sha256": "2b19d1f2a08e7622995d878a719b0e8c70f08c9426d8ddace420abeab5d104f8"
+    },
+    {
+      "name": "astral key vs BMP key",
+      "input_json": "{\"😀\": 1, \"～\": 2, \"\": 3}",
+      "canonical": "{\"\":3,\"～\":2,\"😀\":1}",
+      "sha256": "2de748d965f301e0564d0a331438f55abae87808775ee527d8597dfac4c3fbc0"
+    },
+    {
+      "name": "non-ASCII kept",
+      "input_json": "{\"text\": \"Renée’s “quote” — 日本語 😀\"}",
+      "canonical": "{\"text\":\"Renée’s “quote” — 日本語 😀\"}",
+      "sha256": "9021c9f233aa41ee1655100deafde088a0e7452e9b7a50144005a4e24c80b076"
+    },
+    {
+      "name": "escaped input decoded",
+      "input_json": "{\"text\": \"\\u00e9\\u2014\\ud83d\\ude00\"}",
+      "canonical": "{\"text\":\"é—😀\"}",
+      "sha256": "851bd986f7988cb97ba9b86ceefa46f508d5519b560fe0b9f2bc06bb3c1d262b"
+    },
+    {
+      "name": "control characters",
+      "input_json": "{\"text\": \"line\\nbreak\\ttab\\u0000nul\\u001fus\\u007fdel\\u0085nel\\u2028ls\"}",
+      "canonical": "{\"text\":\"line\\nbreak\\ttab\\u0000nul\\u001fusdelnel ls\"}",
+      "sha256": "22a65a9ffef64762724a3b4d5e902d1903769a6d91c1a111fe320d4cb537786e"
+    },
+    {
+      "name": "quotes and backslash",
+      "input_json": "{\"text\": \"say \\\"hi\\\" \\\\ back/slash\"}",
+      "canonical": "{\"text\":\"say \\\"hi\\\" \\\\ back/slash\"}",
+      "sha256": "c24f24d35c2e3d89b40d5402522faf193a647197a8e717b40d5046254dc50216"
+    },
+    {
+      "name": "integral floats",
+      "input_json": "[1.0, -1.0, 0.0, -0.0, 100.0, 1e2, 1E2, 2.5e1, 123456789.0]",
+      "canonical": "[1,-1,0,0,100,100,100,25,123456789]",
+      "sha256": "43042a7eebd647c6c2a30d5dee8df475717c5e76ebe0347dcef3d9d86512519e"
+    },
+    {
+      "name": "non-integral floats",
+      "input_json": "[0.1, 0.5, -2.5, 1.5e-7, 123456789.123456789, 0.30000000000000004, 1.0000000000000002]",
+      "canonical": "[0.1,0.5,-2.5,1.5e-07,123456789.12345679,0.30000000000000004,1.0000000000000002]",
+      "sha256": "63b3ac4a495ab67b0ce7a836bd21b5dc72c6bd8aa7952ea7ccddbb6fa1b02861"
+    },
+    {
+      "name": "float extremes",
+      "input_json": "[5e-324, 2.2250738585072014e-308, 1.7976931348623157e308, 9007199254740993.0]",
+      "canonical": "[5e-324,2.2250738585072014e-308,179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368,9007199254740992]",
+      "sha256": "5cf529ae6bc8fb8ca6957c579c9ac6d16dbf1f815a9820f24daed5a44708d533"
+    },
+    {
+      "name": "large integral floats become exact ints",
+      "input_json": "[1e15, 1e16, 1e17, 1e21, 1e22, 1e300]",
+      "canonical": "[1000000000000000,10000000000000000,100000000000000000,1000000000000000000000,10000000000000000000000,1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160]",
+      "sha256": "18193985f4c3ff6fb24cb66b719844241ad8cb4636215608fc0fc6fa9931fde8"
+    },
+    {
+      "name": "integers",
+      "input_json": "[0, -0, 1, -1, 9007199254740991, 9007199254740993, 18446744073709551616, -9223372036854775809]",
+      "canonical": "[0,0,1,-1,9007199254740991,9007199254740993,18446744073709551616,-9223372036854775809]",
+      "sha256": "63a302375ccdf017789fc22819295faaae8324d438de65283d8c37119748579c"
+    },
+    {
+      "name": "huge integer",
+      "input_json": "[123456789012345678901234567890123456789]",
+      "canonical": "[123456789012345678901234567890123456789]",
+      "sha256": "e69b5da1d24f6587f224929a091675e9055e8f649be8c679472ba30becec7e73"
+    },
+    {
+      "name": "integral float in nested object",
+      "input_json": "{\"a\": {\"b\": [{\"c\": 2.0}]}, \"d\": 1.25}",
+      "canonical": "{\"a\":{\"b\":[{\"c\":2}]},\"d\":1.25}",
+      "sha256": "e054a29262ee24eed3264b3c8113da79a1f4d449cd5a61f74f36a64d77b618c5"
+    },
+    {
+      "name": "duplicate keys, last wins",
+      "input_json": "{\"a\": 1, \"a\": 2}",
+      "canonical": "{\"a\":2}",
+      "sha256": "7e8059f495589fcd981232cc11d00b00da3802c01d688fa1cf1f6bed6e5bb33c"
+    },
+    {
+      "name": "overflowing float literal",
+      "input_json": "[1e400]",
+      "error": {
+        "type": "ValueError",
+        "message": "Out of range float values are not JSON compliant"
+      }
+    },
+    {
+      "name": "NaN literal",
+      "input_json": "[NaN]",
+      "error": {
+        "type": "ValueError",
+        "message": "Out of range float values are not JSON compliant"
+      }
+    },
+    {
+      "name": "Infinity literal",
+      "input_json": "{\"x\": Infinity}",
+      "error": {
+        "type": "ValueError",
+        "message": "Out of range float values are not JSON compliant"
+      }
+    },
+    {
+      "name": "receipt-like record",
+      "input_json": "{\"status\": \"completed\", \"provenance\": \"verified\", \"inputs\": {\"algorithm\": \"review-mp3-mono-16k-64k-v1\", \"source_identity\": {\"path\": \"C:\\\\Users\\\\x\\\\a.mp3\", \"size\": 10, \"mtime_ns\": 1767268800125000000}}, \"artifacts\": [], \"data_fingerprint\": null}",
+      "canonical": "{\"artifacts\":[],\"data_fingerprint\":null,\"inputs\":{\"algorithm\":\"review-mp3-mono-16k-64k-v1\",\"source_identity\":{\"mtime_ns\":1767268800125000000,\"path\":\"C:\\\\Users\\\\x\\\\a.mp3\",\"size\":10}},\"provenance\":\"verified\",\"status\":\"completed\"}",
+      "sha256": "f6a1432999fc1df268405983ec2fa16d73e76747f17718eb00d7c408ec38b5a2"
+    },
+    {
+      "name": "segments",
+      "input_json": "[{\"start\": 0.0, \"end\": 2.12, \"text\": \" Hello.\"}, {\"start\": 297.12000000000003, \"end\": 300.0, \"text\": \"♪ x ♪\"}]",
+      "canonical": "[{\"end\":2.12,\"start\":0,\"text\":\" Hello.\"},{\"end\":300,\"start\":297.12,\"text\":\"♪ x ♪\"}]",
+      "sha256": "0076ef93993615fec9c718e195c394a1c074b3a944531dfec25c7d6f180d571f"
+    },
+    {
+      "name": "tuple becomes array",
+      "python_repr": "(1, 2.0, 'x')",
+      "json_expressible": false,
+      "canonical": "[1,2,\"x\"]",
+      "sha256": "0380ec53bff37820b04c5002b03653234f4e1577f3bafeeead3162952ac22330"
+    },
+    {
+      "name": "float key is not normalised",
+      "python_repr": "{1.0: 'a'}",
+      "json_expressible": false,
+      "canonical": "{\"1.0\":\"a\"}",
+      "sha256": "7570c3222cd036add6c5c9b42006978f1cdf86a569a1156cbbc8f8780a9f4238"
+    },
+    {
+      "name": "int key becomes string",
+      "python_repr": "{1: 'a', 2: 'b'}",
+      "json_expressible": false,
+      "canonical": "{\"1\":\"a\",\"2\":\"b\"}",
+      "sha256": "a71fc868af5e004c2efbfdf16bb2b679c348f2e25065b30b06df846eb32074a5"
+    },
+    {
+      "name": "mixed key types fail to sort",
+      "python_repr": "{1: 'a', 'b': 2}",
+      "json_expressible": false,
+      "error": {
+        "type": "TypeError",
+        "message": "'<' not supported between instances of 'str' and 'int'"
+      }
+    },
+    {
+      "name": "bool stays bool",
+      "python_repr": "[True, False, 1, 0]",
+      "json_expressible": false,
+      "canonical": "[true,false,1,0]",
+      "sha256": "ab585d1e436ff88a76f9f5c4f29a6ed8dc0e09175f9e46b483e1b328969a033e"
+    },
+    {
+      "name": "negative zero",
+      "python_repr": "-0.0",
+      "json_expressible": false,
+      "canonical": "0",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "name": "infinity value",
+      "python_repr": "inf",
+      "json_expressible": false,
+      "error": {
+        "type": "ValueError",
+        "message": "Out of range float values are not JSON compliant"
+      }
+    },
+    {
+      "name": "nan value",
+      "python_repr": "nan",
+      "json_expressible": false,
+      "error": {
+        "type": "ValueError",
+        "message": "Out of range float values are not JSON compliant"
+      }
+    },
+    {
+      "name": "lone surrogate",
+      "python_repr": "'\\ud800'",
+      "json_expressible": false,
+      "canonical_escaped": "\"\\ud800\"",
+      "error": {
+        "type": "UnicodeEncodeError",
+        "message": "'utf-8' codec can't encode character '\\ud800' in position 1: surrogates not allowed"
+      }
+    }
+  ]
+}

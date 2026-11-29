@@ -1,0 +1,36 @@
+{
+  "title": "Spoken sample",
+  "metadata": [
+    [
+      "Church",
+      "Example Chapel"
+    ],
+    [
+      "Section",
+      "Sermon"
+    ],
+    [
+      "Transcript",
+      "Word for word, as heard"
+    ],
+    [
+      "Source provenance",
+      "recognized"
+    ],
+    [
+      "Timestamps",
+      "Relative to the start of this sermon section"
+    ]
+  ],
+  "paragraphs": [
+    "[00:00:00.500]  Please open your Bibles to John chapter three, verse sixteen.",
+    "[00:00:05.030]  Let us pray together."
+  ],
+  "rights": [],
+  "settings": {
+    "form": "recognized",
+    "timestamps": true,
+    "page_size": "Letter",
+    "font_size": 11
+  }
+}

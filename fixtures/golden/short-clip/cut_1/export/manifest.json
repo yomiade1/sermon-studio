@@ -1,0 +1,59 @@
+{
+  "cut_id": "cut_1",
+  "cut_name": "Sermon",
+  "metadata": {
+    "title": "Sound check",
+    "church": "",
+    "preacher": "",
+    "service_date": "",
+    "passage": "John 3",
+    "series": "",
+    "topics": ""
+  },
+  "metadata_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "Sound check",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "manual",
+      "value": "John 3",
+      "at": 1767268800.125
+    }
+  },
+  "passage_review": [
+    {
+      "id": "902688eb23f3839a08f046c3c7dd557fbc699e8f62f4ac562b442e99babe51cd",
+      "kind": "Scripture",
+      "label": "John 3:16",
+      "start": 3.0,
+      "end": 5.1,
+      "evidence": " John 3:16 is a verse many people know.",
+      "confirmed": false,
+      "note": ""
+    }
+  ],
+  "source_file": "/tmp/ss-capture-golden/short-clip/media/short-clip.wav",
+  "service_duration_seconds": 6.0,
+  "sermon_start_seconds": 0.0,
+  "sermon_end_seconds": 6.0,
+  "sermon_duration_seconds": 6.0,
+  "sermon_duration_human": "6 sec",
+  "exported_at": "2026-01-01 12:00:00",
+  "word_count": 12,
+  "character_count": 64,
+  "bible_references_detected": [
+    "John 3:16"
+  ],
+  "human_edited": false,
+  "transcript_provenance": "recognized",
+  "transcript_versions": [],
+  "readable_polishing": [],
+  "files": {
+    "audio": "sermon.mp3",
+    "transcript_readable": "transcript.txt",
+    "transcript_timestamped": "transcript_timestamped.txt",
+    "subtitles_srt": "sermon.srt"
+  }
+}

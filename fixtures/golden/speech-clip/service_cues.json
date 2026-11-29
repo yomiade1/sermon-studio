@@ -1,0 +1,20 @@
+[
+  {
+    "time": 0.5,
+    "label": "Bible opening",
+    "kind": "start",
+    "text": "Please open your Bibles to John chapter three, verse sixteen."
+  },
+  {
+    "time": 0.5,
+    "label": "Bible reference",
+    "kind": "scripture",
+    "text": "Please open your Bibles to John chapter three, verse sixteen."
+  },
+  {
+    "time": 5.03,
+    "label": "Prayer",
+    "kind": "prayer",
+    "text": "Let us pray together."
+  }
+]

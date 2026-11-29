@@ -1,0 +1,1979 @@
+{
+  "description": "core/fileutil.py safe_name, job_folder_name (Windows and POSIX path semantics), is_supported and unique_folder. Lengths are in Python characters (code points).",
+  "safe_name": [
+    {
+      "fn": "safe_name",
+      "input": "Sunday service",
+      "max_length": 80,
+      "output": "Sunday service",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday service",
+      "max_length": 10,
+      "output": "Sunday ser",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday service",
+      "max_length": 3,
+      "output": "Sun",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday service",
+      "max_length": 1,
+      "output": "S",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday service",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday  \t service",
+      "max_length": 80,
+      "output": "Sunday _ service",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday  \t service",
+      "max_length": 10,
+      "output": "Sunday _ s",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday  \t service",
+      "max_length": 3,
+      "output": "Sun",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday  \t service",
+      "max_length": 1,
+      "output": "S",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sunday  \t service",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "a<b>c:d\"e/f\\g|h?i*j",
+      "max_length": 80,
+      "output": "a_b_c_d_e_f_g_h_i_j",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "a<b>c:d\"e/f\\g|h?i*j",
+      "max_length": 10,
+      "output": "a_b_c_d_e_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "a<b>c:d\"e/f\\g|h?i*j",
+      "max_length": 3,
+      "output": "a_b",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "a<b>c:d\"e/f\\g|h?i*j",
+      "max_length": 1,
+      "output": "a",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "a<b>c:d\"e/f\\g|h?i*j",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing dots...",
+      "max_length": 80,
+      "output": "trailing dots",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing dots...",
+      "max_length": 10,
+      "output": "trailing d",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing dots...",
+      "max_length": 3,
+      "output": "tra",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing dots...",
+      "max_length": 1,
+      "output": "t",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing dots...",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing space   ",
+      "max_length": 80,
+      "output": "trailing space",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing space   ",
+      "max_length": 10,
+      "output": "trailing s",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing space   ",
+      "max_length": 3,
+      "output": "tra",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing space   ",
+      "max_length": 1,
+      "output": "t",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing space   ",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing. . .",
+      "max_length": 80,
+      "output": "trailing",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing. . .",
+      "max_length": 10,
+      "output": "trailing",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing. . .",
+      "max_length": 3,
+      "output": "tra",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing. . .",
+      "max_length": 1,
+      "output": "t",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "trailing. . .",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "",
+      "max_length": 80,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "",
+      "max_length": 10,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "",
+      "max_length": 3,
+      "output": "rec",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "",
+      "max_length": 1,
+      "output": "r",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "   ",
+      "max_length": 80,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "   ",
+      "max_length": 10,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "   ",
+      "max_length": 3,
+      "output": "rec",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "   ",
+      "max_length": 1,
+      "output": "r",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "   ",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "...",
+      "max_length": 80,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "...",
+      "max_length": 10,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "...",
+      "max_length": 3,
+      "output": "rec",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "...",
+      "max_length": 1,
+      "output": "r",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "...",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON",
+      "max_length": 80,
+      "output": "_CON",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON",
+      "max_length": 10,
+      "output": "_CON",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON",
+      "max_length": 3,
+      "output": "_CO",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con",
+      "max_length": 80,
+      "output": "_con",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con",
+      "max_length": 10,
+      "output": "_con",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con",
+      "max_length": 3,
+      "output": "_co",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON.txt",
+      "max_length": 80,
+      "output": "_CON.txt",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON.txt",
+      "max_length": 10,
+      "output": "_CON.txt",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON.txt",
+      "max_length": 3,
+      "output": "_CO",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON.txt",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CON.txt",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con.tar.gz",
+      "max_length": 80,
+      "output": "_con.tar.gz",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con.tar.gz",
+      "max_length": 10,
+      "output": "_con.tar.g",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con.tar.gz",
+      "max_length": 3,
+      "output": "_co",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con.tar.gz",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "con.tar.gz",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Con ",
+      "max_length": 80,
+      "output": "_Con",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Con ",
+      "max_length": 10,
+      "output": "_Con",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Con ",
+      "max_length": 3,
+      "output": "_Co",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Con ",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Con ",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1",
+      "max_length": 80,
+      "output": "_COM1",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1",
+      "max_length": 10,
+      "output": "_COM1",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1",
+      "max_length": 3,
+      "output": "_CO",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1.mp3",
+      "max_length": 80,
+      "output": "_COM1.mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1.mp3",
+      "max_length": 10,
+      "output": "_COM1.mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1.mp3",
+      "max_length": 3,
+      "output": "_CO",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1.mp3",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM1.mp3",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM0",
+      "max_length": 80,
+      "output": "COM0",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM0",
+      "max_length": 10,
+      "output": "COM0",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM0",
+      "max_length": 3,
+      "output": "COM",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM0",
+      "max_length": 1,
+      "output": "C",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM0",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM10",
+      "max_length": 80,
+      "output": "COM10",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM10",
+      "max_length": 10,
+      "output": "COM10",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM10",
+      "max_length": 3,
+      "output": "COM",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM10",
+      "max_length": 1,
+      "output": "C",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "COM10",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9",
+      "max_length": 80,
+      "output": "_LPT9",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9",
+      "max_length": 10,
+      "output": "_LPT9",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9",
+      "max_length": 3,
+      "output": "_LP",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9.wav",
+      "max_length": 80,
+      "output": "_LPT9.wav",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9.wav",
+      "max_length": 10,
+      "output": "_LPT9.wav",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9.wav",
+      "max_length": 3,
+      "output": "_LP",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9.wav",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "LPT9.wav",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "AUX_1",
+      "max_length": 80,
+      "output": "AUX_1",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "AUX_1",
+      "max_length": 10,
+      "output": "AUX_1",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "AUX_1",
+      "max_length": 3,
+      "output": "AUX",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "AUX_1",
+      "max_length": 1,
+      "output": "A",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "AUX_1",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "NUL.",
+      "max_length": 80,
+      "output": "_NUL",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "NUL.",
+      "max_length": 10,
+      "output": "_NUL",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "NUL.",
+      "max_length": 3,
+      "output": "_NU",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "NUL.",
+      "max_length": 1,
+      "output": "_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "NUL.",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "PRN .mp3",
+      "max_length": 80,
+      "output": "PRN .mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "PRN .mp3",
+      "max_length": 10,
+      "output": "PRN .mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "PRN .mp3",
+      "max_length": 3,
+      "output": "PRN",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "PRN .mp3",
+      "max_length": 1,
+      "output": "P",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "PRN .mp3",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CONIN$",
+      "max_length": 80,
+      "output": "CONIN$",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CONIN$",
+      "max_length": 10,
+      "output": "CONIN$",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CONIN$",
+      "max_length": 3,
+      "output": "CON",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CONIN$",
+      "max_length": 1,
+      "output": "C",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "CONIN$",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Renée’s sermon",
+      "max_length": 80,
+      "output": "Renée’s sermon",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Renée’s sermon",
+      "max_length": 10,
+      "output": "Renée’s se",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Renée’s sermon",
+      "max_length": 3,
+      "output": "Ren",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Renée’s sermon",
+      "max_length": 1,
+      "output": "R",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Renée’s sermon",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "日本語の説教",
+      "max_length": 80,
+      "output": "日本語の説教",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "日本語の説教",
+      "max_length": 10,
+      "output": "日本語の説教",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "日本語の説教",
+      "max_length": 3,
+      "output": "日本語",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "日本語の説教",
+      "max_length": 1,
+      "output": "日",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "日本語の説教",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀 emoji 😀",
+      "max_length": 80,
+      "output": "😀 emoji 😀",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀 emoji 😀",
+      "max_length": 10,
+      "output": "😀 emoji 😀",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀 emoji 😀",
+      "max_length": 3,
+      "output": "😀 e",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀 emoji 😀",
+      "max_length": 1,
+      "output": "😀",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀 emoji 😀",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "é combining",
+      "max_length": 80,
+      "output": "é combining",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "é combining",
+      "max_length": 10,
+      "output": "é combini",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "é combining",
+      "max_length": 3,
+      "output": "é",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "é combining",
+      "max_length": 1,
+      "output": "e",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "é combining",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "line\nbreak",
+      "max_length": 80,
+      "output": "line_break",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "line\nbreak",
+      "max_length": 10,
+      "output": "line_break",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "line\nbreak",
+      "max_length": 3,
+      "output": "lin",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "line\nbreak",
+      "max_length": 1,
+      "output": "l",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "line\nbreak",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "tab\tname",
+      "max_length": 80,
+      "output": "tab_name",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "tab\tname",
+      "max_length": 10,
+      "output": "tab_name",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "tab\tname",
+      "max_length": 3,
+      "output": "tab",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "tab\tname",
+      "max_length": 1,
+      "output": "t",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "tab\tname",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "nul\u0000char",
+      "max_length": 80,
+      "output": "nul_char",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "nul\u0000char",
+      "max_length": 10,
+      "output": "nul_char",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "nul\u0000char",
+      "max_length": 3,
+      "output": "nul",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "nul\u0000char",
+      "max_length": 1,
+      "output": "n",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "nul\u0000char",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "delchar",
+      "max_length": 80,
+      "output": "delchar",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "delchar",
+      "max_length": 10,
+      "output": "delchar",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "delchar",
+      "max_length": 3,
+      "output": "del",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "delchar",
+      "max_length": 1,
+      "output": "d",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "delchar",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+      "max_length": 80,
+      "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+      "max_length": 10,
+      "output": "xxxxxxxxxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+      "max_length": 3,
+      "output": "xxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+      "max_length": 1,
+      "output": "x",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y",
+      "max_length": 80,
+      "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y",
+      "max_length": 10,
+      "output": "xxxxxxxxxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y",
+      "max_length": 3,
+      "output": "xxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y",
+      "max_length": 1,
+      "output": "x",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "max_length": 80,
+      "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "max_length": 10,
+      "output": "xxxxxxxxxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "max_length": 3,
+      "output": "xxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "max_length": 1,
+      "output": "x",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "max_length": 80,
+      "output": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "max_length": 10,
+      "output": "éééééééééé",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "max_length": 3,
+      "output": "ééé",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "max_length": 1,
+      "output": "é",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max_length": 80,
+      "output": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max_length": 10,
+      "output": "😀😀😀😀😀😀😀😀😀😀",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max_length": 3,
+      "output": "😀😀😀",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max_length": 1,
+      "output": "😀",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. b",
+      "max_length": 80,
+      "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. b",
+      "max_length": 10,
+      "output": "aaaaaaaaaa",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. b",
+      "max_length": 3,
+      "output": "aaa",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. b",
+      "max_length": 1,
+      "output": "a",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. b",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": ".hidden",
+      "max_length": 80,
+      "output": ".hidden",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": ".hidden",
+      "max_length": 10,
+      "output": ".hidden",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": ".hidden",
+      "max_length": 3,
+      "output": ".hi",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": ".hidden",
+      "max_length": 1,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": ".hidden",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "..",
+      "max_length": 80,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "..",
+      "max_length": 10,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "..",
+      "max_length": 3,
+      "output": "rec",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "..",
+      "max_length": 1,
+      "output": "r",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "..",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "name.",
+      "max_length": 80,
+      "output": "name",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "name.",
+      "max_length": 10,
+      "output": "name",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "name.",
+      "max_length": 3,
+      "output": "nam",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "name.",
+      "max_length": 1,
+      "output": "n",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "name.",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " leading space",
+      "max_length": 80,
+      "output": "leading space",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " leading space",
+      "max_length": 10,
+      "output": "leading sp",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " leading space",
+      "max_length": 3,
+      "output": "lea",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " leading space",
+      "max_length": 1,
+      "output": "l",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " leading space",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " nbsp ",
+      "max_length": 80,
+      "output": "nbsp",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " nbsp ",
+      "max_length": 10,
+      "output": "nbsp",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " nbsp ",
+      "max_length": 3,
+      "output": "nbs",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " nbsp ",
+      "max_length": 1,
+      "output": "n",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": " nbsp ",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "zero​width",
+      "max_length": 80,
+      "output": "zero​width",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "zero​width",
+      "max_length": 10,
+      "output": "zero​width",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "zero​width",
+      "max_length": 3,
+      "output": "zer",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "zero​width",
+      "max_length": 1,
+      "output": "z",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "zero​width",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ﬁ ligature",
+      "max_length": 80,
+      "output": "ﬁ ligature",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ﬁ ligature",
+      "max_length": 10,
+      "output": "ﬁ ligature",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ﬁ ligature",
+      "max_length": 3,
+      "output": "ﬁ l",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ﬁ ligature",
+      "max_length": 1,
+      "output": "ﬁ",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ﬁ ligature",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ИМЯ",
+      "max_length": 80,
+      "output": "ИМЯ",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ИМЯ",
+      "max_length": 10,
+      "output": "ИМЯ",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ИМЯ",
+      "max_length": 3,
+      "output": "ИМЯ",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ИМЯ",
+      "max_length": 1,
+      "output": "И",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "ИМЯ",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sermon: John 3:16?",
+      "max_length": 80,
+      "output": "Sermon_ John 3_16_",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sermon: John 3:16?",
+      "max_length": 10,
+      "output": "Sermon_ Jo",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sermon: John 3:16?",
+      "max_length": 3,
+      "output": "Ser",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sermon: John 3:16?",
+      "max_length": 1,
+      "output": "S",
+      "output_type": "str"
+    },
+    {
+      "fn": "safe_name",
+      "input": "Sermon: John 3:16?",
+      "max_length": 0,
+      "output": "recording",
+      "output_type": "str"
+    }
+  ],
+  "job_folder_name": [
+    {
+      "fn": "job_folder_name",
+      "input": "Sunday Service.MP3",
+      "path_flavour": "windows",
+      "output": "Sunday Service_mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "Sunday Service.MP3",
+      "path_flavour": "posix",
+      "output": "Sunday Service_mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "service.final.mp4",
+      "path_flavour": "windows",
+      "output": "service.final_mp4",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "service.final.mp4",
+      "path_flavour": "posix",
+      "output": "service.final_mp4",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "CON.wav",
+      "path_flavour": "windows",
+      "output": "CON_wav",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "CON.wav",
+      "path_flavour": "posix",
+      "output": "CON_wav",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "noext",
+      "path_flavour": "windows",
+      "output": "noext_",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "noext",
+      "path_flavour": "posix",
+      "output": "noext_",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": ".mp3",
+      "path_flavour": "windows",
+      "output": ".mp3_",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": ".mp3",
+      "path_flavour": "posix",
+      "output": ".mp3_",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "a b.M4A",
+      "path_flavour": "windows",
+      "output": "a b_m4a",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "a b.M4A",
+      "path_flavour": "posix",
+      "output": "a b_m4a",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "trailing .flac",
+      "path_flavour": "windows",
+      "output": "trailing _flac",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "trailing .flac",
+      "path_flavour": "posix",
+      "output": "trailing _flac",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "Renée 2026-03-15.mov",
+      "path_flavour": "windows",
+      "output": "Renée 2026-03-15_mov",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "Renée 2026-03-15.mov",
+      "path_flavour": "posix",
+      "output": "Renée 2026-03-15_mov",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mkv",
+      "path_flavour": "windows",
+      "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.mkv",
+      "path_flavour": "posix",
+      "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "com1.mp3",
+      "path_flavour": "windows",
+      "output": "com1_mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "com1.mp3",
+      "path_flavour": "posix",
+      "output": "com1_mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "dots...wav",
+      "path_flavour": "windows",
+      "output": "dots.._wav",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "dots...wav",
+      "path_flavour": "posix",
+      "output": "dots.._wav",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "dir/inner.mp3",
+      "path_flavour": "windows",
+      "output": "inner_mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "dir/inner.mp3",
+      "path_flavour": "posix",
+      "output": "inner_mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "dir\\inner.mp3",
+      "path_flavour": "windows",
+      "output": "inner_mp3",
+      "output_type": "str"
+    },
+    {
+      "fn": "job_folder_name",
+      "input": "dir\\inner.mp3",
+      "path_flavour": "posix",
+      "output": "dir_inner_mp3",
+      "output_type": "str"
+    }
+  ],
+  "is_supported": [
+    {
+      "fn": "is_supported",
+      "input": "a.mp3",
+      "output": true,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.MP3",
+      "output": true,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.m4a",
+      "output": true,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.wav",
+      "output": true,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.flac",
+      "output": true,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.mp4",
+      "output": true,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.mov",
+      "output": true,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.mkv",
+      "output": true,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.ogg",
+      "output": false,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.aac",
+      "output": false,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.webm",
+      "output": false,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a",
+      "output": false,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.mp3.txt",
+      "output": false,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": ".mp3",
+      "output": false,
+      "output_type": "bool"
+    },
+    {
+      "fn": "is_supported",
+      "input": "a.Mp4",
+      "output": true,
+      "output_type": "bool"
+    }
+  ],
+  "unique_folder": [
+    {
+      "fn": "unique_folder",
+      "existing": [],
+      "base": "x",
+      "output": "x"
+    },
+    {
+      "fn": "unique_folder",
+      "existing": [
+        "x"
+      ],
+      "base": "x",
+      "output": "x_2"
+    },
+    {
+      "fn": "unique_folder",
+      "existing": [
+        "x",
+        "x_2"
+      ],
+      "base": "x",
+      "output": "x_3"
+    },
+    {
+      "fn": "unique_folder",
+      "existing": [
+        "x",
+        "x_3"
+      ],
+      "base": "x",
+      "output": "x_2"
+    },
+    {
+      "fn": "unique_folder",
+      "existing": [
+        "x_2"
+      ],
+      "base": "x",
+      "output": "x"
+    },
+    {
+      "fn": "unique_folder",
+      "existing": [
+        "x",
+        "x_2",
+        "x_3",
+        "x_4"
+      ],
+      "base": "x",
+      "output": "x_5"
+    }
+  ]
+}

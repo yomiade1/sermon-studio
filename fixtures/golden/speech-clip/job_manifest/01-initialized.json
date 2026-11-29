@@ -1,0 +1,40 @@
+{
+  "id": "job_4757b27d46164928ba1bfbfbeb33e05f",
+  "source_path": "/tmp/ss-capture-golden/speech-clip/media/speech-clip.flac",
+  "source_identity": {
+    "path": "/tmp/ss-capture-golden/speech-clip/media/speech-clip.flac",
+    "size": 105933,
+    "mtime_ns": 1767268800125000000
+  },
+  "folder": "/tmp/ss-capture-golden/speech-clip/projects/speech-clip_flac",
+  "stage": "queued",
+  "error_message": null,
+  "resume_stage": null,
+  "service_analysis_complete": false,
+  "duration": null,
+  "service_audio_file": "full_service.mp3",
+  "service_transcript_file": "service_timestamps.txt",
+  "service_segments": [],
+  "peaks_file": "waveform_peaks.npy",
+  "proposals": [],
+  "cuts": [],
+  "created_at": 1767268800.125,
+  "updated_at": 1767268800.125,
+  "metadata": {
+    "title": "",
+    "church": "",
+    "preacher": "",
+    "service_date": "",
+    "passage": "",
+    "series": "",
+    "topics": ""
+  },
+  "revision": 1,
+  "processing_records": {},
+  "metrics": {},
+  "speakers": {},
+  "vocabulary": {},
+  "metadata_evidence": {},
+  "local_ai": {},
+  "publication": {}
+}

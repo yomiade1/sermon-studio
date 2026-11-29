@@ -1,0 +1,20 @@
+{
+  "service_passage": "",
+  "cues": [
+    {
+      "cue": 0,
+      "text": " Please open your Bibles to John chapter three, verse sixteen.",
+      "tags": [
+        [
+          "John 3:6",
+          28,
+          false
+        ]
+      ]
+    }
+  ],
+  "progress": [
+    0,
+    1
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "service_passage": "",
+  "cues": [
+    {
+      "cue": 1,
+      "text": " John 3:16 is a verse many people know.",
+      "tags": [
+        [
+          "John 3:16",
+          1,
+          false
+        ]
+      ]
+    }
+  ],
+  "progress": [
+    0,
+    1
+  ]
+}

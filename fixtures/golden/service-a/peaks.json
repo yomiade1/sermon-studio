@@ -1,0 +1,8 @@
+{
+  "dtype": "float32",
+  "count": 18000,
+  "bins_per_second": 10,
+  "max": 0.237548828125,
+  "nonzero_bins": 975,
+  "sha256": "84ce694b7c0b641943a2b9ce6f0e5c71e94b5922ba8ba5101d0ea91c98bea3ed"
+}

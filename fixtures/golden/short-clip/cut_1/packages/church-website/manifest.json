@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "state": "ready",
+  "created_at": "2026-01-01T12:00:00.125000+00:00",
+  "project_id": "job_300699b0808241d392359716956c6bda",
+  "project_revision": 23,
+  "cut_id": "cut_1",
+  "cut_start": 0.0,
+  "cut_end": 6.0,
+  "subtitle_time_origin": "cut start",
+  "source_sha256": "c10e95fbf5d7bfd00320b9512d6b7d52b760d1ed22e5f3feb2db52b10b36a661",
+  "files": [
+    "sermon.wav",
+    "transcript.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "audio": {
+    "sermon.wav": {
+      "integrated_lufs": -28.15,
+      "true_peak_dbtp": -24.95,
+      "loudness_range_lu": 1.0,
+      "threshold_lufs": -38.15,
+      "duration_seconds": 6.0,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s24le",
+      "filters": [],
+      "conditioned_input": null,
+      "origin": "original recording; cut-relative time starts at zero"
+    }
+  },
+  "metadata": "metadata.json",
+  "preset": "preset.json",
+  "documents": null,
+  "recognized_provenance": "recognized"
+}

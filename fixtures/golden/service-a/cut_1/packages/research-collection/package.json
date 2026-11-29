@@ -1,0 +1,70 @@
+{
+  "reference": "SS-67E2-FEFF",
+  "folder_name": "The Patient Farmer-cut_1",
+  "plan_files": [
+    "untreated.wav",
+    "verbatim.txt",
+    "recognized.txt",
+    "transcript_timestamped.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "sizes": {
+    "checksums.json": 867,
+    "manifest.json": 1127,
+    "metadata.json": 1502,
+    "preset.json": 682,
+    "recognized.txt": 7461,
+    "sermon.srt": 9839,
+    "sermon.vtt": 9847,
+    "transcript_timestamped.txt": 8192,
+    "untreated.wav": 161882382,
+    "verbatim.txt": 7399
+  },
+  "options": {
+    "schema": 1,
+    "preset": "Research Collection",
+    "formats": [
+      "untreated",
+      "verbatim",
+      "recognized",
+      "timestamped",
+      "srt",
+      "vtt"
+    ],
+    "destination": "/tmp/ss-capture-golden/service-a/publications/cut_1/research-collection",
+    "name": "The Patient Farmer-cut_1",
+    "mastering": {
+      "enabled": false,
+      "target_lufs": -18.0,
+      "peak_dbtp": -2.0,
+      "noise_reduction": false,
+      "balance": false,
+      "sample_rate": 44100,
+      "channels": 1
+    },
+    "rights": {
+      "sermon": "",
+      "music": "",
+      "bible_translation": ""
+    },
+    "documents": {
+      "form": "readable",
+      "timestamps": false,
+      "page_size": "Letter",
+      "font_size": 11
+    }
+  },
+  "payload_names": [
+    "recognized.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "transcript.txt",
+    "transcript_timestamped.txt",
+    "verbatim.txt"
+  ]
+}

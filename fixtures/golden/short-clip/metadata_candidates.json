@@ -1,0 +1,11 @@
+[
+  {
+    "field": "passage",
+    "value": "John 3:16",
+    "start": 3.0,
+    "end": 5.1,
+    "evidence": " John 3:16 is a verse many people know.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  }
+]

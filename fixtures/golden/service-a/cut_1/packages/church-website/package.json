@@ -1,0 +1,64 @@
+{
+  "reference": "SS-F6E8-81A8",
+  "folder_name": "The Patient Farmer-cut_1",
+  "plan_files": [
+    "sermon.wav",
+    "transcript.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "sizes": {
+    "checksums.json": 674,
+    "manifest.json": 1067,
+    "metadata.json": 1502,
+    "preset.json": 631,
+    "sermon.srt": 9839,
+    "sermon.vtt": 9847,
+    "sermon.wav": 352396902,
+    "transcript.txt": 7408
+  },
+  "options": {
+    "schema": 1,
+    "preset": "Church Website",
+    "formats": [
+      "audio",
+      "readable",
+      "srt",
+      "vtt"
+    ],
+    "destination": "/tmp/ss-capture-golden/service-a/publications/cut_1/church-website",
+    "name": "The Patient Farmer-cut_1",
+    "mastering": {
+      "enabled": false,
+      "target_lufs": -18.0,
+      "peak_dbtp": -2.0,
+      "noise_reduction": false,
+      "balance": false,
+      "sample_rate": 48000,
+      "channels": 2
+    },
+    "rights": {
+      "sermon": "",
+      "music": "",
+      "bible_translation": ""
+    },
+    "documents": {
+      "form": "readable",
+      "timestamps": false,
+      "page_size": "Letter",
+      "font_size": 11
+    }
+  },
+  "payload_names": [
+    "recognized.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "transcript.txt",
+    "transcript_timestamped.txt",
+    "verbatim.txt"
+  ]
+}

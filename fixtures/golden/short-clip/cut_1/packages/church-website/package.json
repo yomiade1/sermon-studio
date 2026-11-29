@@ -1,0 +1,64 @@
+{
+  "reference": "SS-D460-2F70",
+  "folder_name": "Sound check-cut_1",
+  "plan_files": [
+    "sermon.wav",
+    "transcript.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "sizes": {
+    "checksums.json": 674,
+    "manifest.json": 1058,
+    "metadata.json": 506,
+    "preset.json": 625,
+    "sermon.srt": 131,
+    "sermon.vtt": 139,
+    "sermon.wav": 1728102,
+    "transcript.txt": 64
+  },
+  "options": {
+    "schema": 1,
+    "preset": "Church Website",
+    "formats": [
+      "audio",
+      "readable",
+      "srt",
+      "vtt"
+    ],
+    "destination": "/tmp/ss-capture-golden/short-clip/publications/cut_1/church-website",
+    "name": "Sound check-cut_1",
+    "mastering": {
+      "enabled": false,
+      "target_lufs": -18.0,
+      "peak_dbtp": -2.0,
+      "noise_reduction": false,
+      "balance": false,
+      "sample_rate": 48000,
+      "channels": 2
+    },
+    "rights": {
+      "sermon": "",
+      "music": "",
+      "bible_translation": ""
+    },
+    "documents": {
+      "form": "readable",
+      "timestamps": false,
+      "page_size": "Letter",
+      "font_size": 11
+    }
+  },
+  "payload_names": [
+    "recognized.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "transcript.txt",
+    "transcript_timestamped.txt",
+    "verbatim.txt"
+  ]
+}

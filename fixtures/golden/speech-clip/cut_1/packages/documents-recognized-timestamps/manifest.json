@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "state": "ready",
+  "created_at": "2026-01-01T12:00:00.125000+00:00",
+  "project_id": "job_4757b27d46164928ba1bfbfbeb33e05f",
+  "project_revision": 23,
+  "cut_id": "cut_1",
+  "cut_start": 0.0,
+  "cut_end": 6.995438,
+  "subtitle_time_origin": "cut start",
+  "source_sha256": "bed252dc80f2a5573f5e6c31d2ad2f7c96c8da5e4b9423ea83d2de87fcd1c70a",
+  "files": [
+    "recognized.txt",
+    "transcript.docx",
+    "transcript.pdf",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "audio": {},
+  "metadata": "metadata.json",
+  "preset": "preset.json",
+  "documents": {
+    "form": "recognized",
+    "timestamps": true,
+    "page_size": "Letter",
+    "font_size": 11
+  },
+  "recognized_provenance": "recognized"
+}

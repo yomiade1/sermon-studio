@@ -1,0 +1,23 @@
+{
+  "title": "Sound check",
+  "metadata": [
+    [
+      "Section",
+      "Sermon"
+    ],
+    [
+      "Transcript",
+      "Easy to read"
+    ]
+  ],
+  "paragraphs": [
+    "Testing, one, two, three. John 3:16 is a verse many people know."
+  ],
+  "rights": [],
+  "settings": {
+    "form": "readable",
+    "timestamps": false,
+    "page_size": "Letter",
+    "font_size": 14
+  }
+}

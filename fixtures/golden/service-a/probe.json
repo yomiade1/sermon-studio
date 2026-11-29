@@ -1,0 +1,17 @@
+{
+  "source": {
+    "file": "service-a.flac",
+    "duration": 1800.0
+  },
+  "job_duration": 1800.0,
+  "review_audio": {
+    "file": "full_service.mp3",
+    "duration": 1800.072
+  },
+  "cut_audio": {
+    "cut_1": {
+      "file": "sermon.mp3",
+      "duration": 1223.676
+    }
+  }
+}

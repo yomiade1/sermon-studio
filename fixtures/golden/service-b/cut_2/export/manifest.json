@@ -1,0 +1,104 @@
+{
+  "cut_id": "cut_2",
+  "cut_name": "Section 2",
+  "metadata": {
+    "title": "Building on the Rock — Part 2",
+    "church": "Example Chapel",
+    "preacher": "Renée Example",
+    "service_date": "2026-10-04",
+    "passage": "Proverbs 24:3",
+    "series": "Habits That Hold",
+    "topics": "foundations; “hearing and doing”"
+  },
+  "metadata_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "Building on the Rock — Part 2",
+      "at": 1767268800.125
+    },
+    "church": {
+      "status": "manual",
+      "value": "Example Chapel",
+      "at": 1767268800.125
+    },
+    "preacher": {
+      "status": "manual",
+      "value": "Renée Example",
+      "at": 1767268800.125
+    },
+    "service_date": {
+      "status": "manual",
+      "value": "2026-10-04",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "approved inference",
+      "value": "Proverbs 24:3",
+      "candidate": {
+        "field": "passage",
+        "value": "Proverbs 24:3",
+        "start": 271.47,
+        "end": 301.12,
+        "evidence": " Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way.",
+        "status": "inferred; unconfirmed",
+        "method": "spoken-cue heuristic"
+      },
+      "at": 1767268800.125
+    },
+    "series": {
+      "status": "manual",
+      "value": "Habits That Hold",
+      "at": 1767268800.125
+    },
+    "topics": {
+      "status": "manual",
+      "value": "foundations; “hearing and doing”",
+      "at": 1767268800.125
+    }
+  },
+  "passage_review": [
+    {
+      "id": "dd3408c22ce57d8bb5f3631e81f23d41f2fad40be095d25fb0d95ac50289c93b",
+      "kind": "Scripture",
+      "label": "Proverbs 24:3",
+      "start": 153.47,
+      "end": 183.12,
+      "evidence": " Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "b3298b1fb1d125a1d9f50f5246ea8baeb09dd15ece4a7bf3c14fe1f78dafa8d7",
+      "kind": "Scripture",
+      "label": "Acts 2:42",
+      "start": 183.52,
+      "end": 210.7,
+      "evidence": " Let us look at three habits from the early church. They are described in Acts 2:42, and they are worth reading slowly.",
+      "confirmed": false,
+      "note": ""
+    }
+  ],
+  "source_file": "/tmp/ss-capture-golden/service-b/media/service-b.flac",
+  "service_duration_seconds": 2100.0,
+  "sermon_start_seconds": 118.0,
+  "sermon_end_seconds": 902.0,
+  "sermon_duration_seconds": 784.0,
+  "sermon_duration_human": "13 min",
+  "exported_at": "2026-01-01 12:00:00",
+  "word_count": 623,
+  "character_count": 3370,
+  "bible_references_detected": [
+    "Proverbs 24:3",
+    "Acts 2:42"
+  ],
+  "human_edited": false,
+  "transcript_provenance": "recognized",
+  "transcript_versions": [],
+  "readable_polishing": [],
+  "files": {
+    "audio": "sermon.mp3",
+    "transcript_readable": "transcript.txt",
+    "transcript_timestamped": "transcript_timestamped.txt",
+    "subtitles_srt": "sermon.srt"
+  }
+}
