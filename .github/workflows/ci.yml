@@ -71,6 +71,22 @@ jobs:
         # the files are checked against their pinned SHA-256 either way.
         run: bash crates/ss-speech/tests/smoke.sh
 
+      - name: Cache the FFmpeg test build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ss-media-ffmpeg
+          # The hashes are the Linux pins in crates/ss-media/src/ffmpeg/pins.rs.
+          key: ffmpeg-linux64-3fe85649a83ac5e4-0a2f04fa3757a70f
+
+      - name: FFmpeg tests (BtbN 8.1 Linux build; golden files, stop, containment, 3-hour memory)
+        # The build the golden files were captured with. Downloads only on a
+        # cache miss; checked against its pinned SHA-256 either way. BtbN keeps
+        # dated releases for a few weeks, so a repository variable can name a
+        # mirror holding the same archive.
+        env:
+          SS_FFMPEG_MIRROR: ${{ vars.SS_FFMPEG_MIRROR }}
+        run: bash crates/ss-media/tests/fetch-ffmpeg.sh
+
       - name: Dependency policy
         run: cargo deny --locked check
 
