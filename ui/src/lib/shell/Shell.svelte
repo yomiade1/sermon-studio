@@ -44,6 +44,12 @@
 		},
 		{ id: 'filter:working', label: 'Show sermons being worked on', icon: 'activity' },
 		{ id: 'filter:published', label: 'Show published sermons', icon: 'done' },
+		{
+			id: 'filter:removed',
+			label: 'Show recently removed sermons',
+			icon: 'undo',
+			keywords: ['deleted', 'put back', 'restore']
+		},
 		{ id: 'search', label: 'Search the library', icon: 'search', keywords: ['find'] },
 		{ id: 'settings', label: 'Settings', icon: 'settings', keywords: ['appearance', 'theme'] },
 		{

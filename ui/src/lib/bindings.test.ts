@@ -18,13 +18,38 @@ describe('bindings', () => {
 		mockIPC((cmd, args) => {
 			if (cmd !== 'library_list') throw new Error(`unexpected command ${cmd}`);
 			seen = args;
-			return { items: [], next: null, sequence: 3 };
+			return { items: [], next: null, total: 0, linesSkipped: false, sequence: 3 };
 		});
 
-		const result = await commands.libraryList('needsYou', 'grace', 'cursor', 50);
+		const result = await commands.libraryList('needsYou', 'grace', 'title', 'cursor', 50);
 
-		expect(seen).toEqual({ filter: 'needsYou', query: 'grace', after: 'cursor', limit: 50 });
-		expect(result).toEqual({ status: 'ok', data: { items: [], next: null, sequence: 3 } });
+		expect(seen).toEqual({
+			filter: 'needsYou',
+			query: 'grace',
+			sort: 'title',
+			after: 'cursor',
+			limit: 50
+		});
+		expect(result).toEqual({
+			status: 'ok',
+			data: { items: [], next: null, total: 0, linesSkipped: false, sequence: 3 }
+		});
+	});
+
+	it('sends project_remove and project_restore with the ids', async () => {
+		const seen: [string, unknown][] = [];
+		mockIPC((cmd, args) => {
+			seen.push([cmd, args]);
+			return { count: 2, sequence: 4 };
+		});
+
+		await commands.projectRemove(['a', 'b']);
+		await commands.projectRestore(['a']);
+
+		expect(seen).toEqual([
+			['project_remove', { ids: ['a', 'b'] }],
+			['project_restore', { ids: ['a'] }]
+		]);
 	});
 
 	it('saves settings and hears settingsChanged', async () => {

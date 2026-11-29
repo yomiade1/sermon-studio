@@ -4,6 +4,10 @@
  * synthetic sermons like the one `make-test-library` builds. Only a build with
  * `VITE_SS_MOCK=1` includes it (see `bridge.ts`).
  *
+ * Every 25th sermon, from the fourth, has a transcript line that mentions
+ * Zarephath, so a search finds it by its transcript. `?mockStates=1` gives the
+ * first 14 sermons one each of the row states in the parity checklist.
+ *
  * Tests reach it through `window.__ssMock`.
  */
 import { emit } from '@tauri-apps/api/event';
@@ -15,8 +19,13 @@ import type {
 	LibraryCounts,
 	LibraryError,
 	LibraryFilter,
-	LibraryItem,
+	LibraryItem_Serialize as LibraryItem,
+	LibraryLine,
 	LibraryPage_Serialize as LibraryPage,
+	LibrarySort,
+	LibraryUpdate,
+	LinePart,
+	NextUp_Serialize as NextUp,
 	Settings,
 	SettingsChanged,
 	StatusTone
@@ -64,8 +73,42 @@ const STAGES: [string, StatusTone][] = [
 	['Not processed yet', 'neutral']
 ];
 
+/** One of each row state in the parity checklist, for `?mockStates=1`. */
+export const ROW_STATES: [string, StatusTone, number | null][] = [
+	['Not processed yet', 'neutral', null],
+	['Preparing the audio · 12%', 'neutral', 12],
+	['Listening to the service · 42%', 'neutral', 42],
+	['Finding the sermon · 85%', 'neutral', 85],
+	['Saving the sermon audio · 30%', 'neutral', 30],
+	['Writing the transcript · 64%', 'neutral', 64],
+	['Creating files · 90%', 'neutral', 90],
+	['Boundaries to check', 'todo', null],
+	['Transcript to review', 'todo', null],
+	['Published', 'done', null],
+	['Needs retry', 'problem', null],
+	['Paused', 'neutral', null],
+	['Stopped', 'neutral', null],
+	['Ready to carry on', 'neutral', null]
+];
+
+/** The transcript line some sermons have, at 12:34. */
+const LINE = 'She gave all she had at Zarephath, and the jar of flour did not run dry.';
+/** Words in nearly every transcript: left out of a transcript search, as the core does. */
+const COMMON = new Set(['the', 'and', 'a', 'of', 'to', 'she', 'had', 'at']);
+
 interface Row extends LibraryItem {
 	group: LibraryFilter;
+	/** Position in the newest-first order, for sorting. */
+	order: number;
+	hidden: boolean;
+	lines: string[];
+}
+
+function groupOf(status: string, tone: StatusTone): LibraryFilter {
+	if (tone === 'done') return 'published';
+	if (tone === 'todo' || tone === 'problem') return 'needsYou';
+	if (status === 'Ready to carry on' || status.includes('%')) return 'working';
+	return 'all';
 }
 
 function duration(minutes: number): string {
@@ -81,14 +124,6 @@ function makeRows(count: number): Row[] {
 		const date = `${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
 		const [status, tone] = STAGES[i % STAGES.length];
 		const preacher = PREACHERS[i % PREACHERS.length];
-		const group: LibraryFilter =
-			tone === 'done'
-				? 'published'
-				: tone === 'todo' || tone === 'problem'
-					? 'needsYou'
-					: status === 'Ready to carry on'
-						? 'working'
-						: 'all';
 		rows.push({
 			id: `synthetic-${String(i).padStart(5, '0')}`,
 			title: `${TITLES[i % TITLES.length]} (${Math.floor(i / TITLES.length) + 1})`,
@@ -96,10 +131,47 @@ function makeRows(count: number): Row[] {
 			month: `${MONTHS[day.getUTCMonth()]} ${day.getUTCFullYear()}`,
 			status,
 			tone,
-			group
+			percent: null,
+			line: null,
+			group: groupOf(status, tone),
+			order: i,
+			hidden: false,
+			lines: i % 25 === 3 ? ['Good morning, church.', LINE] : ['Good morning, church.']
 		});
 	}
 	return rows;
+}
+
+/** Gives the first rows one each of the checklist's row states. */
+function everyState(rows: Row[]): void {
+	ROW_STATES.forEach(([status, tone, percent], i) => {
+		const row = rows[i];
+		if (!row) return;
+		Object.assign(row, { status, tone, percent, group: groupOf(status, tone) });
+	});
+}
+
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const wordsOf = (text: string) =>
+	fold(text)
+		.split(/[^\p{L}\p{N}]+/u)
+		.filter(Boolean);
+
+/** Whether `word` (folded) finds `token` in a transcript, as the core matches. */
+const findsInLine = (word: string, token: string) =>
+	word.length >= 3 ? token.startsWith(word) : token === word;
+
+/** The line marked for `words`, as the core sends it. */
+function markLine(text: string, words: string[]): LinePart[] {
+	const parts: LinePart[] = [];
+	for (const piece of text.split(/([\p{L}\p{N}]+)/u)) {
+		if (!piece) continue;
+		const marked = words.some((w) => findsInLine(w, fold(piece)));
+		const last = parts[parts.length - 1];
+		if (last && last.marked === marked) last.text += piece;
+		else parts.push({ text: piece, marked });
+	}
+	return parts;
 }
 
 const SETTINGS_KEY = 'ss-mock-settings';
@@ -126,8 +198,8 @@ interface MockControl {
 	count: number;
 	/** How long each command waits before answering, in milliseconds. */
 	delay: number;
-	/** Commands called so far, for tests. */
-	calls: { cmd: string; args: unknown }[];
+	/** Commands called so far, with when (`performance.now()`), for tests. */
+	calls: { cmd: string; args: unknown; at: number }[];
 	/** Problems the interface reported. */
 	problems: InterfaceProblem[];
 	/** Send `appFailed`, as the core's panic hook does. */
@@ -157,60 +229,137 @@ export function install(): void {
 	};
 	window.__ssMock = control;
 
-	const matches = (row: Row, filter: LibraryFilter, words: string[]) =>
-		(filter === 'all' || row.group === filter) &&
-		words.every((w) =>
-			`${row.title} ${row.details}`
-				.toLowerCase()
-				.split(/[^\p{L}\p{N}]+/u)
-				.some((part) => part.startsWith(w))
-		);
+	if (params.get('mockStates') === '1') everyState(rows);
+
+	const inFilter = (row: Row, filter: LibraryFilter) =>
+		filter === 'removed' ? row.hidden : !row.hidden && (filter === 'all' || row.group === filter);
+
+	const sorters: Record<LibrarySort, (a: Row, b: Row) => number> = {
+		newest: (a, b) => a.order - b.order,
+		oldest: (a, b) => b.order - a.order,
+		changed: (a, b) => a.order - b.order,
+		title: (a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()) || a.order - b.order
+	};
+
+	/** Every row the search finds, in order, with any found line. */
+	function search(filter: LibraryFilter, query: string, sort: LibrarySort) {
+		const words = wordsOf(query);
+		const inLines = words.filter((w) => !COMMON.has(w));
+		const linesSkipped = words.length > 0 && inLines.length === 0;
+		const found: { row: Row; line: LibraryLine | null }[] = [];
+		for (const row of rows) {
+			if (!inFilter(row, filter)) continue;
+			if (words.length === 0) {
+				found.push({ row, line: null });
+				continue;
+			}
+			const detailWords = wordsOf(`${row.title} ${row.details}`);
+			if (words.every((w) => detailWords.some((d) => d.startsWith(w)))) {
+				found.push({ row, line: null });
+				continue;
+			}
+			if (inLines.length === 0) continue;
+			const hit = row.lines.find((text) => {
+				const tokens = wordsOf(text);
+				return inLines.every((w) => tokens.some((t) => findsInLine(w, t)));
+			});
+			if (hit) {
+				found.push({
+					row,
+					line: {
+						cue: `${row.id}-cue`,
+						cut: 'cut-1',
+						time: '12:34',
+						spokenTime: '12 minutes 34 seconds',
+						parts: markLine(hit, inLines)
+					}
+				});
+			}
+		}
+		found.sort((a, b) => sorters[sort](a.row, b.row));
+		return { found, linesSkipped };
+	}
+
+	const item = (row: Row, line: LibraryLine | null = null): LibraryItem => ({
+		id: row.id,
+		title: row.title,
+		details: row.details,
+		month: row.month,
+		status: row.status,
+		tone: row.tone,
+		percent: row.percent,
+		line
+	});
 
 	function list(args: {
 		filter: LibraryFilter;
 		query: string;
+		sort: LibrarySort;
 		after: string | null;
 		limit: number;
 	}): LibraryPage {
-		const words = args.query.toLowerCase().split(/\s+/).filter(Boolean);
-		const start = args.after ? rows.findIndex((r) => r.id === args.after) + 1 : 0;
-		const items: LibraryItem[] = [];
-		let i = start;
-		for (; i < rows.length && items.length < args.limit; i++) {
-			const row = rows[i];
-			if (!matches(row, args.filter, words)) continue;
-			items.push({
-				id: row.id,
-				title: row.title,
-				details: row.details,
-				month: row.month,
-				status: row.status,
-				tone: row.tone
-			});
-		}
-		const more = rows.slice(i).some((r) => matches(r, args.filter, words));
+		const { found, linesSkipped } = search(args.filter, args.query, args.sort ?? 'newest');
+		const start = args.after ? Number(args.after.replace('from:', '')) : 0;
+		const end = Math.min(found.length, start + args.limit);
 		return {
-			items,
-			next: more && items.length ? items[items.length - 1].id : null,
+			items: found.slice(start, end).map((f) => item(f.row, f.line)),
+			next: end < found.length ? `from:${end}` : null,
+			total: found.length,
+			linesSkipped,
 			sequence
 		};
 	}
 
 	function counts(): LibraryCounts {
-		const n = (f: LibraryFilter) => rows.filter((r) => r.group === f).length;
+		const n = (f: LibraryFilter) => rows.filter((r) => inFilter(r, f)).length;
 		return {
-			all: rows.length,
+			all: n('all'),
 			needsYou: n('needsYou'),
 			working: n('working'),
 			published: n('published'),
+			removed: n('removed'),
 			sequence
 		};
 	}
 
+	function nextUp(): NextUp | null {
+		const row = rows.find(
+			(r) =>
+				!r.hidden && (r.status === 'Boundaries to check' || r.status === 'Transcript to review')
+		);
+		if (!row) return null;
+		return {
+			item: item(row),
+			what:
+				row.status === 'Boundaries to check'
+					? 'We found the sermon. Check where it starts and ends.'
+					: 'The transcript is ready. Read it through and check the marked passages.'
+		};
+	}
+
+	async function setHidden(ids: string[], hidden: boolean): Promise<LibraryUpdate> {
+		const wanted = new Set(ids);
+		const hit = rows.filter((r) => wanted.has(r.id));
+		if (hit.length !== wanted.size) {
+			// eslint-disable-next-line @typescript-eslint/only-throw-error
+			throw {
+				kind: 'unavailable',
+				message: 'That recording is not in the library.'
+			} satisfies LibraryError;
+		}
+		for (const r of hit) r.hidden = hidden;
+		const at = ++sequence;
+		await emit('library-changed', { sequence: at } satisfies LibraryChanged);
+		return { count: hit.length, sequence: at };
+	}
+
 	async function answer(cmd: string, args: Record<string, unknown>): Promise<unknown> {
-		control.calls.push({ cmd, args });
+		control.calls.push({ cmd, args, at: performance.now() });
 		if (control.delay) await new Promise((r) => setTimeout(r, control.delay));
-		if (params.get('mockError') === 'inUse' && cmd.startsWith('library_')) {
+		if (
+			params.get('mockError') === 'inUse' &&
+			(cmd.startsWith('library_') || cmd.startsWith('project_'))
+		) {
 			// The core rejects with the error itself, as Tauri sends it.
 			// eslint-disable-next-line @typescript-eslint/only-throw-error
 			throw { kind: 'inUse' } satisfies LibraryError;
@@ -220,6 +369,12 @@ export function install(): void {
 				return list(args as Parameters<typeof list>[0]);
 			case 'library_count':
 				return counts();
+			case 'library_next_up':
+				return nextUp();
+			case 'project_remove':
+				return setHidden((args as { ids: string[] }).ids, true);
+			case 'project_restore':
+				return setHidden((args as { ids: string[] }).ids, false);
 			case 'settings_get':
 				return settings;
 			case 'settings_set': {
@@ -253,6 +408,7 @@ export function install(): void {
 		get: () => rows.length,
 		set: (n: number) => {
 			rows = makeRows(n);
+			if (params.get('mockStates') === '1') everyState(rows);
 		}
 	});
 }
