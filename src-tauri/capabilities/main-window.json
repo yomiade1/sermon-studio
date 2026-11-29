@@ -11,6 +11,9 @@
 		"allow-app-ready",
 		"allow-library-count",
 		"allow-library-list",
+		"allow-library-next-up",
+		"allow-project-remove",
+		"allow-project-restore",
 		"allow-report-problem",
 		"allow-settings-get",
 		"allow-settings-set"

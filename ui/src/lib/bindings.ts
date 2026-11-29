@@ -21,15 +21,43 @@ export const commands = {
 	/**
 	 *  One page of the Library list.
 	 * 
-	 *  `filter` is the sidebar choice and `query` the words in the search box
-	 *  (each matches the start of a word in the title, details or file name).
-	 *  Pass the page's `next` as `after` for the page after it.
+	 *  `filter` is the sidebar choice, `query` the words in the search box and
+	 *  `sort` the order. Each word matches the start of a word in the title,
+	 *  the details, the recording's file name or a line of the transcript; a
+	 *  row found by its transcript carries that line. Pass the page's `next` as
+	 *  `after` for the page after it.
 	 * 
 	 *  # Errors
 	 * 
 	 *  [`LibraryError`] if the library cannot be opened or read.
 	 */
-	libraryList: (filter: LibraryFilter, query: string, after: LibraryCursor | null, limit: number, options?: InvokeOptions) => typedError<LibraryPage_Serialize, LibraryError>(__TAURI_INVOKE("library_list", { filter, query, after, limit }, options)),
+	libraryList: (filter: LibraryFilter, query: string, sort: LibrarySort, after: LibraryCursor | null, limit: number, options?: InvokeOptions) => typedError<LibraryPage_Serialize, LibraryError>(__TAURI_INVOKE("library_list", { filter, query, sort, after, limit }, options)),
+	/**
+	 *  The sermon to carry on with: the one most recently changed that has
+	 *  boundaries to check or a transcript to review. Nothing when there is none.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be opened or read.
+	 */
+	libraryNextUp: (options?: InvokeOptions) => typedError<NextUp_Serialize | null, LibraryError>(__TAURI_INVOKE("library_next_up", undefined, options)),
+	/**
+	 *  Removes sermons from the Library. Their recordings and files are kept,
+	 *  and `project_restore` puts them back. All are removed, or none.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be saved, or a sermon is not in it.
+	 */
+	projectRemove: (ids: string[], options?: InvokeOptions) => typedError<LibraryUpdate, LibraryError>(__TAURI_INVOKE("project_remove", { ids }, options)),
+	/**
+	 *  Puts removed sermons back in the Library. All are put back, or none.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be saved, or a sermon is not in it.
+	 */
+	projectRestore: (ids: string[], options?: InvokeOptions) => typedError<LibraryUpdate, LibraryError>(__TAURI_INVOKE("project_restore", { ids }, options)),
 	/**  Logs a problem in the interface. */
 	reportProblem: (problem: InterfaceProblem, options?: InvokeOptions) => __TAURI_INVOKE<void>("report_problem", { problem }, options),
 	/**
@@ -98,6 +126,8 @@ export type LibraryCounts = {
 	needsYou: number,
 	working: number,
 	published: number,
+	/**  Removed from the Library, and kept so they can be put back. */
+	removed: number,
 	/**  As in [`LibraryPage::sequence`]. */
 	sequence: number,
 };
@@ -126,10 +156,15 @@ export type LibraryFilter =
 /**  Part way through processing. */
 "working" | 
 /**  Published. */
-"published";
+"published" | 
+/**  Removed from the Library, and kept so they can be put back. */
+"removed";
 
 /**  One row of the Library list. */
-export type LibraryItem = {
+export type LibraryItem = LibraryItem_Serialize | LibraryItem_Deserialize;
+
+/**  One row of the Library list. */
+export type LibraryItem_Deserialize = {
 	/**  The project's id. */
 	id: string,
 	/**  The sermon title, or the recording's file name when there is none. */
@@ -142,6 +177,56 @@ export type LibraryItem = {
 	status: string,
 	/**  How the status reads at a glance. */
 	tone: StatusTone,
+	/**
+	 *  How far the step being worked on now has got, from 0 to 100, when it
+	 *  is known. The status words say the same.
+	 */
+	percent?: number | null,
+	/**
+	 *  The transcript line the search found, when the words were not in the
+	 *  title or details.
+	 */
+	line?: LibraryLine | null,
+};
+
+/**  One row of the Library list. */
+export type LibraryItem_Serialize = {
+	/**  The project's id. */
+	id: string,
+	/**  The sermon title, or the recording's file name when there is none. */
+	title: string,
+	/**  Date, preacher and length, joined by " · ". */
+	details: string,
+	/**  The month heading this row sits under, such as "November 2026". */
+	month: string,
+	/**  What the row's status says. */
+	status: string,
+	/**  How the status reads at a glance. */
+	tone: StatusTone,
+	/**
+	 *  How far the step being worked on now has got, from 0 to 100, when it
+	 *  is known. The status words say the same.
+	 */
+	percent: number | null,
+	/**
+	 *  The transcript line the search found, when the words were not in the
+	 *  title or details.
+	 */
+	line: LibraryLine | null,
+};
+
+/**  The transcript line a search found, to open the sermon at. */
+export type LibraryLine = {
+	/**  The line (cue) to open at. */
+	cue: string,
+	/**  The section of the sermon it is in. */
+	cut: string,
+	/**  When the line starts, as on a clock: "12:34", or "1:02:03". */
+	time: string,
+	/**  The same time in words for screen readers: "12 min 34 sec". */
+	spokenTime: string,
+	/**  The line, shortened around the found words. */
+	parts: LinePart[],
 };
 
 /**  A page of the Library list. */
@@ -149,10 +234,17 @@ export type LibraryPage = LibraryPage_Serialize | LibraryPage_Deserialize;
 
 /**  A page of the Library list. */
 export type LibraryPage_Deserialize = {
-	/**  The rows, most recently changed first. */
-	items: LibraryItem[],
+	/**  The rows, in the order asked for. */
+	items: LibraryItem_Deserialize[],
 	/**  Where the next page starts, or nothing on the last page. */
 	next?: LibraryCursor | null,
+	/**  How many rows the whole list has, on every page. */
+	total: number,
+	/**
+	 *  The search words are in nearly every transcript, so only titles and
+	 *  details were searched.
+	 */
+	linesSkipped: boolean,
 	/**
 	 *  The event sequence this page is up to date with. A `libraryChanged`
 	 *  event with a higher number means the page should be read again.
@@ -162,15 +254,64 @@ export type LibraryPage_Deserialize = {
 
 /**  A page of the Library list. */
 export type LibraryPage_Serialize = {
-	/**  The rows, most recently changed first. */
-	items: LibraryItem[],
+	/**  The rows, in the order asked for. */
+	items: LibraryItem_Serialize[],
 	/**  Where the next page starts, or nothing on the last page. */
 	next: LibraryCursor | null,
+	/**  How many rows the whole list has, on every page. */
+	total: number,
+	/**
+	 *  The search words are in nearly every transcript, so only titles and
+	 *  details were searched.
+	 */
+	linesSkipped: boolean,
 	/**
 	 *  The event sequence this page is up to date with. A `libraryChanged`
 	 *  event with a higher number means the page should be read again.
 	 */
 	sequence: number,
+};
+
+/**  How the Library list is ordered. */
+export type LibrarySort = 
+/**  Service date, newest first. Rows sit under month headings. */
+"newest" | 
+/**  Service date, oldest first. Rows sit under month headings. */
+"oldest" | 
+/**  Most recently changed first. */
+"changed" | 
+/**  Title, A to Z. */
+"title";
+
+/**  What a remove or put-back did. */
+export type LibraryUpdate = {
+	/**  How many sermons it changed. */
+	count: number,
+	/**  The `libraryChanged` event sent for it. */
+	sequence: number,
+};
+
+/**  A piece of a transcript line; the words the search found are `marked`. */
+export type LinePart = {
+	text: string,
+	marked: boolean,
+};
+
+/**  The sermon to carry on with, shown above the list. */
+export type NextUp = NextUp_Serialize | NextUp_Deserialize;
+
+/**  The sermon to carry on with, shown above the list. */
+export type NextUp_Deserialize = {
+	item: LibraryItem_Deserialize,
+	/**  What there is to do, in a sentence. */
+	what: string,
+};
+
+/**  The sermon to carry on with, shown above the list. */
+export type NextUp_Serialize = {
+	item: LibraryItem_Serialize,
+	/**  What there is to do, in a sentence. */
+	what: string,
 };
 
 /**  How far the interface has got. */

@@ -14,6 +14,7 @@
 pub mod bridge;
 mod error;
 pub mod library;
+pub mod library_actions;
 pub mod logging;
 mod navigation;
 mod panic;
@@ -29,7 +30,7 @@ use std::time::Instant;
 pub use error::AppError;
 
 use bridge::{Bridged, EventSequence, LibraryChanged};
-use library::Library;
+use library::{Activity, Library};
 use startup::{MAIN_WINDOW, Startup};
 use tauri::Manager;
 use tauri_specta::Event;
@@ -83,6 +84,7 @@ pub fn build<R: Bridged>(
     let bridge = R::bridge();
     let app = builder
         .manage(EventSequence::default())
+        .manage(Activity::default())
         .manage(Startup::new(options.started))
         .invoke_handler(bridge.invoke_handler())
         .build(context)
