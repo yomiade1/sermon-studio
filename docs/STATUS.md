@@ -30,13 +30,13 @@ Updated by the orchestrator when a package changes state. States: not started, i
 
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
-| P2-01 FFmpeg helper | not started | | |
-| P2-02 Decode, peaks and hashing | not started | | |
+| P2-01 FFmpeg helper | in review | | Bundled copy only, hash-checked before every run (program and DLLs); `file,pipe` protocols and a 5-format allow-list; job object (Windows) or death signal (Linux) through `process-wrap`, no `unsafe`; cancel 4–19 ms on a stalled input; one pinned audio stream and timeline. Pinned `092b5e…` (20261027) from `origin.json`; the legacy README's `09772a…` is wrong. **Blocked:** the Windows archive can no longer be downloaded, so Windows FFmpeg tests skip until a retained copy or a re-pin is approved |
+| P2-02 Decode, peaks and hashing | in review | | One FFmpeg pass makes `full_service.mp3`, peaks and the source hash; peaks equal the golden files exactly; 3-hour recording peaks at about 43 MB; second run does no hashing |
 | P2-03 Speech engine | in review | | whisper.cpp behind `Recognizer`: graphics card tried first with fall-back to the processor (also mid-run), one model kept loaded per session, threads capped at cores − 1 below normal priority, signed model packs (Ed25519) with 1.1.1's allow-list rules, language and vocabulary hints. No-network test: a seccomp filter kills the process on any socket during recognition (Linux). Portable build: AVX2 baseline set in `.cargo/config.toml`; older processors get a plain message. No pack can be imported until a publisher key exists |
-| P2-04 Text analysis | not started | | |
+| P2-04 Text analysis | in review | | Structure, detector and bibleref ported with Python's text classes reproduced; 4 of 4 fixtures byte for byte, 44 of 44 references, synthetic cases match except two PROPOSED differences (proposals clamped to the recording; spellings that stopped 1.1.1) |
 | P2-05 Pipeline and checkpoints | not started | | |
 | P2-06 Job queue | not started | | |
-| P2-07 Library and search | not started | | |
+| P2-07 Library and search | in review | | Sort orders, Next up, found transcript lines, row menu, multi-select, remove with Undo and Recently removed, actions on shown rows only. Search 13–14 ms worst keystroke at 1,000 recordings and 300,000 lines (budget 30); all 14 row states named; axe clean in light, dark and forced colours |
 | P2-08 Import | not started | | |
 | P2-09 Activity, settings and details | not started | | |
 
