@@ -32,7 +32,7 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | --- | --- | --- | --- |
 | P2-01 FFmpeg helper | not started | | |
 | P2-02 Decode, peaks and hashing | not started | | |
-| P2-03 Speech engine | not started | | |
+| P2-03 Speech engine | in review | | whisper.cpp behind `Recognizer`: graphics card tried first with fall-back to the processor (also mid-run), one model kept loaded per session, threads capped at cores − 1 below normal priority, signed model packs (Ed25519) with 1.1.1's allow-list rules, language and vocabulary hints. No-network test: a seccomp filter kills the process on any socket during recognition (Linux). Portable build: AVX2 baseline set in `.cargo/config.toml`; older processors get a plain message. No pack can be imported until a publisher key exists |
 | P2-04 Text analysis | not started | | |
 | P2-05 Pipeline and checkpoints | not started | | |
 | P2-06 Job queue | not started | | |
@@ -80,6 +80,8 @@ Not started. Packages P5-01 to P5-08.
 2. Are MP3 export, chapters and language choice confirmed for the first release?
 
 ## Findings from Phase 1
+
+- P2-03: on Windows, the worker threads whisper.cpp starts do not inherit below-normal priority; this needs ggml's scheduler priority or the Windows-interop module. whisper-rs never frees the boxed callbacks (about 100 bytes per recognised range); report upstream with the abort-callback bug.
 
 - P1-06: 1.1.1's chunk join drops or doubles words where chunks meet (up to 19 words heard twice), whichever engine is used. Joining at the longest pause by word times fixes it. CTranslate2 also left out whole passages (58 and 34 words) on a noisy, echoing recording.
 - P1-06: `whisper-rs` 0.16.0's `set_abort_callback_safe` is unsound (stores the closure as one type, reads it as another), causing random aborts. The adapter avoids it without `unsafe`; to report upstream. whisper.cpp's own voice detection does not map word times back to the recording, so the adapter does this itself.
