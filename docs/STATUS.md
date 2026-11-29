@@ -2,7 +2,7 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** Phase 1, wave A in progress (started 2026-11-28).
+**Current phase:** Phase 1; wave A nearly done (P1-02 running), P1-07 from wave B in review (started 2026-11-28).
 
 **Branching (owner, 2026-11-28):** all Phase 1 work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
@@ -16,7 +16,7 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | P1-04 Core types and canonical JSON | not started | | After P1-01 |
 | P1-05 Store and legacy import | not started | | After P1-04 |
 | P1-06 Speech engine benchmark and decision | not started | | Needs real services from the owner |
-| P1-07 Editor spike | not started | | After P1-03 |
+| P1-07 Editor spike | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | Provisional: CodeMirror 6 (keystroke p95 17 ms vs 16 ms frame floor; fallback stalls 132 ms on jumps at 4× slower CPU). Waits on the owner's Windows pass with NVDA, Narrator, input methods and contrast themes: `docs/reference/EDITOR_DECISION.md` section 6 |
 | P1-08 App shell | not started | | After P1-03 and P1-05 |
 
 **Gate:** not checked.
