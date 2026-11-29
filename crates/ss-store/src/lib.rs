@@ -1,4 +1,34 @@
 //! SQLite schema version 3, migrations, row-level saves, change log and legacy import.
 //!
-//! Part of Sermon Studio. See `docs/PLAN.md`, section 3.2, for what belongs here.
+//! Part of Sermon Studio. See `docs/PLAN.md`, sections 3.3 and 3.4.
+//!
+//! - [`Store`]: one library file. [`Store::open`] creates or opens it
+//!   (refusing newer versions and backing up before a migration), starts
+//!   the single writer thread, and [`Store::submit`] / [`Store::apply`]
+//!   send it [`Change`]s that commit in batched transactions.
+//! - [`Reader`]: read-only queries on their own connection, including the
+//!   paged Library list ([`Reader::project_page`]) and the legacy manifest
+//!   of a project ([`Reader::legacy_manifest`]).
+//! - [`Store::import_legacy`]: imports a 1.1.1 library from a copy, with a
+//!   report written for volunteers ([`legacy::ImportReport`]).
+//! - [`hash`]: file identity and streaming SHA-256 for the hash cache.
+//!
+//! Nothing here may run on the interface thread.
 #![forbid(unsafe_code)]
+
+mod error;
+pub mod hash;
+pub mod legacy;
+mod read;
+pub mod schema;
+mod store;
+mod writer;
+
+pub use error::{Result, StoreError};
+pub use read::{
+    ChangeRecord, Cue, CutSummary, MAX_PAGE, PageCursor, PageQuery, ProjectPage, ProjectSummary,
+    Reader, RecoveryItem,
+};
+pub use schema::SCHEMA_VERSION;
+pub use store::Store;
+pub use writer::{Applied, Change, Durability, Pending};

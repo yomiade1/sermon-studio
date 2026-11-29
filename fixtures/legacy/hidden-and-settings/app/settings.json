@@ -1,0 +1,48 @@
+{
+  "output_dir": "/tmp/ss-legacy-fixtures/hidden-and-settings/output",
+  "models_dir": "/tmp/ss-legacy-fixtures/hidden-and-settings/models",
+  "ffmpeg_path": "",
+  "library_path": "/tmp/ss-legacy-fixtures/hidden-and-settings/app/library.sqlite3",
+  "model_name": "base",
+  "device": "cpu",
+  "compute_type": "int8",
+  "language": "en",
+  "beam_size": 5,
+  "vad_filter": true,
+  "cpu_threads": 0,
+  "theme": "dark",
+  "font_size_pt": 14,
+  "high_contrast": true,
+  "reduced_motion": true,
+  "preview_boundary_seconds": 8,
+  "first_run_completed": true,
+  "updates_network_enabled": false,
+  "advanced_workspace": true,
+  "tool_disclosures": {
+    "library": true,
+    "transcript": false
+  },
+  "panel_sizes": {
+    "workspace": [
+      320,
+      900
+    ]
+  },
+  "window_size": [
+    1280,
+    900
+  ],
+  "folder_rules": [
+    {
+      "folder": "/tmp/ss-legacy-fixtures/hidden-and-settings/incoming",
+      "recursive": true,
+      "stable_seconds": 60,
+      "batch_limit": 5,
+      "require_marker": false,
+      "enabled": true
+    }
+  ],
+  "future_option": {
+    "kept": true
+  }
+}
