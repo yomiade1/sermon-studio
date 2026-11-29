@@ -8,48 +8,213 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
+	/**  The interface has drawn: show the window, and note how long it took. */
+	appReady: (mark: ReadyMark, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", { mark }, options),
 	/**
-	 *  A sample command that proves the bridge works both ways: it answers the call and
-	 *  emits a [`PingReceived`] event.
+	 *  How many sermons each sidebar filter holds.
 	 * 
 	 *  # Errors
 	 * 
-	 *  [`PingError::EmptyMessage`] if `message` is blank; [`PingError::NotSent`] if the
-	 *  event cannot be emitted.
+	 *  [`LibraryError`] if the library cannot be opened or read.
 	 */
-	ping: (message: string, options?: InvokeOptions) => typedError<Pong, PingError>(__TAURI_INVOKE("ping", { message }, options)),
+	libraryCount: (options?: InvokeOptions) => typedError<LibraryCounts, LibraryError>(__TAURI_INVOKE("library_count", undefined, options)),
+	/**
+	 *  One page of the Library list.
+	 * 
+	 *  `filter` is the sidebar choice and `query` the words in the search box
+	 *  (each matches the start of a word in the title, details or file name).
+	 *  Pass the page's `next` as `after` for the page after it.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be opened or read.
+	 */
+	libraryList: (filter: LibraryFilter, query: string, after: LibraryCursor | null, limit: number, options?: InvokeOptions) => typedError<LibraryPage_Serialize, LibraryError>(__TAURI_INVOKE("library_list", { filter, query, after, limit }, options)),
+	/**  Logs a problem in the interface. */
+	reportProblem: (problem: InterfaceProblem, options?: InvokeOptions) => __TAURI_INVOKE<void>("report_problem", { problem }, options),
+	/**
+	 *  The saved settings.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be opened or read.
+	 */
+	settingsGet: (options?: InvokeOptions) => typedError<Settings, LibraryError>(__TAURI_INVOKE("settings_get", undefined, options)),
+	/**
+	 *  Saves the settings and tells every window.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be opened or saved.
+	 */
+	settingsSet: (settings: Settings, options?: InvokeOptions) => typedError<Settings, LibraryError>(__TAURI_INVOKE("settings_set", { settings }, options)),
 };
 
 /** Events */
 export const events = {
-	pingReceived: makeEvent<PingReceived, PingReceived>("ping-received"),
+	appFailed: makeEvent<AppFailed, AppFailed>("app-failed"),
+	libraryChanged: makeEvent<LibraryChanged, LibraryChanged>("library-changed"),
+	settingsChanged: makeEvent<SettingsChanged, SettingsChanged>("settings-changed"),
 };
 
 /* Types */
-/**  Why a ping failed. */
-export type PingError = 
-/**  The message was blank. */
-{ kind: "emptyMessage" } | 
-/**  The event could not be sent to the interface. */
-{ kind: "notSent"; 
-/**  What went wrong, for the log. */
-detail: string };
-
-/**  Sent to the interface each time [`ping`] runs. */
-export type PingReceived = {
-	/**  The same number as the [`Pong`] for this ping. */
+/**
+ *  The core hit a problem it did not expect. The interface shows the
+ *  recovery screen.
+ */
+export type AppFailed = {
 	sequence: number,
-	/**  The message that was sent. */
-	message: string,
 };
 
-/**  The reply to [`ping`]. */
-export type Pong = {
-	/**  Rises by one with every ping. */
-	sequence: number,
-	/**  The message, sent back. */
-	reply: string,
+/**  How the app looks. */
+export type Appearance = {
+	theme: Theme,
+	textSize: TextSize,
+	/**  Darker secondary text and stronger borders. */
+	higherContrast: boolean,
+	/**  No movement on screen. */
+	reducedMotion: boolean,
 };
+
+/**
+ *  Something went wrong in the interface. Only the kind of error and where
+ *  in the interface's code it happened are sent, never the words on screen.
+ */
+export type InterfaceProblem = {
+	/**  The error's name, such as `TypeError`. */
+	kind: string,
+	/**  The file and line in the interface's code, such as `app.js:12`. */
+	location: string,
+};
+
+/**  Something in the Library changed. Read the list and the counts again. */
+export type LibraryChanged = {
+	sequence: number,
+};
+
+/**  How many sermons each sidebar filter holds. */
+export type LibraryCounts = {
+	all: number,
+	needsYou: number,
+	working: number,
+	published: number,
+	/**  As in [`LibraryPage::sequence`]. */
+	sequence: number,
+};
+
+/**  Where the next page starts. The interface passes it back unchanged. */
+export type LibraryCursor = string;
+
+/**  Why the Library cannot be read. */
+export type LibraryError = 
+/**  Another copy of Sermon Studio has this library open. */
+{ kind: "inUse" } | 
+/**  The library could not be opened or read. */
+{ kind: "unavailable"; 
+/**  What went wrong, in words for a volunteer. */
+message: string };
+
+/**  Which part of the Library to list, as in the sidebar. */
+export type LibraryFilter = 
+/**  Every sermon. */
+"all" | 
+/**
+ *  Waiting for a person: boundaries to check, a transcript to review,
+ *  or a retry.
+ */
+"needsYou" | 
+/**  Part way through processing. */
+"working" | 
+/**  Published. */
+"published";
+
+/**  One row of the Library list. */
+export type LibraryItem = {
+	/**  The project's id. */
+	id: string,
+	/**  The sermon title, or the recording's file name when there is none. */
+	title: string,
+	/**  Date, preacher and length, joined by " · ". */
+	details: string,
+	/**  The month heading this row sits under, such as "November 2026". */
+	month: string,
+	/**  What the row's status says. */
+	status: string,
+	/**  How the status reads at a glance. */
+	tone: StatusTone,
+};
+
+/**  A page of the Library list. */
+export type LibraryPage = LibraryPage_Serialize | LibraryPage_Deserialize;
+
+/**  A page of the Library list. */
+export type LibraryPage_Deserialize = {
+	/**  The rows, most recently changed first. */
+	items: LibraryItem[],
+	/**  Where the next page starts, or nothing on the last page. */
+	next?: LibraryCursor | null,
+	/**
+	 *  The event sequence this page is up to date with. A `libraryChanged`
+	 *  event with a higher number means the page should be read again.
+	 */
+	sequence: number,
+};
+
+/**  A page of the Library list. */
+export type LibraryPage_Serialize = {
+	/**  The rows, most recently changed first. */
+	items: LibraryItem[],
+	/**  Where the next page starts, or nothing on the last page. */
+	next: LibraryCursor | null,
+	/**
+	 *  The event sequence this page is up to date with. A `libraryChanged`
+	 *  event with a higher number means the page should be read again.
+	 */
+	sequence: number,
+};
+
+/**  How far the interface has got. */
+export type ReadyMark = 
+/**  The shell is on the page: show the window. */
+"firstPaint" | 
+/**  The first page of the Library list is on screen. */
+"libraryShown";
+
+/**  Every setting the interface uses. */
+export type Settings = {
+	appearance: Appearance,
+};
+
+/**  The settings changed, perhaps in another window. */
+export type SettingsChanged = {
+	sequence: number,
+	settings: Settings,
+};
+
+/**  How a status reads at a glance. Always shown with its words and an icon. */
+export type StatusTone = 
+/**  A person has something to do. */
+"todo" | 
+/**  Finished. */
+"done" | 
+/**  Something went wrong. */
+"problem" | 
+/**  Nothing to do yet. */
+"neutral";
+
+/**  How big the words are, on top of the Windows text size. */
+export type TextSize = 
+/**  100%. */
+"standard" | 
+/**  115%. */
+"large" | 
+/**  130%. */
+"extraLarge";
+
+/**  Light or dark. */
+export type Theme = 
+/**  The same as Windows. */
+"auto" | "light" | "dark";
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

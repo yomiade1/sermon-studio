@@ -4,7 +4,14 @@
 //! generates an `allow-<command>` permission for it, and a command is refused unless
 //! a capability file in `capabilities/` grants that permission.
 
-const COMMANDS: &[&str] = &["ping"];
+const COMMANDS: &[&str] = &[
+    "app_ready",
+    "library_count",
+    "library_list",
+    "report_problem",
+    "settings_get",
+    "settings_set",
+];
 
 fn main() {
     let attributes = tauri_build::Attributes::new()

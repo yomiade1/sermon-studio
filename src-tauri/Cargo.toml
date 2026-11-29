@@ -17,21 +17,46 @@ name = "ss_app"
 name = "sermon-studio"
 path = "src/main.rs"
 
+# Builds a library of synthetic projects for tests and the startup measurement.
+# Needs the `test-switches` feature, so it is never part of a release build.
+[[bin]]
+name = "make-test-library"
+path = "src/bin/make_test_library.rs"
+required-features = ["test-switches"]
+
+[features]
+# Test-only switches: point the app at another library and report when the
+# window is ready (docs/PLAN.md section 5, item 10). Never enabled for release.
+test-switches = ["dep:rusqlite"]
+
 [build-dependencies]
 tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
+rusqlite = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 specta-typescript = "=0.0.15"
+ss-core = { path = "../crates/ss-core" }
+ss-store = { path = "../crates/ss-store" }
 tauri = { version = "2.13", features = ["specta"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 thiserror.workspace = true
+tokio = { version = "1", features = ["sync"] }
 tracing.workspace = true
+tracing-appender = "0.2.5"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "std", "registry"] }
+
+# A second launch focuses the first window. Windows only: the app ships there,
+# and the Linux side of the plugin pulls in an unmaintained D-Bus stack.
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-single-instance = "2.5.5"
 
 [dev-dependencies]
+rusqlite.workspace = true
 tauri = { version = "2.13", features = ["specta", "test"] }
+tempfile.workspace = true
 
 [lints]
 workspace = true

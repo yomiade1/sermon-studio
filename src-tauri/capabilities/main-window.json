@@ -5,5 +5,14 @@
 	"local": true,
 	"windows": ["main"],
 	"platforms": ["windows", "linux"],
-	"permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "allow-ping"]
+	"permissions": [
+		"core:event:allow-listen",
+		"core:event:allow-unlisten",
+		"allow-app-ready",
+		"allow-library-count",
+		"allow-library-list",
+		"allow-report-problem",
+		"allow-settings-get",
+		"allow-settings-set"
+	]
 }

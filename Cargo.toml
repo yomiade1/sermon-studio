@@ -16,6 +16,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 tracing = "0.1"
+sha2 = "0.11"
+uuid = { version = "1", features = ["v4"] }
+rusqlite = { version = "0.43", features = ["bundled", "backup"] }
+# Tests only.
+proptest = "1"
+tempfile = "3"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -32,3 +38,10 @@ codegen-units = 1
 lto = true
 panic = "unwind"
 strip = "symbols"
+
+# Release code without the slow whole-program link steps, for the start-up
+# timing in CI (P1-08). Never used to ship.
+[profile.startup]
+inherits = "release"
+lto = false
+codegen-units = 16

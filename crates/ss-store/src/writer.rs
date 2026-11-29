@@ -1,0 +1,536 @@
+//! The writer thread: the only code that writes to the store.
+//!
+//! Requests arrive on a channel. Consecutive change requests are batched
+//! into one transaction, each in its own savepoint, so one refused change
+//! does not undo its neighbours; every request is acknowledged after the
+//! commit. Edits commit with `synchronous = NORMAL`; a request marked
+//! [`Durability::Full`] (a stage boundary) commits with a full sync, and so
+//! does closing the store.
+
+use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TryRecvError};
+use std::time::Duration;
+
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use ss_core::json::{self, Value};
+use ss_core::{SermonMetadata, Stage};
+
+use crate::error::{Result, StoreError};
+use crate::legacy::shape::Shape;
+use crate::schema::{self, now_ms};
+
+/// Most change requests committed in one transaction.
+const MAX_BATCH: usize = 256;
+
+/// How long the writer waits with nothing to do before it checkpoints.
+const IDLE: Duration = Duration::from_millis(250);
+
+/// WAL pages before SQLite checkpoints during a commit. The writer
+/// checkpoints when idle, so this is only a ceiling for long bursts.
+pub(crate) const AUTOCHECKPOINT_PAGES: i64 = 4_000;
+
+/// How hard a commit holds on to the disk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Durability {
+    /// An edit: safe from a crash of the app, committed without waiting
+    /// for the disk (`synchronous = NORMAL` in WAL mode).
+    #[default]
+    Normal,
+    /// A stage boundary: also safe from a power cut.
+    Full,
+}
+
+/// One change to the store.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Change {
+    /// A person changed the words of a cue. Marks the cue and its cut as
+    /// edited by a person, which protects the text from recognition.
+    SetCueText { cue: i64, text: String },
+    /// New start and end for a cue, in milliseconds.
+    SetCueTimes {
+        cue: i64,
+        start_ms: i64,
+        end_ms: i64,
+    },
+    /// New sermon details. Checked first with [`SermonMetadata::validate`].
+    SetMetadata {
+        project: String,
+        metadata: SermonMetadata,
+    },
+    /// A new stage.
+    SetStage { project: String, stage: Stage },
+    /// Hides a project from the Library list, or shows it again.
+    SetHidden { project: String, hidden: bool },
+    /// Sets one setting.
+    SetSetting { key: String, value: Value },
+    /// Remembers a file's checksum for its size and modified time.
+    RememberHash {
+        path: String,
+        size: i64,
+        mtime_ns: i64,
+        sha256: String,
+    },
+    /// Drops a project's oldest change-log entries beyond `keep`, except
+    /// any a named version points at.
+    CompactChanges { project: String, keep: i64 },
+}
+
+/// What a request did: for each change, the change-log position it was
+/// recorded at (`None` for changes that are not logged or changed nothing).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Applied {
+    pub logged: Vec<Option<i64>>,
+}
+
+/// The answer to a request, once its transaction has committed.
+#[derive(Debug)]
+pub struct Pending<T> {
+    rx: Receiver<Result<T>>,
+}
+
+impl<T> Pending<T> {
+    /// Waits for the commit.
+    ///
+    /// # Errors
+    ///
+    /// The request's own error, or [`StoreError::WriterStopped`].
+    pub fn wait(self) -> Result<T> {
+        self.rx.recv().map_err(|_| StoreError::WriterStopped)?
+    }
+}
+
+pub(crate) type Task =
+    Box<dyn FnOnce(&mut Connection) -> Result<Box<dyn std::any::Any + Send>> + Send>;
+
+pub(crate) enum Request {
+    Changes {
+        changes: Vec<Change>,
+        durability: Durability,
+        reply: SyncSender<Result<Applied>>,
+    },
+    /// Work that needs the writing connection to itself (an import, a
+    /// backup), committed with a full sync.
+    Task {
+        task: Task,
+        reply: SyncSender<Result<Box<dyn std::any::Any + Send>>>,
+    },
+    Shutdown {
+        reply: SyncSender<Result<()>>,
+    },
+}
+
+pub(crate) fn reply_pair<T>() -> (SyncSender<Result<T>>, Pending<T>) {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    (tx, Pending { rx })
+}
+
+/// The writer thread's loop. Returns when asked to shut down or when every
+/// sender is gone.
+pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path::Path) {
+    let mut held: Option<Request> = None;
+    let mut dirty = false;
+    loop {
+        let first = match held.take() {
+            Some(r) => r,
+            None => match rx.recv_timeout(IDLE) {
+                Ok(r) => r,
+                Err(RecvTimeoutError::Timeout) => {
+                    if dirty {
+                        // Fold the WAL into the main file while nobody waits.
+                        if let Err(error) =
+                            conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()))
+                        {
+                            tracing::debug!(error = %error, "idle checkpoint skipped");
+                        }
+                        dirty = false;
+                    }
+                    continue;
+                }
+                Err(RecvTimeoutError::Disconnected) => {
+                    let _ = close(&conn);
+                    return;
+                }
+            },
+        };
+        dirty = true;
+        match first {
+            Request::Changes {
+                changes,
+                durability,
+                reply,
+            } => {
+                let mut batch = vec![(changes, durability, reply)];
+                while batch.len() < MAX_BATCH {
+                    match rx.try_recv() {
+                        Ok(Request::Changes {
+                            changes,
+                            durability,
+                            reply,
+                        }) => batch.push((changes, durability, reply)),
+                        Ok(other) => {
+                            held = Some(other);
+                            break;
+                        }
+                        Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+                    }
+                }
+                commit_batch(&mut conn, batch);
+            }
+            Request::Task { task, reply } => {
+                let result = with_full_sync(&conn, |_| Ok(())).and_then(|()| {
+                    let out = task(&mut conn);
+                    // A task writes a lot (an import); fold it in now, while
+                    // its caller waits anyway, not during the next edit.
+                    let _ = conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()));
+                    let _ = conn.pragma_update(None, "synchronous", "NORMAL");
+                    out
+                });
+                dirty = false;
+                let _ = reply.send(result);
+            }
+            Request::Shutdown { reply } => {
+                let result = close(&conn);
+                let _ = reply.send(result);
+                drop(conn);
+                tracing::debug!(store = %path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), "store closed");
+                return;
+            }
+        }
+    }
+}
+
+fn with_full_sync(conn: &Connection, f: impl FnOnce(&Connection) -> Result<()>) -> Result<()> {
+    conn.pragma_update(None, "synchronous", "FULL")?;
+    f(conn)
+}
+
+/// Writes everything to the main file with a full sync.
+fn close(conn: &Connection) -> Result<()> {
+    conn.pragma_update(None, "synchronous", "FULL")?;
+    conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+    Ok(())
+}
+
+type Item = (Vec<Change>, Durability, SyncSender<Result<Applied>>);
+
+fn commit_batch(conn: &mut Connection, batch: Vec<Item>) {
+    let full = batch.iter().any(|(_, d, _)| *d == Durability::Full);
+    let mut results: Vec<Result<Applied>> = Vec::with_capacity(batch.len());
+    let outcome = (|| -> Result<()> {
+        if full {
+            conn.pragma_update(None, "synchronous", "FULL")?;
+        }
+        let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        for (changes, _, _) in &batch {
+            let mut sp = tx.savepoint()?;
+            match apply_all(&sp, changes) {
+                Ok(applied) => {
+                    sp.commit()?;
+                    results.push(Ok(applied));
+                }
+                Err(error) => {
+                    sp.rollback()?;
+                    results.push(Err(error));
+                }
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    })();
+    if full {
+        let _ = conn.pragma_update(None, "synchronous", "NORMAL");
+    }
+    match outcome {
+        Ok(()) => {
+            for ((_, _, reply), result) in batch.into_iter().zip(results) {
+                let _ = reply.send(result);
+            }
+        }
+        Err(error) => {
+            tracing::warn!(error = %error, "a save did not commit");
+            let message = error.to_string();
+            for (_, _, reply) in batch {
+                let _ = reply.send(Err(StoreError::Refused(message.clone())));
+            }
+        }
+    }
+}
+
+fn apply_all(conn: &Connection, changes: &[Change]) -> Result<Applied> {
+    let mut logged = Vec::with_capacity(changes.len());
+    let now = now_ms();
+    for change in changes {
+        logged.push(apply(conn, change, now)?);
+    }
+    Ok(Applied { logged })
+}
+
+fn log(
+    conn: &Connection,
+    project: &str,
+    at: i64,
+    kind: &str,
+    target: &str,
+    before: &Value,
+    after: &Value,
+) -> Result<i64> {
+    conn.prepare_cached(
+        "INSERT INTO changes (project, at_ms, kind, target, before, after) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+    )?
+    .execute(params![
+        project,
+        at,
+        kind,
+        target,
+        json::canonical_json(before)?,
+        json::canonical_json(after)?
+    ])?;
+    let seq = conn.last_insert_rowid();
+    conn.prepare_cached("UPDATE projects SET updated_at_ms = ?2 WHERE id = ?1")?
+        .execute(params![project, at])?;
+    Ok(seq)
+}
+
+/// Rewrites an `extra` column after a column took over `keys`.
+fn forget(extra: Option<String>, keys: &[&str]) -> Result<Option<String>> {
+    if extra.is_none() {
+        return Ok(None);
+    }
+    let mut shape = Shape::from_extra(extra.as_deref())?;
+    for key in keys {
+        shape.forget(key);
+    }
+    Ok(shape.to_extra())
+}
+
+struct CueAt {
+    project: String,
+    cut: i64,
+    text: String,
+    start_ms: i64,
+    end_ms: i64,
+    extra: Option<String>,
+}
+
+fn cue_at(conn: &Connection, cue: i64) -> Result<CueAt> {
+    conn.prepare_cached(
+        "SELECT k.project, c.cut, c.text, c.start_ms, c.end_ms, c.extra FROM cues c JOIN cuts k ON k.key = c.cut WHERE c.id = ?1",
+    )?
+    .query_row([cue], |r| {
+        Ok(CueAt {
+            project: r.get(0)?,
+            cut: r.get(1)?,
+            text: r.get(2)?,
+            start_ms: r.get(3)?,
+            end_ms: r.get(4)?,
+            extra: r.get(5)?,
+        })
+    })
+    .optional()?
+    .ok_or(StoreError::NotFound { what: "line" })
+}
+
+fn project_extra(conn: &Connection, project: &str) -> Result<Option<String>> {
+    conn.prepare_cached("SELECT extra FROM projects WHERE id = ?1")?
+        .query_row([project], |r| r.get::<_, Option<String>>(0))
+        .optional()?
+        .ok_or(StoreError::NotFound { what: "recording" })
+}
+
+fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
+    match change {
+        Change::SetCueText { cue, text } => {
+            let at = cue_at(conn, *cue)?;
+            if at.text == *text {
+                return Ok(None);
+            }
+            let extra = forget(at.extra, &["text"])?;
+            conn.prepare_cached(
+                "UPDATE cues SET text = ?2, human_edited = 1, extra = ?3 WHERE id = ?1",
+            )?
+            .execute(params![cue, text, extra])?;
+            conn.prepare_cached(
+                "UPDATE cuts SET human_edited = 1 WHERE key = ?1 AND human_edited = 0",
+            )?
+            .execute([at.cut])?;
+            let seq = log(
+                conn,
+                &at.project,
+                now,
+                "cue.text",
+                &cue.to_string(),
+                &Value::from(at.text),
+                &Value::from(text.as_str()),
+            )?;
+            Ok(Some(seq))
+        }
+        Change::SetCueTimes {
+            cue,
+            start_ms,
+            end_ms,
+        } => {
+            if *start_ms < 0 || end_ms <= start_ms {
+                return Err(StoreError::Refused(
+                    "The end time must come after the start time.".into(),
+                ));
+            }
+            let at = cue_at(conn, *cue)?;
+            if (at.start_ms, at.end_ms) == (*start_ms, *end_ms) {
+                return Ok(None);
+            }
+            let extra = forget(at.extra, &["start", "end"])?;
+            conn.prepare_cached(
+                "UPDATE cues SET start_ms = ?2, end_ms = ?3, extra = ?4 WHERE id = ?1",
+            )?
+            .execute(params![cue, start_ms, end_ms, extra])?;
+            let pair = |a: i64, b: i64| Value::Array(vec![Value::from(a), Value::from(b)]);
+            let seq = log(
+                conn,
+                &at.project,
+                now,
+                "cue.times",
+                &cue.to_string(),
+                &pair(at.start_ms, at.end_ms),
+                &pair(*start_ms, *end_ms),
+            )?;
+            Ok(Some(seq))
+        }
+        Change::SetMetadata { project, metadata } => {
+            metadata
+                .validate()
+                .map_err(|e| StoreError::Refused(e.to_string()))?;
+            let before = conn
+                .prepare_cached(
+                    "SELECT title, church, preacher, service_date, passage, series, topics FROM projects WHERE id = ?1",
+                )?
+                .query_row([project], |r| {
+                    Ok(SermonMetadata {
+                        title: r.get(0)?,
+                        church: r.get(1)?,
+                        preacher: r.get(2)?,
+                        service_date: r.get(3)?,
+                        passage: r.get(4)?,
+                        series: r.get(5)?,
+                        topics: r.get(6)?,
+                    })
+                })
+                .optional()?
+                .ok_or(StoreError::NotFound { what: "recording" })?;
+            if before == *metadata {
+                return Ok(None);
+            }
+            let extra = project_extra(conn, project)?;
+            let extra = match extra {
+                None => None,
+                Some(text) => {
+                    let mut shape = Shape::from_extra(Some(&text))?;
+                    shape.forget("metadata");
+                    let mut nested = shape.take_nested("metadata");
+                    for key in SermonMetadata::FIELDS {
+                        nested.forget(key);
+                    }
+                    shape.nested.push(("metadata".to_owned(), nested));
+                    shape.to_extra()
+                }
+            };
+            let m = metadata;
+            conn.prepare_cached(
+                "UPDATE projects SET title = ?2, church = ?3, preacher = ?4, service_date = ?5, passage = ?6,
+                    series = ?7, topics = ?8, extra = ?9 WHERE id = ?1",
+            )?
+            .execute(params![
+                project,
+                m.title,
+                m.church,
+                m.preacher,
+                m.service_date,
+                m.passage,
+                m.series,
+                m.topics,
+                extra
+            ])?;
+            let seq = log(
+                conn,
+                project,
+                now,
+                "project.metadata",
+                project,
+                &before.to_value(),
+                &m.to_value(),
+            )?;
+            Ok(Some(seq))
+        }
+        Change::SetStage { project, stage } => {
+            let before: String = conn
+                .prepare_cached("SELECT stage FROM projects WHERE id = ?1")?
+                .query_row([project], |r| r.get(0))
+                .optional()?
+                .ok_or(StoreError::NotFound { what: "recording" })?;
+            if before == stage.as_str() {
+                return Ok(None);
+            }
+            let extra = forget(project_extra(conn, project)?, &["stage"])?;
+            conn.prepare_cached("UPDATE projects SET stage = ?2, extra = ?3 WHERE id = ?1")?
+                .execute(params![project, stage.as_str(), extra])?;
+            let seq = log(
+                conn,
+                project,
+                now,
+                "project.stage",
+                project,
+                &Value::from(before),
+                &Value::from(stage.as_str()),
+            )?;
+            Ok(Some(seq))
+        }
+        Change::SetHidden { project, hidden } => {
+            let n = conn
+                .prepare_cached("UPDATE projects SET hidden = ?2 WHERE id = ?1")?
+                .execute(params![project, hidden])?;
+            if n == 0 {
+                return Err(StoreError::NotFound { what: "recording" });
+            }
+            Ok(None)
+        }
+        Change::SetSetting { key, value } => {
+            let text = json::canonical_json(value)?;
+            conn.prepare_cached(
+                "INSERT INTO settings (key, position, value)
+                 VALUES (?1, (SELECT COALESCE(MAX(position), -1) + 1 FROM settings), ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            )?
+            .execute(params![key, text])?;
+            Ok(None)
+        }
+        Change::RememberHash {
+            path,
+            size,
+            mtime_ns,
+            sha256,
+        } => {
+            conn.prepare_cached(
+                "INSERT INTO hash_cache (path, size, mtime_ns, sha256) VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(path) DO UPDATE SET size = excluded.size, mtime_ns = excluded.mtime_ns, sha256 = excluded.sha256",
+            )?
+            .execute(params![path, size, mtime_ns, sha256])?;
+            Ok(None)
+        }
+        Change::CompactChanges { project, keep } => {
+            conn.prepare_cached(
+                "DELETE FROM changes WHERE project = ?1
+                   AND seq <= (SELECT MAX(seq) FROM changes WHERE project = ?1) - ?2
+                   AND seq NOT IN (SELECT change_seq FROM versions WHERE project = ?1)",
+            )?
+            .execute(params![project, (*keep).max(0)])?;
+            Ok(None)
+        }
+    }
+}
+
+/// Backs the store up from the writer's connection.
+pub(crate) fn backup_task(path: PathBuf, label: String) -> Task {
+    Box::new(move |conn: &mut Connection| {
+        let target = schema::backup_to(conn, &path, &label)?;
+        Ok(Box::new(target) as Box<dyn std::any::Any + Send>)
+    })
+}

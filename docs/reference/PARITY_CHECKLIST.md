@@ -7,24 +7,24 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 ## Shell and player
 
 - [ ] Menu bar: File, Tools, Help, Navigate
-- [ ] Sidebar: Recordings (count), Import a service, This recording card, three numbered steps with ticks and locked tooltips
-- [ ] Auto / Light / Dark switch; Settings; On this computer
-- [ ] Sidebar collapses to an icon rail when narrow
+- [ ] Sidebar: Recordings (count), Import a service, This recording card, three numbered steps with ticks and locked tooltips — partly: **changed on purpose** to Library filters with counts (P1-08); Import, the recording card and the steps come in Phases 2 and 3
+- [x] Auto / Light / Dark switch; Settings; On this computer — **kept** (P1-08)
+- [x] Sidebar collapses to an icon rail when narrow — **changed on purpose** (P1-08): becomes a drawer under 820 px, as in the prototype
 - [ ] Toolbar: page title, crumb, save state (Saved locally / Unsaved changes / Processing… / Changes not saved), search
 - [ ] Window size, splitter and disclosure states persist
 - [ ] Player: play/pause, scrub, time, −5s/+5s, speed 1–2×, volume, range previews
 
 ## Recordings
 
-- [ ] Month groups; All / To do / Published filters
-- [ ] Live search over titles, details and transcript text
+- [x] Month groups; All / To do / Published filters — month groups **kept**; filters **changed on purpose** to All sermons / Needs you / Working / Published (P1-08)
+- [ ] Live search over titles, details and transcript text — partly: titles and details (P1-08); transcript text waits for the cue index in Phase 2
 - [ ] Detail pane: next-step box with Continue, details with Change, 5-step list
 - [ ] Enter or double-click opens the next step; multi-select
 - [ ] Right-click: Remove from the list, Remove all…, Open the recording's folder
 - [ ] Library tools: status filter, Edit details…, Remove selected, Remove all…, Watched folders…, Import several files…, Open output folder
 - [ ] Footer: Process N recordings / Pause / Stop processing; live Transcript so far preview; library notices; watched-folder status
 - [ ] Empty state: drop zone and tutorial link
-- [ ] Row states: Not processed yet; Preparing the audio; Listening to the service; Finding the sermon; Saving the sermon audio; Writing the transcript; Creating files (each with n%); Boundaries to check; Transcript to review; Published; Needs retry; Paused; Stopped; Ready to carry on
+- [ ] Row states (wording **kept** in P1-08; live progress per stage comes with the job queue in Phase 2): Not processed yet; Preparing the audio; Listening to the service; Finding the sermon; Saving the sermon audio; Writing the transcript; Creating files (each with n%); Boundaries to check; Transcript to review; Published; Needs retry; Paused; Stopped; Ready to carry on
 
 ## Import
 
@@ -118,7 +118,7 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 - [ ] FFmpeg status / Install / Find (**planned drop:** Install, replaced by the bundled copy only)
 - [ ] Model (tiny–medium); processor (CPU or CUDA / compute type) (**planned change:** Faster / Balanced / Most accurate, raw choices behind Advanced)
 - [ ] Recommended settings; download; Check the model; Import a model pack
-- [ ] Save files in; Appearance; Text size (Standard / Large / Extra large); High contrast; Reduce movement
+- [ ] Save files in; Appearance; Text size (Standard / Large / Extra large); High contrast; Reduce movement — partly: appearance, text size, higher contrast and reduce motion **kept** (P1-08, renamed "Higher contrast" and "Reduce motion"); "Save files in" comes with exports
 
 ## Updates
 
@@ -140,10 +140,10 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 
 ## Data and safety rules (tested, not just listed)
 
-- [ ] Reads `library.sqlite3` schema version 2 and `job_manifest.json`; refuses newer schemas; backs up before converting
+- [x] Reads `library.sqlite3` schema version 2 and `job_manifest.json`; refuses newer schemas; backs up before converting — **kept** (P1-05)
 - [ ] Canonical JSON and SHA-256 fingerprints reproduced byte for byte
-- [ ] Recovery drafts replayed at first start
-- [ ] Project folder layout, file names and stage receipts honoured
+- [x] Recovery drafts replayed at first start — **kept** (P1-05, at import)
+- [ ] Project folder layout, file names and stage receipts honoured — partly: receipts and folder names are imported as they are (P1-05); honouring them in the pipeline is Phase 2
 - [ ] Text, SRT, VTT, package and backup formats unchanged; old packages still verify
 - [ ] Never writes to the original recording
 - [ ] Never replaces text a person edited

@@ -76,10 +76,12 @@ jobs:
       - name: Interface tests
         run: pnpm --dir ui test
 
-      - name: Install the browser for gallery tests
+      - name: Install the browser for interface tests
         run: pnpm --dir ui exec playwright install --with-deps chromium
 
-      - name: Gallery tests in a browser (themes, forced colours, axe)
+      - name: Browser tests (gallery, app shell on a mock core, axe, scrolling stalls)
+        # The Playwright build includes the mock core (VITE_SS_MOCK=1, see
+        # ui/playwright.config.ts); the shell's timings run last, on their own.
         run: pnpm --dir ui test:e2e
 
   # The full set on Windows, where the app ships.
@@ -125,7 +127,9 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: |
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo clippy -p ss-app --all-targets --features test-switches --locked -- -D warnings
 
       - name: Tests
         run: cargo nextest run --workspace --locked
@@ -148,3 +152,43 @@ jobs:
 
       - name: Debug build of the app
         run: pnpm tauri build --debug --no-bundle
+
+      - name: Build for the start-up timing (release code, test switches)
+        # The `startup` profile is release without whole-program linking, to keep
+        # CI quick; `test-switches` adds make-test-library and the switches below
+        # and is never part of a shipped build. The interface was built by the step
+        # above; tauri/custom-protocol embeds it, as `tauri build` does.
+        run: cargo build -p ss-app --profile startup --features "test-switches tauri/custom-protocol" --bins --locked
+
+      - name: Window visible in under 1 second with 1,000 projects
+        # PLAN section 8: window visible under 1 s, Library on screen under 1.5 s.
+        # The app writes its own times (from the start of main to the interface's
+        # first paint, and to the first page of the Library on screen) and exits.
+        # The first launch makes WebView2's profile and is not counted; the median
+        # of the next five is checked.
+        run: |
+          dir="$(cygpath -u "$RUNNER_TEMP")/startup"
+          rm -rf "$dir" && mkdir -p "$dir"
+          SERMON_STUDIO_TEST_LIBRARY="$(cygpath -w "$dir/library.sqlite3")"
+          export SERMON_STUDIO_TEST_LIBRARY
+          target/startup/make-test-library.exe "$SERMON_STUDIO_TEST_LIBRARY" 1000
+          paint=(); shown=()
+          for run in 0 1 2 3 4 5; do
+            report="$dir/ready-$run.json"
+            start=$(date +%s%3N)
+            SERMON_STUDIO_TEST_READY_FILE="$(cygpath -w "$report")" timeout 60 target/startup/sermon-studio.exe
+            end=$(date +%s%3N)
+            test -f "$report" || { echo "::error::Run $run did not report that it was ready"; exit 1; }
+            echo "Run $run: $(cat "$report"), $((end - start)) ms from launch to exit"
+            if [ "$run" -gt 0 ]; then
+              paint+=("$(sed -E 's/.*"firstPaintMs":([0-9]+).*/\1/' "$report")")
+              shown+=("$(sed -E 's/.*"libraryShownMs":([0-9]+).*/\1/' "$report")")
+            fi
+          done
+          median() { printf '%s\n' "$@" | sort -n | sed -n 3p; }
+          p=$(median "${paint[@]}"); s=$(median "${shown[@]}")
+          echo "### Start-up with 1,000 projects" >> "$GITHUB_STEP_SUMMARY"
+          echo "Median of 5: window visible ${p} ms (budget 1000), Library on screen ${s} ms (budget 1500)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Median window visible: ${p} ms; Library on screen: ${s} ms"
+          test "$p" -lt 1000 || { echo "::error::The window took ${p} ms to show (budget 1000 ms)"; exit 1; }
+          test "$s" -lt 1500 || { echo "::error::The Library took ${s} ms to show (budget 1500 ms)"; exit 1; }

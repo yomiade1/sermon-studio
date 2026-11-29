@@ -1,0 +1,227 @@
+<!--
+  The app shell: top bar, sidebar and page, the command palette, the settings
+  and help sheets, toasts, and the recovery screen.
+
+  Start-up: connect to the core, read the appearance and show it, draw the
+  shell and tell the core (which then shows the window), then read the
+  Library. F6 and Shift+F6 move between the top bar, the sidebar and the page.
+-->
+<script lang="ts">
+	import { onMount, tick, type Snippet } from 'svelte';
+	import Button from '../components/Button.svelte';
+	import CommandPalette from '../components/CommandPalette.svelte';
+	import Note from '../components/Note.svelte';
+	import Sheet from '../components/Sheet.svelte';
+	import Toaster from '../components/Toaster.svelte';
+	import type { Command } from '../components/types';
+	import AppearanceSettings from './AppearanceSettings.svelte';
+	import Recovery from './Recovery.svelte';
+	import Shortcuts from './Shortcuts.svelte';
+	import Sidebar from './Sidebar.svelte';
+	import TopBar from './TopBar.svelte';
+	import { appearance } from './appearance.svelte';
+	import { commands, connect, connected, events, type LibraryFilter } from './bridge';
+	import { FILTER_TITLES } from './library.svelte';
+	import { onRegionKey } from './regions';
+	import { library, sheets } from './state.svelte';
+
+	interface Props {
+		children: Snippet;
+	}
+
+	let { children }: Props = $props();
+
+	type Phase = 'starting' | 'ready' | 'offline' | 'failed';
+	let phase: Phase = $state('starting');
+
+	const PALETTE: Command[] = [
+		{ id: 'filter:all', label: 'Show all sermons', icon: 'library', keywords: ['library', 'go'] },
+		{
+			id: 'filter:needsYou',
+			label: 'Show sermons that need you',
+			icon: 'todo',
+			keywords: ['to do']
+		},
+		{ id: 'filter:working', label: 'Show sermons being worked on', icon: 'activity' },
+		{ id: 'filter:published', label: 'Show published sermons', icon: 'done' },
+		{ id: 'search', label: 'Search the library', icon: 'search', keywords: ['find'] },
+		{ id: 'settings', label: 'Settings', icon: 'settings', keywords: ['appearance', 'theme'] },
+		{
+			id: 'theme',
+			label: 'Switch between light and dark',
+			icon: 'settings',
+			keywords: ['dark', 'light', 'theme', 'appearance']
+		},
+		{ id: 'help', label: 'Keyboard shortcuts', icon: 'help', keywords: ['help', 'keys'] }
+	];
+
+	function showFilter(filter: LibraryFilter) {
+		sheets.sidebar = false;
+		void library.setFilter(filter);
+	}
+
+	function focusSearch() {
+		document.getElementById('library-search')?.focus();
+	}
+
+	function toggleTheme() {
+		const dark =
+			appearance.current.theme === 'dark' ||
+			(appearance.current.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+		void appearance.set('theme', dark ? 'light' : 'dark');
+	}
+
+	function run(id: string) {
+		if (id.startsWith('filter:')) showFilter(id.slice('filter:'.length) as LibraryFilter);
+		else if (id === 'search') void tick().then(focusSearch);
+		else if (id === 'settings') sheets.settings = true;
+		else if (id === 'help') sheets.help = true;
+		else if (id === 'theme') toggleTheme();
+	}
+
+	function onkeydown(e: KeyboardEvent) {
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+			e.preventDefault();
+			if (!document.querySelector('dialog[open]')) sheets.palette = true;
+			return;
+		}
+		if (e.key === 'Escape' && sheets.sidebar) {
+			sheets.sidebar = false;
+			return;
+		}
+		onRegionKey(e);
+	}
+
+	/** Where in the interface's own code an error came from: the first frame. */
+	function where(error: unknown): string {
+		const stack = error instanceof Error ? (error.stack ?? '') : '';
+		const frame = stack.split('\n').find((l) => /:\d+:\d+/.test(l)) ?? '';
+		const m = /([\w.-]+\.(?:js|ts|svelte)):(\d+)/.exec(frame);
+		return m ? `${m[1]}:${m[2]}` : 'unknown';
+	}
+
+	function fail(error: unknown) {
+		if (phase === 'failed') return;
+		phase = 'failed';
+		const kind = error instanceof Error ? error.name : typeof error;
+		void commands.reportProblem({ kind, location: where(error) }).catch(() => {});
+	}
+
+	onMount(() => {
+		const stops: (() => void)[] = [];
+		const onerror = (e: ErrorEvent) => fail(e.error);
+		const onrejection = (e: PromiseRejectionEvent) => fail(e.reason);
+		addEventListener('error', onerror);
+		addEventListener('unhandledrejection', onrejection);
+		stops.push(() => {
+			removeEventListener('error', onerror);
+			removeEventListener('unhandledrejection', onrejection);
+		});
+
+		void (async () => {
+			await connect();
+			if (!connected()) {
+				phase = 'offline';
+				return;
+			}
+			stops.push(await events.appFailed.listen(() => (phase = 'failed')));
+			await appearance.load();
+			stops.push(await appearance.follow());
+			phase = 'ready';
+			await tick();
+			await commands.appReady('firstPaint');
+			stops.push(await library.follow());
+			void library.loadCounts();
+			await library.reload();
+			await tick();
+			await commands.appReady('libraryShown');
+		})().catch(fail);
+
+		return () => stops.forEach((stop) => stop());
+	});
+</script>
+
+<svelte:window {onkeydown} />
+
+{#if phase === 'failed'}
+	<Recovery onreload={() => location.reload()} />
+{:else if phase === 'offline'}
+	<main class="offline">
+		<h1>Sermon Studio</h1>
+		<Note tone="info">Open this page from the Sermon Studio app.</Note>
+	</main>
+{:else if phase === 'ready'}
+	<div class="app">
+		<TopBar
+			onpalette={() => (sheets.palette = true)}
+			onhelp={() => (sheets.help = true)}
+			onsettings={() => (sheets.settings = true)}
+			onmenu={() => (sheets.sidebar = !sheets.sidebar)}
+		/>
+		<Sidebar
+			filter={library.filter}
+			counts={library.counts}
+			open={sheets.sidebar}
+			onfilter={showFilter}
+			onsettings={() => (sheets.settings = true)}
+			onhelp={() => (sheets.help = true)}
+			onclose={() => (sheets.sidebar = false)}
+		/>
+		<main class="main" data-region tabindex="-1" aria-label={FILTER_TITLES[library.filter]}>
+			{@render children()}
+		</main>
+	</div>
+
+	<CommandPalette bind:open={sheets.palette} commands={PALETTE} onrun={run} />
+	<Sheet bind:open={sheets.settings} title="Settings">
+		<AppearanceSettings />
+		{#snippet footer()}
+			<Button variant="primary" onclick={() => (sheets.settings = false)}>Done</Button>
+		{/snippet}
+	</Sheet>
+	<Sheet bind:open={sheets.help} title="Help and shortcuts">
+		<Shortcuts />
+		{#snippet footer()}
+			<Button variant="primary" onclick={() => (sheets.help = false)}>Done</Button>
+		{/snippet}
+	</Sheet>
+	<Toaster />
+{/if}
+
+<style>
+	.app {
+		height: 100%;
+		display: grid;
+		grid-template-columns: var(--shell-side-w) minmax(0, 1fr);
+		grid-template-rows: var(--shell-top-h) minmax(0, 1fr);
+		grid-template-areas:
+			'top top'
+			'side main';
+	}
+	.main {
+		grid-area: main;
+		min-width: 0;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.main:focus-visible {
+		outline-offset: calc(-1 * var(--ring-width));
+	}
+	.offline {
+		max-width: var(--shell-cmd-max);
+		margin: var(--space-8) auto;
+		padding-inline: var(--shell-gutter);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+	@media (max-width: 820px) {
+		.app {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
+				'top'
+				'main';
+		}
+	}
+</style>

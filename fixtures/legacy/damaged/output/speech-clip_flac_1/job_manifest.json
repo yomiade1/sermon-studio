@@ -1,0 +1,382 @@
+{
+  "id": "job_9328fb0b05194e4581f80d5603bad9b1",
+  "source_path": "/tmp/ss-legacy-fixtures/media/speech-clip.flac",
+  "source_identity": {
+    "path": "/tmp/ss-legacy-fixtures/media/speech-clip.flac",
+    "size": 105933,
+    "mtime_ns": 1767268800125000000
+  },
+  "folder": "/tmp/ss-legacy-fixtures/damaged/output/speech-clip_flac_1",
+  "stage": "completed",
+  "error_message": null,
+  "resume_stage": null,
+  "service_analysis_complete": true,
+  "duration": 6.995438,
+  "service_audio_file": "full_service.mp3",
+  "service_transcript_file": "service_timestamps.txt",
+  "service_segments": [
+    {
+      "start": 0.5,
+      "end": 4.43,
+      "text": " Please open your Bibles to John chapter three, verse sixteen."
+    },
+    {
+      "start": 5.03,
+      "end": 6.4,
+      "text": " Let us pray together."
+    }
+  ],
+  "peaks_file": "waveform_peaks.npy",
+  "proposals": [],
+  "cuts": [
+    {
+      "id": "cut_1",
+      "name": "Sermon",
+      "start": 0.0,
+      "end": 6.995438,
+      "approved": true,
+      "audio_file": "sermon.mp3",
+      "segments": [
+        {
+          "start": 0.5,
+          "end": 4.43,
+          "text": " Please open your Bibles to John chapter three, verse sixteen."
+        },
+        {
+          "start": 5.03,
+          "end": 6.4,
+          "text": " Let us pray together."
+        }
+      ],
+      "paragraphs": [
+        {
+          "text": "Please open your Bibles to John chapter three, verse sixteen. Let us pray together.",
+          "start": 0.5,
+          "kind": "paragraph"
+        }
+      ],
+      "replacements": [],
+      "raw_text": "Please open your Bibles to John chapter three, verse sixteen. Let us pray together.",
+      "human_edited": false,
+      "transcription_complete": true,
+      "exported": true,
+      "audio_bounds": [
+        0.0,
+        6.995438
+      ],
+      "transcript_state": {
+        "source": [
+          {
+            "start": 0.5,
+            "end": 4.43,
+            "text": " Please open your Bibles to John chapter three, verse sixteen."
+          },
+          {
+            "start": 5.03,
+            "end": 6.4,
+            "text": " Let us pray together."
+          }
+        ],
+        "source_provenance": "recognized",
+        "alignment_changes": [],
+        "versions": [],
+        "passage_review": {}
+      },
+      "transcript_file": "transcript.txt",
+      "timestamped_file": "transcript_timestamped.txt",
+      "subtitles_file": "sermon.srt",
+      "manifest_file": "manifest.json"
+    }
+  ],
+  "created_at": 1767268800.125,
+  "updated_at": 1767270240.125,
+  "metadata": {
+    "title": "Spoken sample",
+    "church": "Example Chapel",
+    "preacher": "",
+    "service_date": "",
+    "passage": "John 3:6",
+    "series": "",
+    "topics": ""
+  },
+  "revision": 6,
+  "processing_records": {
+    "service/audio": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "fee39e6e1ccee9e0af5dd7664e0807500625a529293a08c8838429db082ca60b",
+      "inputs": {
+        "algorithm": "review-mp3-mono-16k-64k-v1",
+        "source_identity": {
+          "path": "/tmp/ss-capture-golden/speech-clip/media/speech-clip.flac",
+          "size": 105933,
+          "mtime_ns": 1767268800125000000
+        },
+        "source_sha256": "bed252dc80f2a5573f5e6c31d2ad2f7c96c8da5e4b9423ea83d2de87fcd1c70a"
+      },
+      "artifacts": [
+        {
+          "path": "full_service.mp3",
+          "size": 57069,
+          "mtime_ns": 0,
+          "sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4"
+        }
+      ],
+      "data_fingerprint": null
+    },
+    "service/waveform": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "dfe815af5352f27b66d3fdf525b9dba9d0bddd8eb17429233214289ba900bc18",
+      "inputs": {
+        "algorithm": "peaks-16k-10bins-v1",
+        "audio_sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4"
+      },
+      "artifacts": [
+        {
+          "path": "waveform_peaks.npy",
+          "size": 408,
+          "mtime_ns": 0,
+          "sha256": "cafbde91772c8bfeb6a34df68c7fbd4a123226f1bfafea977ce7d0cbe9d9b8a7"
+        }
+      ],
+      "data_fingerprint": null
+    },
+    "service/chunks": {
+      "status": "completed",
+      "identity": "309484bf6e9a166f68afecbcfae3dd28b7937eea13ce027352c4b19095e60ba3",
+      "input_fingerprint": "309484bf6e9a166f68afecbcfae3dd28b7937eea13ce027352c4b19095e60ba3",
+      "chunks": [
+        {
+          "start": 0,
+          "end": 6.9954375,
+          "segments": [
+            {
+              "start": 0.5,
+              "end": 4.43,
+              "text": " Please open your Bibles to John chapter three, verse sixteen."
+            },
+            {
+              "start": 5.03,
+              "end": 6.4,
+              "text": " Let us pray together."
+            }
+          ],
+          "digest": "a84c3c26eec3486bbb398040bf188f8a33875edb41efd634ad8e6a713688c1e0"
+        }
+      ]
+    },
+    "service/transcript": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "a0217cb30f86362279d95d7372710e7399a572662295408a1c2672a117bc6faa",
+      "inputs": {
+        "audio_sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4",
+        "recognition": {
+          "algorithm": "recognition-v1",
+          "settings": {
+            "model": "small",
+            "device": "cpu",
+            "compute_type": "int8",
+            "language": "en",
+            "beam_size": 5,
+            "vad_filter": true,
+            "cpu_threads": 0,
+            "extra": {}
+          },
+          "model_assets": {},
+          "engines": {
+            "faster-whisper": "1.2.1",
+            "ctranslate2": "4.8.4"
+          }
+        }
+      },
+      "artifacts": [
+        {
+          "path": "service_timestamps.txt",
+          "size": 106,
+          "mtime_ns": 0,
+          "sha256": "b17a348b9133bceb3ef716ac173c34927632f3c0300afcb4ad4898e2a04daa63"
+        }
+      ],
+      "data_fingerprint": "a84c3c26eec3486bbb398040bf188f8a33875edb41efd634ad8e6a713688c1e0"
+    },
+    "service/proposals": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "b352022016b79f9ff4ce82407db1948d1cf7aebe8013aed8174bd7cd188855d9",
+      "inputs": {
+        "algorithm": "boundary-cues-v1",
+        "segments": "a84c3c26eec3486bbb398040bf188f8a33875edb41efd634ad8e6a713688c1e0",
+        "duration": 6.995438
+      },
+      "artifacts": [],
+      "data_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "cut_1/audio": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "25196b2141997b9ebb59e3dfe91c2d9b70ba1d989ab3fc294959dbf6e1c07c77",
+      "inputs": {
+        "algorithm": "cut-mp3-96k-v1",
+        "service_sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4",
+        "start": 0.0,
+        "end": 6.995438
+      },
+      "artifacts": [
+        {
+          "path": "sermon.mp3",
+          "size": 85581,
+          "mtime_ns": 0,
+          "sha256": "736b8c3d954ed28df40dd4757a25d132c58b8bde8acce27921b29ed1171211c6"
+        }
+      ],
+      "data_fingerprint": null
+    },
+    "cut_1/chunks": {
+      "status": "completed",
+      "identity": "96a2172f278ce54998174af0584a9ca41a0d64f1f83bdbaf065b64a49fdb93a1",
+      "input_fingerprint": "96a2172f278ce54998174af0584a9ca41a0d64f1f83bdbaf065b64a49fdb93a1",
+      "chunks": [
+        {
+          "start": 0,
+          "end": 6.995,
+          "segments": [
+            {
+              "start": 0.5,
+              "end": 4.43,
+              "text": " Please open your Bibles to John chapter three, verse sixteen."
+            },
+            {
+              "start": 5.03,
+              "end": 6.4,
+              "text": " Let us pray together."
+            }
+          ],
+          "digest": "a84c3c26eec3486bbb398040bf188f8a33875edb41efd634ad8e6a713688c1e0"
+        }
+      ]
+    },
+    "cut_1/transcript": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "3a22802b410878ced0cf167f701de0b08d3a1e358d2ac33f414582a9a63b7ade",
+      "inputs": {
+        "audio_sha256": "736b8c3d954ed28df40dd4757a25d132c58b8bde8acce27921b29ed1171211c6",
+        "recognition": {
+          "algorithm": "recognition-v1",
+          "settings": {
+            "model": "small",
+            "device": "cpu",
+            "compute_type": "int8",
+            "language": "en",
+            "beam_size": 5,
+            "vad_filter": true,
+            "cpu_threads": 0,
+            "extra": {}
+          },
+          "model_assets": {},
+          "engines": {
+            "faster-whisper": "1.2.1",
+            "ctranslate2": "4.8.4"
+          }
+        }
+      },
+      "artifacts": [
+        {
+          "path": "sermon.mp3",
+          "size": 85581,
+          "mtime_ns": 0,
+          "sha256": "736b8c3d954ed28df40dd4757a25d132c58b8bde8acce27921b29ed1171211c6"
+        }
+      ],
+      "data_fingerprint": "a84c3c26eec3486bbb398040bf188f8a33875edb41efd634ad8e6a713688c1e0"
+    },
+    "cut_1/export": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "21e909d4906469d33e45633add80b47586128213f1b4be8d7283ca3d19558b10",
+      "inputs": {
+        "algorithm": "sermon-package-v1",
+        "metadata": {
+          "title": "Spoken sample",
+          "church": "Example Chapel",
+          "preacher": "",
+          "service_date": "",
+          "passage": "John 3:6",
+          "series": "",
+          "topics": ""
+        },
+        "text": "99644901fdcc86cdff4decddd22c1565feea65f5dc8f94f05a8fb3e31766446b",
+        "readable": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "segments": "a84c3c26eec3486bbb398040bf188f8a33875edb41efd634ad8e6a713688c1e0",
+        "metadata_evidence": "403e1ee6fffd21b97f0732286ea45ebffe7ce68daf06ef59855931abec054779",
+        "passage_review": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "artifacts": [
+        {
+          "path": "sermon.mp3",
+          "size": 85581,
+          "mtime_ns": 0,
+          "sha256": "736b8c3d954ed28df40dd4757a25d132c58b8bde8acce27921b29ed1171211c6"
+        },
+        {
+          "path": "transcript.txt",
+          "size": 83,
+          "mtime_ns": 0,
+          "sha256": "1855ad88f14c9f0c93a9d3cf505a61264913e25aa2f6dbff3b693da708b1d375"
+        },
+        {
+          "path": "transcript_timestamped.txt",
+          "size": 106,
+          "mtime_ns": 0,
+          "sha256": "b17a348b9133bceb3ef716ac173c34927632f3c0300afcb4ad4898e2a04daa63"
+        },
+        {
+          "path": "sermon.srt",
+          "size": 150,
+          "mtime_ns": 0,
+          "sha256": "1edea157619b7ddf52cfac86f99ac142c1ed4c546e57c20cdec4e599779c9b8f"
+        },
+        {
+          "path": "manifest.json",
+          "size": 1939,
+          "mtime_ns": 0,
+          "sha256": "8233364255eb3c524429345ef368f20b9b2f3b52c3ba504ff44456ec735e7d57"
+        }
+      ],
+      "data_fingerprint": null
+    }
+  },
+  "metrics": {},
+  "speakers": {},
+  "vocabulary": {},
+  "metadata_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "Spoken sample",
+      "at": 1767268800.125
+    },
+    "church": {
+      "status": "manual",
+      "value": "Example Chapel",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "approved inference",
+      "value": "John 3:6",
+      "candidate": {
+        "field": "passage",
+        "value": "John 3:6",
+        "start": 0.5,
+        "end": 4.43,
+        "evidence": " Please open your Bibles to John chapter three, verse sixteen.",
+        "status": "inferred; unconfirmed",
+        "method": "spoken-cue heuristic"
+      },
+      "at": 1767268800.125
+    }
+  },
+  "local_ai": {},
+  "publication": {}
+}
