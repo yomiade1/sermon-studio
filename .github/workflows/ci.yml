@@ -181,6 +181,25 @@ jobs:
       - name: Speech engine smoke test (whisper.cpp built with MSVC, tiny.en model)
         run: bash crates/ss-speech/tests/smoke.sh
 
+      - name: Cache the FFmpeg bundle archive
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ss-media-ffmpeg
+          # The archive SHA-256 in vendor/ffmpeg/origin.json, and the ffmpeg.exe
+          # and ffprobe.exe pins in crates/ss-media/src/ffmpeg/pins.rs.
+          key: ffmpeg-win64-2e38ba854a985c50-9acb76326810fa75-de4ecc0b4976f5d0
+
+      - name: FFmpeg tests (the bundled BtbN 8.1 Windows build; stop, containment, 3-hour memory)
+        # Builds vendor/ffmpeg/dist from the archive with fetch_bundle.py: every
+        # file checked against vendor/ffmpeg-approval.json, and both programs run
+        # to check their version and LGPL licence. Downloads only on a cache miss;
+        # the archive is checked against its pinned SHA-256 either way. BtbN keeps
+        # dated releases for a few weeks, so a repository variable can name a
+        # mirror holding the same archive.
+        env:
+          SS_FFMPEG_MIRROR: ${{ vars.SS_FFMPEG_MIRROR }}
+        run: bash crates/ss-media/tests/fetch-ffmpeg.sh
+
       - name: Check the generated bindings are committed
         # The bindings_are_generated test above rewrites ui/src/lib/bindings.ts.
         run: git diff --exit-code -- ui/src/lib/bindings.ts

@@ -1,7 +1,8 @@
 //! Shared by the tests that need a real FFmpeg.
 //!
 //! They use the bundle in `SS_FFMPEG_DIR`, or else in the folder
-//! `fetch-ffmpeg.sh` fills (`~/.cache/ss-media-ffmpeg/...`). Without one they
+//! `fetch-ffmpeg.sh` fills (`~/.cache/ss-media-ffmpeg/...` on Linux,
+//! `vendor/ffmpeg/dist` on Windows). Without one they
 //! are skipped, unless `SS_FFMPEG_REQUIRED` is set, as it is in CI, where a
 //! missing FFmpeg fails the run.
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
@@ -16,6 +17,11 @@ pub fn fixtures() -> PathBuf {
 }
 
 fn default_dir() -> Option<PathBuf> {
+    if cfg!(windows) {
+        // The bundle the app ships, which `vendor/ffmpeg/fetch_bundle.py`
+        // builds (and `fetch-ffmpeg.sh` runs on Windows).
+        return Some(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vendor/ffmpeg/dist"));
+    }
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
     Some(PathBuf::from(home).join(".cache/ss-media-ffmpeg/linux64-n8.1.3-1004-g8524289d26"))
 }
