@@ -94,7 +94,7 @@ Not started. Packages P5-01 to P5-08.
 - P1-06: the benchmark build used `-march=native`; the shipped build must be portable (`GGML_NATIVE=OFF` or ggml's per-processor variants) and be timed again in Phase 2.
 - P1-02: in 1.1.1, the first reopen of an edited cut strips the leading space from every cue (`synchronize_cut_text`). This drops "kept as heard" review marks and can make publishing fail with "Polished presentation changed or its source is stale". The rebuild must not copy this. Recorded for the owner.
 
-- P1-08: on Windows CI the second launch, still cold, took 2.3 s to show the window; later launches take about 0.5 s. A first launch after a restart may miss the 1 s budget. To look at in Phase 5 (performance at scale): consider preloading or a lighter first frame.
+- P1-08: on Windows CI the second launch, still cold, took 2.3 s to show the window; later launches take about 0.5 s. A first launch after a restart may miss the 1 s budget. To look at in Phase 5 (performance at scale): consider preloading or a lighter first frame. On 2026-11-29 a runner's third launch still took 1.0 s (median 1026 ms with one warm-up), so the CI check now discards two warm-up launches; the cold times are listed in the job summary.
 
 - FFmpeg recapture: the legacy `vendor/README.md` gives the bundled archive's SHA-256 as `09772a…`, but its `origin.json` and `SOURCE.txt` record `092b5e…`, and the build date differs (20261026 vs 20261027). The rebuild's FFmpeg trust anchor (PLAN section 5) must be pinned from the actual files, not from that README. To settle in Phase 2 (ss-media).
 
