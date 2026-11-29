@@ -62,3 +62,34 @@ Exported manifests and settings have no differences: each fixture library in `fi
 - **Rebuild:** unknown members are kept and written back on export.
 - **Why:** nothing written by a newer or patched 1.1.x is lost.
 - **Stored data:** an export can contain members 1.1.1 would have dropped; 1.1.1 ignores them when reading.
+
+## P2-01 FFmpeg helper and P2-02 working audio
+
+The working audio has no differences on the golden recordings: with the FFmpeg build the goldens were captured with, `full_service.mp3`, `waveform_peaks.npy`, the source SHA-256 and the probed durations of all four fixtures equal the 1.1.1 receipts and files byte for byte (`crates/ss-media/tests/decode.rs`). The rebuild makes `full_service.mp3` and its peaks in one FFmpeg run, decoding the MP3 as it is written (FFmpeg's loopback decoder), so the peaks are those of the MP3, as in 1.1.1. The entries below change what happens with recordings unlike the fixtures.
+
+### 1. One audio stream for every step: PROPOSED
+
+- **1.1.1** made the review audio with FFmpeg's automatic choice of audio stream (`core/ffmpeg.py:223`: a stream marked as the default first, then the one with the most channels), but cut the published audio from the first audio stream, `-map 0:a:0` (`core/mastering.py:76`).
+- **Rebuild:** the probe makes FFmpeg's automatic choice once (default first, then most channels, then the earliest), and every step, the published audio included, maps that stream by its index (`ss_media::ffmpeg::MediaInfo::map`).
+- **Why:** in a video with two audio tracks, 1.1.1 could transcribe one track and publish the other.
+- **Stored data:** none for a recording with one audio stream (every fixture), and the review audio is the one 1.1.1 made. What changes is the published audio of a recording with several tracks where the chosen one is not the first: it now comes from the track the transcript was made from. Existing packages are never rewritten.
+
+### 2. One timeline: late audio is padded with silence: PROPOSED
+
+- **1.1.1** started the review audio at the audio stream's first sample, while `-ss` on the original counts from the file's start time, so in a video whose sound starts after its picture, the transcript's times and the published cut disagreed by that gap.
+- **Rebuild:** the review audio is resampled with `aresample=async=1:first_pts=0`: silence is added at the start when the audio begins after the file does, and gaps of more than 0.1 s in the audio's own timestamps are filled with silence (overlaps trimmed), so a sample's position is its time on the clock `-ss` uses.
+- **Why:** boundaries chosen on the waveform must cut the original at the same moment.
+- **Stored data:** none for a recording whose audio starts with the file and has no gaps (every fixture; the MP3 is byte for byte 1.1.1's). Otherwise a new `full_service.mp3` is longer by the padding than 1.1.1's would be; an imported project keeps its existing one.
+
+### 3. Only the 1.1.1 containers are opened, whatever the file is called: PROPOSED
+
+- **1.1.1** accepted a file by its extension (`core/fileutil.py` `SUPPORTED`) and then let FFmpeg open it as whatever its content said, through any protocol.
+- **Rebuild:** every FFmpeg and ffprobe input carries `-protocol_whitelist file,pipe` and `-format_whitelist mp3,mov,wav,flac,matroska`, and the probe refuses any other container. A playlist, concat list or other container renamed `.mp4` is refused with "Sermon Studio cannot read this kind of file", and so is, for example, raw AAC renamed `.m4a`.
+- **Why:** PLAN section 5, item 4: a crafted file must not make FFmpeg read other files or the network.
+- **Stored data:** none. A file 1.1.1 accepted only because FFmpeg guessed past its extension now needs converting first.
+
+### 4. A recording with no container length uses its audio stream's length: PROPOSED
+
+- **1.1.1** (`probe_duration`) asked ffprobe for the container's duration and, failing that, read `Duration:` from FFmpeg's console output.
+- **Rebuild:** uses the container's duration, as 1.1.1 does, and, failing that, the chosen audio stream's duration from the same ffprobe run; FFmpeg's console text is not parsed. After the working audio is made, its sample count gives the length every later step uses (`WorkingAudio::duration`).
+- **Stored data:** none when ffprobe reports a container duration (every fixture: `probe.json` durations are equal).

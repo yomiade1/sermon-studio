@@ -1,0 +1,3 @@
+# The record files are compared byte for byte with ../ffmpeg-approval.json
+# (CRLF line endings included): never convert them.
+* -text

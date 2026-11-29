@@ -47,6 +47,12 @@ expect_used = "deny"
 dbg_macro = "deny"
 todo = "deny"
 
+# Checksums in debug builds and tests at release speed: ss-media hashes the
+# bundled FFmpeg (about 140 MB on Linux) before every run, which takes seconds
+# unoptimised.
+[profile.dev.package.sha2]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 lto = true
