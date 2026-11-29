@@ -59,7 +59,9 @@ pub enum Change {
     },
     /// A new stage.
     SetStage { project: String, stage: Stage },
-    /// Hides a project from the Library list, or shows it again.
+    /// Hides a project from the Library list, or shows it again. Hiding
+    /// records when (`removed_at_ms`), unless it was already hidden;
+    /// showing clears it.
     SetHidden { project: String, hidden: bool },
     /// Sets one setting.
     SetSetting { key: String, value: Value },
@@ -484,9 +486,16 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             Ok(Some(seq))
         }
         Change::SetHidden { project, hidden } => {
+            // A removal keeps the time it was first made; putting back
+            // clears it.
             let n = conn
-                .prepare_cached("UPDATE projects SET hidden = ?2 WHERE id = ?1")?
-                .execute(params![project, hidden])?;
+                .prepare_cached(
+                    "UPDATE projects SET
+                        removed_at_ms = CASE WHEN NOT ?2 THEN NULL WHEN hidden THEN removed_at_ms ELSE ?3 END,
+                        hidden = ?2
+                     WHERE id = ?1",
+                )?
+                .execute(params![project, hidden, now])?;
             if n == 0 {
                 return Err(StoreError::NotFound { what: "recording" });
             }

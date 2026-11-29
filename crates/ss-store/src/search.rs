@@ -67,6 +67,7 @@ pub struct SearchQuery {
     /// stage the app does not know reads as [`Stage::Queued`], as in 1.1.1.
     pub stages: Option<Vec<Stage>>,
     /// Projects removed from the Library (hidden) instead of those in it.
+    /// They are listed most recently removed first, and `sort` is not used.
     pub removed: bool,
     pub sort: SortOrder,
     /// Rows to skip.
@@ -326,6 +327,17 @@ fn compare(sort: SortOrder, a: &ProjectSummary, b: &ProjectSummary) -> Ordering 
     }
 }
 
+/// Recently removed: the most recently removed first, whatever the sort
+/// order. Projects 1.1.1 had hidden have no removal time and go last, most
+/// recently changed first.
+fn removed_first(a: &ProjectSummary, b: &ProjectSummary) -> Ordering {
+    // `Some` sorts after `None`, so compare b with a for newest first.
+    b.removed_at_ms
+        .cmp(&a.removed_at_ms)
+        .then_with(|| b.updated_at_ms.cmp(&a.updated_at_ms))
+        .then_with(|| a.id.cmp(&b.id))
+}
+
 impl Reader {
     /// One page of the Library for `query`: its rows in order, and how many
     /// the whole search found.
@@ -341,7 +353,7 @@ impl Reader {
             stage_condition(query.stages.as_deref())
         );
         let mut stmt = self.conn.prepare_cached(&sql)?;
-        let rows = stmt.query_map([query.removed], |r| Ok((summary(r)?, r.get::<_, i64>(15)?)))?;
+        let rows = stmt.query_map([query.removed], |r| Ok((summary(r)?, r.get::<_, i64>(16)?)))?;
         let mut candidates: Vec<(ProjectSummary, i64)> = rows.collect::<rusqlite::Result<_>>()?;
 
         let mut lines: HashMap<String, CueHit> = HashMap::new();
@@ -361,7 +373,11 @@ impl Reader {
             }
         }
         let mut found: Vec<ProjectSummary> = candidates.into_iter().map(|(p, _)| p).collect();
-        found.sort_by(|a, b| compare(query.sort, a, b));
+        if query.removed {
+            found.sort_by(removed_first);
+        } else {
+            found.sort_by(|a, b| compare(query.sort, a, b));
+        }
 
         let total = u32::try_from(found.len()).unwrap_or(u32::MAX);
         let offset = usize::try_from(query.offset).unwrap_or(usize::MAX);
@@ -680,6 +696,56 @@ mod tests {
         assert_eq!(reader.removed_count().unwrap(), 1);
         // A search of the Library never finds a removed sermon.
         assert!(reader.search(&query("upon")).unwrap().rows.is_empty());
+    }
+
+    #[test]
+    fn recently_removed_lists_the_newest_removal_first_in_every_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = small(dir.path());
+        // Remove three more; "d" was hidden by 1.1.1, so it has no time.
+        for (id, at) in [("a", 300), ("b", 100), ("c", 200)] {
+            store
+                .apply(
+                    vec![crate::Change::SetHidden {
+                        project: id.to_owned(),
+                        hidden: true,
+                    }],
+                    crate::Durability::Normal,
+                )
+                .unwrap();
+            let conn = Connection::open(dir.path().join("store.sqlite3")).unwrap();
+            conn.execute(
+                "UPDATE projects SET removed_at_ms = ?2 WHERE id = ?1",
+                params![id, at],
+            )
+            .unwrap();
+        }
+        let reader = store.reader().unwrap();
+        for sort in [
+            SortOrder::Newest,
+            SortOrder::Oldest,
+            SortOrder::Changed,
+            SortOrder::Title,
+        ] {
+            let page = reader
+                .search(&SearchQuery {
+                    removed: true,
+                    sort,
+                    ..query("")
+                })
+                .unwrap();
+            assert_eq!(ids(&page).join(""), "acbd", "{sort:?}");
+        }
+        let page = reader
+            .search(&SearchQuery {
+                removed: true,
+                ..query("")
+            })
+            .unwrap();
+        let times: Vec<_> = page.rows.iter().map(|r| r.project.removed_at_ms).collect();
+        assert_eq!(times, [Some(300), Some(200), Some(100), None]);
+        // The Library itself still follows the chosen order.
+        assert_eq!(ids(&reader.search(&query("")).unwrap()), ["e"]);
     }
 
     #[test]

@@ -55,6 +55,9 @@ pub struct ProjectSummary {
     pub updated_at_ms: i64,
     pub hidden: bool,
     pub cut_count: i64,
+    /// When the project was removed from the Library, in milliseconds since
+    /// 1970. `None` while it is shown, and for projects 1.1.1 had hidden.
+    pub removed_at_ms: Option<i64>,
 }
 
 impl ProjectSummary {
@@ -150,7 +153,7 @@ pub(crate) fn fts_query(text: &str) -> Option<String> {
 pub(crate) const SUMMARY: &str =
     "SELECT p.id, p.title, p.church, p.preacher, p.service_date, p.passage, p.series, p.topics,
     p.stage, p.source_path, p.duration_ms, p.created_at_ms, p.updated_at_ms, p.hidden,
-    (SELECT COUNT(*) FROM cuts c WHERE c.project = p.id) FROM projects p";
+    (SELECT COUNT(*) FROM cuts c WHERE c.project = p.id), p.removed_at_ms FROM projects p";
 
 pub(crate) fn summary(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectSummary> {
     let source: String = r.get(9)?;
@@ -170,6 +173,7 @@ pub(crate) fn summary(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectSummary>
         updated_at_ms: r.get(12)?,
         hidden: r.get(13)?,
         cut_count: r.get(14)?,
+        removed_at_ms: r.get(15)?,
     })
 }
 
