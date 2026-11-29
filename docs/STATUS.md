@@ -2,7 +2,7 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** Phase 1. Wave A merged in #2. P1-04, P1-05 and P1-08 in review in #3, P1-06 waits on the owner's recordings.
+**Current phase:** Phase 1. P1-01 to P1-05 and P1-08 done (#2, #3). P1-06 in progress on public recordings; golden files being recaptured with FFmpeg 8.1; P1-07 waits on the owner's Windows screen-reader pass.
 
 **Branching (owner, 2026-11-28):** all Phase 1 work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
@@ -13,11 +13,11 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | P1-01 Workspace and CI | done | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | CI green on Windows and Linux. Tauri 2.13, tauri-specta rc.29, Rust 1.100.1. No checklist lines (infrastructure) |
 | P1-02 Golden files from the legacy app | done | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 343 golden files from legacy `d2fc856`, 4 synthetic fixtures; reruns with no diff. Gaps: captured with FFmpeg 6.1.1, not the bundled 8.1; PDF bytes volatile; no real-recognition golden; Windows-only branches not captured |
 | P1-03 Design system | done | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 17 components, 321 unit and 18 browser tests, contrast test passes. Light `--border-strong` darkened to reach 3:1. Checklist appearance lines wait for P1-08 |
-| P1-04 Core types and canonical JSON | in review | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | 216 of 216 golden fingerprints and 8,643 time cases match. Six PROPOSED differences in `fixtures/golden/DIFFERENCES.md`, none affects stored data |
-| P1-05 Store and legacy import | in review | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | 4 fixture libraries (clean, hidden and settings, damaged, mid-save) round-trip to equal fingerprints; one-cue save p95 0.5 ms; newer schema refused. Two PROPOSED behaviour differences. Keeps the newest 3 saves per project (owner) |
+| P1-04 Core types and canonical JSON | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | 216 of 216 golden fingerprints and 8,643 time cases match. Six PROPOSED differences in `fixtures/golden/DIFFERENCES.md`, none affects stored data |
+| P1-05 Store and legacy import | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | 4 fixture libraries (clean, hidden and settings, damaged, mid-save) round-trip to equal fingerprints; one-cue save p95 0.5 ms; newer schema refused. Two PROPOSED behaviour differences. Keeps the newest 3 saves per project (owner) |
 | P1-06 Speech engine benchmark and decision | in progress | | On freely licensed public recordings (owner, 2026-11-29) |
 | P1-07 Editor spike | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) (merged) | Provisional: CodeMirror 6 (keystroke p95 17 ms vs 16 ms frame floor; fallback stalls 132 ms on jumps at 4× slower CPU). Waits on the owner's Windows pass with NVDA, Narrator, input methods and contrast themes: `docs/reference/EDITOR_DECISION.md` section 6 |
-| P1-08 App shell | in review | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | Library page 3.5 ms, search 3.8 ms, no stall over 50 ms scrolling 1,000 rows; window visible about 0.3 s on Linux. The 1 s start-up budget is checked by a Windows CI step. Three Linux-only advisories ignored in `deny.toml` with reasons |
+| P1-08 App shell | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | Library page 3.5 ms, search 3.8 ms, no stall over 50 ms scrolling 1,000 rows; Windows CI with 1,000 projects: median window visible 527 ms, Library on screen 556 ms (budgets 1,000 and 1,500). Three Linux-only advisories ignored in `deny.toml` with reasons |
 
 **Gate:** not checked.
 
@@ -60,6 +60,8 @@ Not started. Packages P5-01 to P5-08.
 ## Findings from Phase 1
 
 - P1-02: in 1.1.1, the first reopen of an edited cut strips the leading space from every cue (`synchronize_cut_text`). This drops "kept as heard" review marks and can make publishing fail with "Polished presentation changed or its source is stale". The rebuild must not copy this. Recorded for the owner.
+
+- P1-08: on Windows CI the second launch, still cold, took 2.3 s to show the window; later launches take about 0.5 s. A first launch after a restart may miss the 1 s budget. To look at in Phase 5 (performance at scale): consider preloading or a lighter first frame.
 
 ## Deferred until after release
 
