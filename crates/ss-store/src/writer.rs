@@ -17,6 +17,7 @@ use ss_core::{SermonMetadata, Stage};
 
 use crate::error::{Result, StoreError};
 use crate::legacy::shape::Shape;
+use crate::pipeline::{self, Line, NewCut, RecognisedCue};
 use crate::schema::{self, now_ms};
 
 /// Most change requests committed in one transaction.
@@ -84,6 +85,51 @@ pub enum Change {
         key: String,
         record: Value,
     },
+    /// Where processing has got: the stage, the stage to carry on from
+    /// (1.1.1 `resume_stage`, set when it pauses, stops or fails) and the
+    /// error to show. Not logged: it records what the pipeline did.
+    SetJobStage {
+        project: String,
+        stage: Stage,
+        resume_stage: Option<Stage>,
+        error_message: Option<String>,
+    },
+    /// The service's lines as recognised: replaces that project's
+    /// `service_segments` rows, marks the service analysed and records the
+    /// working audio's length. Not logged.
+    SetServiceLines {
+        project: String,
+        lines: Vec<Line>,
+        duration_ms: Option<i64>,
+    },
+    /// Boundary proposals (1.1.1 `proposals`), and the first cut to make
+    /// from the best of them when the project has no cut yet. Not logged.
+    SetProposals {
+        project: String,
+        proposals: Value,
+        first_cut: Option<NewCut>,
+    },
+    /// A cut's transcript as recognised: replaces its cues and words, and
+    /// records the bounds it was made for. Refused with
+    /// [`StoreError::EditedText`] when a person edited any of its text.
+    /// Not logged.
+    SetCutTranscript {
+        project: String,
+        cut: String,
+        text_bounds: (i64, i64),
+        cues: Vec<RecognisedCue>,
+    },
+    /// The recording was found at another path with the same contents
+    /// (SHA-256). Not logged.
+    SetSource {
+        project: String,
+        path: String,
+        size: i64,
+        mtime_ns: i64,
+    },
+    /// Where this build writes a project's new files, when its own folder
+    /// may not be written (a 1.1.1 project). Not logged.
+    SetWorkFolder { project: String, folder: String },
 }
 
 /// What a request did: for each change, the change-log position it was
@@ -567,6 +613,60 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             if n == 0 {
                 return Err(StoreError::NotFound { what: "recording" });
             }
+            Ok(None)
+        }
+        Change::SetJobStage {
+            project,
+            stage,
+            resume_stage,
+            error_message,
+        } => {
+            pipeline::set_job_stage(
+                conn,
+                project,
+                *stage,
+                *resume_stage,
+                error_message.as_deref(),
+                now,
+            )?;
+            Ok(None)
+        }
+        Change::SetServiceLines {
+            project,
+            lines,
+            duration_ms,
+        } => {
+            pipeline::set_service_lines(conn, project, lines, *duration_ms, now)?;
+            Ok(None)
+        }
+        Change::SetProposals {
+            project,
+            proposals,
+            first_cut,
+        } => {
+            pipeline::set_proposals(conn, project, proposals, first_cut.as_ref(), now)?;
+            Ok(None)
+        }
+        Change::SetCutTranscript {
+            project,
+            cut,
+            text_bounds,
+            cues,
+        } => {
+            pipeline::set_cut_transcript(conn, project, cut, *text_bounds, cues, now)?;
+            Ok(None)
+        }
+        Change::SetSource {
+            project,
+            path,
+            size,
+            mtime_ns,
+        } => {
+            pipeline::set_source(conn, project, path, *size, *mtime_ns, now)?;
+            Ok(None)
+        }
+        Change::SetWorkFolder { project, folder } => {
+            pipeline::set_work_folder(conn, project, folder)?;
             Ok(None)
         }
     }

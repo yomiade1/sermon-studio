@@ -49,6 +49,9 @@ CREATE TABLE projects (
     -- shown, and for projects 1.1.1 had hidden (it kept no time).
     removed_at_ms INTEGER,
     origin TEXT NOT NULL DEFAULT 'new',
+    -- Where this build writes the project's new files when `folder` may
+    -- not be written (a 1.1.1 project's folder is only read). NULL: `folder`.
+    work_folder TEXT,
     extra TEXT
 );
 CREATE INDEX projects_library ON projects(hidden, updated_at_ms DESC, id);
@@ -425,11 +428,18 @@ pub fn open_reader(path: &Path) -> Result<Connection> {
 /// Columns added to version 3 before it was released, with the SQL that adds
 /// each to a store made before it. Each is nullable, so adding it in place
 /// changes no row.
-const UNRELEASED_COLUMNS: &[(&str, &str, &str)] = &[(
-    "projects",
-    "removed_at_ms",
-    "ALTER TABLE projects ADD COLUMN removed_at_ms INTEGER",
-)];
+const UNRELEASED_COLUMNS: &[(&str, &str, &str)] = &[
+    (
+        "projects",
+        "removed_at_ms",
+        "ALTER TABLE projects ADD COLUMN removed_at_ms INTEGER",
+    ),
+    (
+        "projects",
+        "work_folder",
+        "ALTER TABLE projects ADD COLUMN work_folder TEXT",
+    ),
+];
 
 /// Adds any [`UNRELEASED_COLUMNS`] a version 3 store made by an earlier
 /// development build lacks.

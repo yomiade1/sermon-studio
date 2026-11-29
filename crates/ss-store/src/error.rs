@@ -49,6 +49,12 @@ pub enum StoreError {
     /// A change was refused before it reached the database.
     #[error("{0}")]
     Refused(String),
+    /// The pipeline would have replaced text a person edited. Nothing was
+    /// changed.
+    #[error(
+        "This sermon has text you edited, so Sermon Studio kept it and did not write new text over it."
+    )]
+    EditedText,
     /// The writer thread has stopped, so nothing more can be saved.
     #[error(
         "Saving has stopped. Close Sermon Studio and open it again; your last changes are kept."
