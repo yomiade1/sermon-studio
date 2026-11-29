@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  # Fast checks on Linux: every crate except the Windows app, and the interface.
+  linux:
+    name: Linux (core crates and interface)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-nextest@0.9.152,cargo-deny@0.22.2
+          fallback: none
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Check the crate dependency rule
+        run: cargo metadata --format-version 1 --no-deps --locked | python3 .github/scripts/check-crate-deps.py
+
+      - name: Clippy
+        run: cargo clippy --workspace --exclude ss-app --all-targets --locked -- -D warnings
+
+      - name: Tests
+        # The core crates are empty libraries until their packages land.
+        run: cargo nextest run --workspace --exclude ss-app --locked --no-tests=warn
+
+      - name: Dependency policy
+        run: cargo deny --locked check
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ui/package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - name: Install interface dependencies
+        run: pnpm --dir ui install --frozen-lockfile
+
+      - name: Interface lint
+        run: pnpm --dir ui lint
+
+      - name: Interface type check
+        run: pnpm --dir ui check
+
+      - name: Interface tests
+        run: pnpm --dir ui test
+
+  # The full set on Windows, where the app ships.
+  windows:
+    name: Windows (full workspace and app build)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        # Bash stops at the first failing command; PowerShell steps would not.
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-nextest@0.9.152,cargo-deny@0.22.2
+          fallback: none
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            ui/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir ui install --frozen-lockfile
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo nextest run --workspace --locked
+
+      - name: Check the generated bindings are committed
+        # The bindings_are_generated test above rewrites ui/src/lib/bindings.ts.
+        run: git diff --exit-code -- ui/src/lib/bindings.ts
+
+      - name: Dependency policy
+        run: cargo deny --locked check
+
+      - name: Interface lint
+        run: pnpm lint
+
+      - name: Interface type check
+        run: pnpm check
+
+      - name: Interface tests
+        run: pnpm test
+
+      - name: Debug build of the app
+        run: pnpm tauri build --debug --no-bundle
