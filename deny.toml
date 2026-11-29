@@ -1,0 +1,63 @@
+# cargo-deny policy: run with `cargo deny check`.
+# Supply-chain rules from docs/PLAN.md, section 5, item 8.
+
+[graph]
+# The app ships for Windows only; Linux is where most crates are built and tested.
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+all-features = true
+
+[advisories]
+# Every RustSec advisory fails the check, including unmaintained and unsound crates
+# anywhere in the tree. An ignore needs the advisory id and a reason.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+ignore = [
+    # `paste` is a finished compile-time macro crate with no known vulnerability. It
+    # is pulled in by tauri-specta; revisit when tauri-specta drops it.
+    { id = "RUSTSEC-2024-0436", reason = "unmaintained compile-time macro used by tauri-specta; no vulnerability" },
+]
+
+[licenses]
+# Licences that may ship inside an MIT OR Apache-2.0 app and its installer.
+# MPL-2.0 is file-level copyleft and is used, unmodified, by Tauri's HTML parser
+# (cssparser, selectors) and by option-ext.
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+exceptions = []
+
+[licenses.private]
+# Workspace crates are not published; their licence comes from the workspace.
+ignore = true
+
+[bans]
+# Tauri's tree carries some duplicate versions; report them without failing.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+deny = []
+skip = []
+skip-tree = []
+
+[sources]
+# Crates come from crates.io only. No other registries and no git dependencies.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

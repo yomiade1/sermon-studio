@@ -1,0 +1,15 @@
+[package]
+name = "ss-pipeline"
+description = "Sermon Studio: stages, checkpoints, job queue, chunking, structure, detector and Bible references"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true
