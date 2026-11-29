@@ -2,9 +2,9 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** Phase 1. P1-01 to P1-05 and P1-08 done (#2, #3). P1-06 done: whisper.cpp accepted by the owner, Windows graphics-card rerun deferred to Phase 2; P1-07 waits on the owner's Windows screen-reader pass.
+**Current phase:** Phase 2 (owner, 2026-11-29: "continue building"). Phase 1 gate passed with two owner deferrals: the editor's Windows screen-reader check, and required CI on `main`.
 
-**Branching (owner, 2026-11-28):** all Phase 1 work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
+**Branching (owner, 2026-11-28):** all work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
 ## Phase 1: Foundation
 
@@ -16,14 +16,31 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | P1-04 Core types and canonical JSON | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | 216 of 216 golden fingerprints and 8,643 time cases match. Six PROPOSED differences in `fixtures/golden/DIFFERENCES.md`, none affects stored data |
 | P1-05 Store and legacy import | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | 4 fixture libraries (clean, hidden and settings, damaged, mid-save) round-trip to equal fingerprints; one-cue save p95 0.5 ms; newer schema refused. Two PROPOSED behaviour differences. Keeps the newest 3 saves per project (owner) |
 | P1-06 Speech engine benchmark and decision | done | [#4](https://github.com/yomiade1/sermon-studio/pull/4) (merged) | Accepted (owner, 2026-11-29): whisper.cpp via `whisper-rs`, small q8_0, word-time chunk join (`docs/reference/ENGINE_DECISION.md`). 189 min of public-domain LibriVox readings, 9 readers: 2.5% word errors against 3.3% for 1.1.1 as it is; 0.30× real time on a 4-core processor against 0.21×; 1.1 GB peak memory against 1.7 GB. Windows rerun with a graphics card (`tools/bench/speech/bench.py all --gpu`) deferred to Phase 2, with the portable build |
-| P1-07 Editor spike | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) (merged) | Provisional: CodeMirror 6 (keystroke p95 17 ms vs 16 ms frame floor; fallback stalls 132 ms on jumps at 4× slower CPU). Waits on the owner's Windows pass with NVDA, Narrator, input methods and contrast themes: `docs/reference/EDITOR_DECISION.md` section 6 |
+| P1-07 Editor spike | done (check deferred) | [#2](https://github.com/yomiade1/sermon-studio/pull/2) (merged) | CodeMirror 6, building on it (owner, 2026-11-29). The owner's Windows check is deferred until after the phases; the spike page `ui/src/routes/spike-editor/` stays until then, because the check uses it. Measured: (keystroke p95 17 ms vs 16 ms frame floor; fallback stalls 132 ms on jumps at 4× slower CPU). Check: NVDA, Narrator, input methods and contrast themes, `docs/reference/EDITOR_DECISION.md` section 6 |
 | P1-08 App shell | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | Library page 3.5 ms, search 3.8 ms, no stall over 50 ms scrolling 1,000 rows; Windows CI with 1,000 projects: median window visible 527 ms, Library on screen 556 ms (budgets 1,000 and 1,500). Three Linux-only advisories ignored in `deny.toml` with reasons |
 
-**Gate:** not checked.
+**Gate (checked 2026-11-29):**
+1. Legacy import loses nothing: passed (`ss-store::legacy_import`, 9 tests).
+2. Fingerprints match on all golden manifests: passed (216 of 216, `ss-core::golden_json`).
+3. Window under 1 s with 1,000 projects: passed (Windows CI on #4, median 527 ms visible, 556 ms Library).
+4. Engine and editor decisions: engine accepted; editor CodeMirror 6 accepted for building, Windows screen-reader check deferred by the owner until after the phases.
+5. CI green and required on `main`: green on Linux and Windows; making it required skipped for now (owner).
 
 ## Phase 2: Engine and library
 
-Not started. Packages P2-01 to P2-09.
+| Package | State | Pull request | Notes |
+| --- | --- | --- | --- |
+| P2-01 FFmpeg helper | not started | | |
+| P2-02 Decode, peaks and hashing | not started | | |
+| P2-03 Speech engine | not started | | |
+| P2-04 Text analysis | not started | | |
+| P2-05 Pipeline and checkpoints | not started | | |
+| P2-06 Job queue | not started | | |
+| P2-07 Library and search | not started | | |
+| P2-08 Import | not started | | |
+| P2-09 Activity, settings and details | not started | | |
+
+**Gate:** not checked.
 
 ## Phase 3: Review
 
@@ -53,6 +70,9 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-29 | P1-06 benchmarks on freely licensed public recordings instead of the owner's services | Owner |
 | 2026-11-29 | Speech engine: whisper.cpp (small q8_0, word-time join); CTranslate2 not kept | Owner |
 | 2026-11-29 | Windows graphics-card benchmark rerun deferred to Phase 2 | Owner |
+| 2026-11-29 | Build on CodeMirror 6; the editor's Windows screen-reader check waits until after the phases | Owner |
+| 2026-11-29 | Requiring CI on `main` skipped for now | Owner |
+| 2026-11-29 | Phase 1 gate accepted; start Phase 2 | Owner |
 
 ## Open questions for the owner
 
