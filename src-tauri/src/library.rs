@@ -546,6 +546,41 @@ pub struct ListRequest<'a> {
     pub sort: LibrarySort,
     pub after: Option<&'a LibraryCursor>,
     pub limit: u32,
+    /// The time now, in milliseconds since 1970, for "Removed 3 days ago".
+    pub now_ms: i64,
+}
+
+/// Milliseconds since 1970.
+#[must_use]
+pub fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+        .unwrap_or(0)
+}
+
+/// How long ago a sermon was removed, in words, such as "Removed 3 days
+/// ago". Nothing for a sermon 1.1.1 had hidden, which kept no time.
+#[must_use]
+pub fn removed_words(removed_at_ms: Option<i64>, now_ms: i64) -> Option<String> {
+    const HOUR: i64 = 3_600_000;
+    const DAY: i64 = 24 * HOUR;
+    let ago = now_ms.saturating_sub(removed_at_ms?).max(0);
+    let count = |n: i64, one: &str, many: &str| {
+        if n == 1 {
+            format!("Removed 1 {one} ago")
+        } else {
+            format!("Removed {n} {many} ago")
+        }
+    };
+    Some(match ago / DAY {
+        0 if ago < HOUR => "Removed just now".to_owned(),
+        0 => count(ago / HOUR, "hour", "hours"),
+        days @ 1..=13 => count(days, "day", "days"),
+        days @ 14..=59 => count(days / 7, "week", "weeks"),
+        days @ 60..=729 => count(days / 30, "month", "months"),
+        days => count(days / 365, "year", "years"),
+    })
 }
 
 /// One page of the list for `request`.
@@ -578,6 +613,12 @@ pub fn list(
             let live = activity.get(&row.project.id).copied();
             let mut item = describe_live(&row.project, live);
             item.line = row.line.map(LibraryLine::from);
+            if let Some(words) = removed_words(row.project.removed_at_ms, request.now_ms) {
+                if !item.details.is_empty() {
+                    item.details.push_str(" · ");
+                }
+                item.details.push_str(&words);
+            }
             item
         })
         .collect();
@@ -816,6 +857,7 @@ mod tests {
             updated_at_ms: 0,
             hidden: false,
             cut_count: 0,
+            removed_at_ms: None,
         }
     }
 
@@ -854,6 +896,24 @@ mod tests {
 
         let item = describe(&project("Named", "not a date", "", Some(125_000)));
         assert_eq!(item.details, "2026-11-29 Morning.mp4 · 2 min 5 sec");
+    }
+
+    #[test]
+    fn removal_times_are_said_in_words() {
+        const HOUR: i64 = 3_600_000;
+        const DAY: i64 = 24 * HOUR;
+        let now = 1_800_000_000_000;
+        let said = |ago: i64| removed_words(Some(now - ago), now);
+        assert_eq!(removed_words(None, now), None);
+        assert_eq!(said(0).as_deref(), Some("Removed just now"));
+        assert_eq!(said(-5).as_deref(), Some("Removed just now"));
+        assert_eq!(said(HOUR).as_deref(), Some("Removed 1 hour ago"));
+        assert_eq!(said(23 * HOUR).as_deref(), Some("Removed 23 hours ago"));
+        assert_eq!(said(DAY).as_deref(), Some("Removed 1 day ago"));
+        assert_eq!(said(3 * DAY + HOUR).as_deref(), Some("Removed 3 days ago"));
+        assert_eq!(said(14 * DAY).as_deref(), Some("Removed 2 weeks ago"));
+        assert_eq!(said(60 * DAY).as_deref(), Some("Removed 2 months ago"));
+        assert_eq!(said(800 * DAY).as_deref(), Some("Removed 2 years ago"));
     }
 
     #[test]

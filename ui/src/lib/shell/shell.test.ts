@@ -9,12 +9,13 @@ import Recovery from './Recovery.svelte';
 import LibraryList from './LibraryList.svelte';
 import RowMenu from './RowMenu.svelte';
 import Sidebar from './Sidebar.svelte';
-import { ROW_STATES } from './mock';
+import { ROW_STATES, removedWords } from './mock';
 import { appearance, applyAppearance, DEFAULT_APPEARANCE } from './appearance.svelte';
 import type { LibraryFilter, LibrarySort, Settings } from './bridge';
 import {
 	FIRST_PAGE,
 	LibraryView,
+	groupsByMonth,
 	NEXT_PAGE,
 	SEARCH_WAIT,
 	type LibrarySource,
@@ -193,6 +194,35 @@ describe('the Library list', () => {
 		expect(s.changes.at(-1)).toEqual(['restore', ['p3']]);
 		expect(toasts.items.at(-1)?.message).toBe('Put “Sermon 3” back in the library.');
 		expect(view.items).toEqual([]);
+	});
+
+	it('lists Recently removed without month headings, whatever the order', async () => {
+		const s = source(5);
+		const view = new LibraryView(s.src);
+		await view.reload();
+		expect(groupsByMonth(view.shownSort, view.shownFilter)).toBe(true);
+		await view.setFilter('removed');
+		expect(view.shownFilter).toBe('removed');
+		for (const sort of ['newest', 'oldest', 'changed', 'title'] as const) {
+			expect(groupsByMonth(sort, 'removed')).toBe(false);
+		}
+		expect(groupsByMonth('changed')).toBe(false);
+	});
+
+	it('says how long ago a sermon was removed, as the core does', () => {
+		const HOUR = 3_600_000;
+		const DAY = 24 * HOUR;
+		const now = 1_800_000_000_000;
+		const said = (ago: number) => removedWords(now - ago, now);
+		expect(said(0)).toBe('Removed just now');
+		expect(said(-5)).toBe('Removed just now');
+		expect(said(HOUR)).toBe('Removed 1 hour ago');
+		expect(said(23 * HOUR)).toBe('Removed 23 hours ago');
+		expect(said(DAY)).toBe('Removed 1 day ago');
+		expect(said(3 * DAY + HOUR)).toBe('Removed 3 days ago');
+		expect(said(14 * DAY)).toBe('Removed 2 weeks ago');
+		expect(said(60 * DAY)).toBe('Removed 2 months ago');
+		expect(said(800 * DAY)).toBe('Removed 2 years ago');
 	});
 
 	it('chooses every row shown once all pages are in', async () => {

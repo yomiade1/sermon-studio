@@ -274,6 +274,32 @@ mod tests {
         assert_eq!(ids, ["synthetic-00002", "synthetic-00003"]);
         // The Recently removed view can be searched too.
         assert_eq!(list(&main, "removed", "zareph").total, 1);
+        // Each row says when it was removed.
+        assert!(
+            removed
+                .items
+                .iter()
+                .all(|i| i.details.ends_with(" · Removed just now")),
+            "{:?}",
+            removed.items
+        );
+
+        // The sermon removed last comes first.
+        std::thread::sleep(Duration::from_millis(5));
+        invoke(
+            &main,
+            "project_remove",
+            json!({ "ids": ["synthetic-00009"] }),
+        )
+        .unwrap();
+        let removed = list(&main, "removed", "");
+        assert_eq!(removed.items[0].id, "synthetic-00009");
+        invoke(
+            &main,
+            "project_restore",
+            json!({ "ids": ["synthetic-00009"] }),
+        )
+        .unwrap();
 
         let back: LibraryUpdate = serde_json::from_value(
             invoke(

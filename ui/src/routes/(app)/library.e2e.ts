@@ -219,6 +219,14 @@ test.describe('removing', () => {
 		await expect(
 			page.getByText(/Their recordings and files are still on this computer/)
 		).toBeVisible();
+		// The sermon removed last comes first, with no month headings, and
+		// each row says when it was removed.
+		await expect(page.getByText('Most recently removed first')).toBeVisible();
+		await expect(page.getByRole('combobox', { name: 'Order' })).toHaveCount(0);
+		await expect(viewport(page).locator('li.month')).toHaveCount(0);
+		const removedTitles = await rows(page).locator('h3 button').allTextContents();
+		expect(removedTitles.at(-1)).toBe('Grace in the storm (1)');
+		await expect(rows(page).first()).toContainText('Removed just now');
 		await axe(page, 'recently removed');
 		await page.getByRole('button', { name: 'Select', exact: true }).click();
 		await group.getByRole('button', { name: 'Select all 3 shown' }).click();

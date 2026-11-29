@@ -101,6 +101,8 @@ interface Row extends LibraryItem {
 	/** Position in the newest-first order, for sorting. */
 	order: number;
 	hidden: boolean;
+	/** When the row was removed (`Date.now()`), or null. */
+	removedAt: number | null;
 	lines: string[];
 }
 
@@ -136,6 +138,7 @@ function makeRows(count: number): Row[] {
 			group: groupOf(status, tone),
 			order: i,
 			hidden: false,
+			removedAt: null,
 			lines: i % 25 === 3 ? ['Good morning, church.', LINE] : ['Good morning, church.']
 		});
 	}
@@ -172,6 +175,22 @@ function markLine(text: string, words: string[]): LinePart[] {
 		else parts.push({ text: piece, marked });
 	}
 	return parts;
+}
+
+/** How long ago a row was removed, in the core's words (`removed_words`). */
+export function removedWords(removedAt: number, now: number): string {
+	const HOUR = 3_600_000;
+	const DAY = 24 * HOUR;
+	const ago = Math.max(0, now - removedAt);
+	const days = Math.floor(ago / DAY);
+	const count = (n: number, one: string, many: string) =>
+		`Removed ${n} ${n === 1 ? one : many} ago`;
+	if (days === 0)
+		return ago < HOUR ? 'Removed just now' : count(Math.floor(ago / HOUR), 'hour', 'hours');
+	if (days <= 13) return count(days, 'day', 'days');
+	if (days <= 59) return count(Math.floor(days / 7), 'week', 'weeks');
+	if (days <= 729) return count(Math.floor(days / 30), 'month', 'months');
+	return count(Math.floor(days / 365), 'year', 'years');
 }
 
 const SETTINGS_KEY = 'ss-mock-settings';
@@ -276,14 +295,22 @@ export function install(): void {
 				});
 			}
 		}
-		found.sort((a, b) => sorters[sort](a.row, b.row));
+		// Recently removed is most recently removed first, whatever the order.
+		found.sort((a, b) =>
+			filter === 'removed'
+				? (b.row.removedAt ?? 0) - (a.row.removedAt ?? 0) || a.row.order - b.row.order
+				: sorters[sort](a.row, b.row)
+		);
 		return { found, linesSkipped };
 	}
 
 	const item = (row: Row, line: LibraryLine | null = null): LibraryItem => ({
 		id: row.id,
 		title: row.title,
-		details: row.details,
+		details:
+			row.hidden && row.removedAt !== null
+				? [row.details, removedWords(row.removedAt, Date.now())].filter(Boolean).join(' · ')
+				: row.details,
 		month: row.month,
 		status: row.status,
 		tone: row.tone,
@@ -347,7 +374,13 @@ export function install(): void {
 				message: 'That recording is not in the library.'
 			} satisfies LibraryError;
 		}
-		for (const r of hit) r.hidden = hidden;
+		const now = Date.now();
+		for (const r of hit) {
+			// A removal keeps the time it was first made, as the core does.
+			if (hidden && !r.hidden) r.removedAt = now;
+			if (!hidden) r.removedAt = null;
+			r.hidden = hidden;
+		}
 		const at = ++sequence;
 		await emit('library-changed', { sequence: at } satisfies LibraryChanged);
 		return { count: hit.length, sequence: at };
