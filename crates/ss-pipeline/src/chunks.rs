@@ -494,25 +494,22 @@ fn legacy_entry(raw: &Value, index: usize, legacy: &LegacyChunks, range: Span) -
     })
 }
 
-/// Every chunk a record of this build holds whose digest holds, in order.
-/// Used to read the service's words for a sermon.
+/// The chunks a record holds, in order, up to the first whose digest
+/// does not hold: this build's and 1.1.1's. Used to read the service's
+/// words for a sermon.
 #[must_use]
 pub fn saved_chunks(record: &Value, legacy_origin: Millis, range: Span) -> Vec<Chunk> {
     let Some(items) = record.get("chunks").and_then(Value::as_array) else {
         return Vec::new();
     };
-    let ours = record.get("algorithm").and_then(Value::as_str) == Some(ALGORITHM);
     let mut out = Vec::new();
     for raw in items {
         let entry = if raw.get("start_ms").is_some() {
             verified_entry(raw)
-        } else if ours {
-            // A 1.1.1 chunk this build kept: geometry was checked then.
+        } else {
             digest_ok(raw)
                 .then(|| legacy_raw_chunk(raw, legacy_origin, range))
                 .flatten()
-        } else {
-            None
         };
         match entry {
             Some(e) => out.push(e.chunk),
@@ -697,15 +694,15 @@ pub fn transcribe_chunks<R: Recognizer>(
         };
         let raw = entry_value(&chunk)?;
         slots[index] = Some(Entry { chunk, raw });
-        save(store, run.key, &identity, &slots)?;
+        save(store, run, &identity, &slots)?;
         recognised += 1;
         done_ms += span.len().as_millis();
         tracker.report(reused_ms + done_ms, index + 1, Some(done_ms));
     }
-    if recognised == 0 && saved_differs(saved.as_ref(), &identity, &slots) {
+    if recognised == 0 && saved_differs(saved.as_ref(), run, &identity, &slots) {
         // Everything was reused, but from a 1.1.1 record or a record with
         // stale chunks: write the record this build would have written.
-        save(store, run.key, &identity, &slots)?;
+        save(store, run, &identity, &slots)?;
     }
     let chunks: Vec<Chunk> = slots.into_iter().flatten().map(|e| e.chunk).collect();
     Ok(ChunkOutcome {
@@ -789,12 +786,13 @@ fn take_reusable(saved: &mut Vec<Entry>, span: Span, reuse: Reuse) -> Option<Ent
     Some(entry)
 }
 
-fn record_value(identity: &str, slots: &[Option<Entry>]) -> Value {
+fn record_value(run: &ChunkRun<'_>, identity: &str, slots: &[Option<Entry>]) -> Value {
     let mut record = Object::new();
     record.insert("status", COMPLETED);
     record.insert("identity", identity);
     record.insert("input_fingerprint", identity);
     record.insert("algorithm", ALGORITHM);
+    record.insert("inputs", run.inputs.clone());
     record.insert(
         "chunks",
         Value::Array(slots.iter().flatten().map(|e| e.raw.clone()).collect()),
@@ -802,17 +800,22 @@ fn record_value(identity: &str, slots: &[Option<Entry>]) -> Value {
     Value::Object(record)
 }
 
-fn saved_differs(saved: Option<&Value>, identity: &str, slots: &[Option<Entry>]) -> bool {
-    saved != Some(&record_value(identity, slots))
+fn saved_differs(
+    saved: Option<&Value>,
+    run: &ChunkRun<'_>,
+    identity: &str,
+    slots: &[Option<Entry>],
+) -> bool {
+    saved != Some(&record_value(run, identity, slots))
 }
 
 fn save(
     store: &mut dyn CheckpointStore,
-    key: &str,
+    run: &ChunkRun<'_>,
     identity: &str,
     slots: &[Option<Entry>],
 ) -> Result<(), PipelineError> {
-    store.save(key, &record_value(identity, slots))
+    store.save(run.key, &record_value(run, identity, slots))
 }
 
 fn shift(segment: Segment, by: Millis) -> Segment {

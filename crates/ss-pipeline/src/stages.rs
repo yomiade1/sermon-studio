@@ -673,6 +673,17 @@ pub fn sermon_transcript<R: Recognizer>(
     if service.last().is_none_or(|c| c.span.end < audio.duration) {
         return Err(PipelineError::ServiceNotRecognised);
     }
+    // This build's service words are only used for the audio they were
+    // recognised from.
+    let ours = service_record.get("algorithm").and_then(Value::as_str) == Some(ALGORITHM);
+    let same_audio = service_record
+        .get("inputs")
+        .and_then(|i| i.get("audio"))
+        .and_then(Value::as_str)
+        == Some(audio.sha256.as_str());
+    if ours && !same_audio {
+        return Err(PipelineError::ServiceNotRecognised);
+    }
     let covering: Vec<&chunks::Chunk> = service
         .iter()
         .filter(|c| c.span.end > cut.start && c.span.start < cut.end)
