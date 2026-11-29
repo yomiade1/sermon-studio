@@ -1,0 +1,16 @@
+//! Compiles the app's permission manifest and Windows resources.
+//!
+//! Every command the interface can call must be listed in `COMMANDS`. Tauri then
+//! generates an `allow-<command>` permission for it, and a command is refused unless
+//! a capability file in `capabilities/` grants that permission.
+
+const COMMANDS: &[&str] = &["ping"];
+
+fn main() {
+    let attributes = tauri_build::Attributes::new()
+        .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS));
+    if let Err(error) = tauri_build::try_build(attributes) {
+        // A build script reports failure by panicking; there is no caller to return to.
+        panic!("tauri build step failed: {error:#}");
+    }
+}

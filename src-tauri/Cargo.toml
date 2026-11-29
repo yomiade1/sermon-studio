@@ -1,0 +1,37 @@
+[package]
+name = "ss-app"
+description = "Sermon Studio: the desktop app, its commands, events and Windows integration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+default-run = "sermon-studio"
+
+[lib]
+name = "ss_app"
+
+[[bin]]
+name = "sermon-studio"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.6", features = [] }
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+specta = { version = "=2.0.0-rc.28", features = ["derive"] }
+specta-typescript = "=0.0.15"
+tauri = { version = "2.13", features = ["specta"] }
+tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tauri = { version = "2.13", features = ["specta", "test"] }
+
+[lints]
+workspace = true

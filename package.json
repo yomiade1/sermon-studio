@@ -1,0 +1,18 @@
+{
+	"name": "sermon-studio",
+	"version": "0.1.0",
+	"private": true,
+	"license": "MIT OR Apache-2.0",
+	"description": "Runs the Tauri command line for the app in src-tauri; the interface lives in ui/.",
+	"scripts": {
+		"tauri": "tauri",
+		"lint": "pnpm --dir ui lint",
+		"format": "pnpm --dir ui format",
+		"test": "pnpm --dir ui test",
+		"check": "pnpm --dir ui check"
+	},
+	"devDependencies": {
+		"@tauri-apps/cli": "2.13.0"
+	},
+	"packageManager": "pnpm@10.28.0"
+}

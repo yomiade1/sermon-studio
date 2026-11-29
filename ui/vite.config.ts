@@ -13,5 +13,13 @@ export default defineConfig({
 
 			adapter: adapter({ fallback: 'index.html' })
 		})
-	]
+	],
+	// `pnpm tauri dev` loads this server; the port must match `devUrl` in
+	// src-tauri/tauri.conf.json, so fail rather than move to another port.
+	clearScreen: false,
+	server: {
+		host: 'localhost',
+		port: 5173,
+		strictPort: true
+	}
 });
