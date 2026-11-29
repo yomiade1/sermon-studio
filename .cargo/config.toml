@@ -1,0 +1,23 @@
+# Build settings for every cargo command run in this repository, including
+# `pnpm tauri dev` and `pnpm tauri build`, which run cargo from src-tauri/.
+
+[env]
+# Build whisper.cpp for any recent x86-64 processor, never for the one doing the
+# build (docs/reference/ENGINE_DECISION.md, risk 2). whisper-rs-sys passes every
+# GGML_* variable to whisper.cpp's CMake. With GGML_NATIVE off, ggml would turn
+# on its x86-64 baseline (SSE4.2, AVX, AVX2, FMA, F16C, BMI2) only when it is not
+# cross-compiling and SOURCE_DATE_EPOCH is unset; the baseline is named here so
+# it is the same in every build. ss-speech checks for it at start-up and refuses
+# with a plain message on an older processor. AVX-512 and the rest stay off.
+#
+# These are defaults: a variable already set in the environment wins, so the
+# benchmark can still ask for a native build (`GGML_NATIVE=ON`). CI sets
+# GGML_NATIVE=OFF itself. whisper-rs-sys does not rebuild when these change;
+# run `cargo clean -p whisper-rs-sys` after changing them.
+GGML_NATIVE = "OFF"
+GGML_SSE42 = "ON"
+GGML_AVX = "ON"
+GGML_AVX2 = "ON"
+GGML_FMA = "ON"
+GGML_F16C = "ON"
+GGML_BMI2 = "ON"

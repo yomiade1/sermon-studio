@@ -119,7 +119,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let mut out = String::with_capacity(bytes.len() * 2);
     for b in bytes {
@@ -160,11 +160,39 @@ pub fn read_verified(path: &Path, model: &'static PinnedModel) -> Result<Vec<u8>
     Ok(bytes)
 }
 
-/// Check a file in place (for engines that only load from a path). The file
-/// is hashed as it is read; prefer [`read_verified`] where the engine can
-/// load from memory.
+/// Check a file in place (for engines that only load from a path, and for
+/// installed files). The file is hashed as it is read, a piece at a time, so
+/// a large model is never held in memory; prefer [`read_verified`] where the
+/// engine can load from memory.
 pub fn verify_file(path: &Path, model: &'static PinnedModel) -> Result<(), SpeechError> {
-    read_verified(path, model).map(drop)
+    let file = std::fs::File::open(path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => SpeechError::ModelMissing,
+        _ => SpeechError::ModelUnreadable(e),
+    })?;
+    let mut digest = Sha256::new();
+    let mut size: u64 = 0;
+    let mut reader = file.take(model.bytes + 1);
+    let mut buffer = vec![0u8; 1 << 20];
+    loop {
+        let read = reader
+            .read(&mut buffer)
+            .map_err(SpeechError::ModelUnreadable)?;
+        if read == 0 {
+            break;
+        }
+        let piece = buffer.get(..read).unwrap_or_default();
+        digest.update(piece);
+        size += u64::try_from(read).unwrap_or(u64::MAX);
+    }
+    let actual = hex(&digest.finalize());
+    if size != model.bytes || actual != model.sha256 {
+        tracing::warn!(model = model.id, size, %actual, "speech model hash does not match its pin");
+        return Err(SpeechError::ModelMismatch {
+            model: model.id,
+            actual,
+        });
+    }
+    Ok(())
 }
 
 fn check(bytes: &[u8], model: &'static PinnedModel) -> Result<(), SpeechError> {
