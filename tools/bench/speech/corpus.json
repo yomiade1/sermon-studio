@@ -1,0 +1,713 @@
+{
+  "format": 1,
+  "models": [
+    {
+      "id": "ggml-tiny.en-q5_1",
+      "engine": "whisper.cpp",
+      "licence": "MIT",
+      "source": "https://huggingface.co/ggerganov/whisper.cpp",
+      "files": [
+        {
+          "name": "ggml-tiny.en-q5_1.bin",
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en-q5_1.bin",
+          "bytes": 32166155,
+          "sha256": "c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b"
+        }
+      ]
+    },
+    {
+      "id": "ggml-base-q8_0",
+      "engine": "whisper.cpp",
+      "licence": "MIT",
+      "source": "https://huggingface.co/ggerganov/whisper.cpp",
+      "files": [
+        {
+          "name": "ggml-base-q8_0.bin",
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q8_0.bin",
+          "bytes": 81768585,
+          "sha256": "c577b9a86e7e048a0b7eada054f4dd79a56bbfa911fbdacf900ac5b567cbb7d9"
+        }
+      ]
+    },
+    {
+      "id": "ggml-small-q8_0",
+      "engine": "whisper.cpp",
+      "licence": "MIT",
+      "source": "https://huggingface.co/ggerganov/whisper.cpp",
+      "files": [
+        {
+          "name": "ggml-small-q8_0.bin",
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q8_0.bin",
+          "bytes": 264464607,
+          "sha256": "49c8fb02b65e6049d5fa6c04f81f53b867b5ec9540406812c643f177317f779f"
+        }
+      ]
+    },
+    {
+      "id": "ggml-small",
+      "engine": "whisper.cpp",
+      "licence": "MIT",
+      "source": "https://huggingface.co/ggerganov/whisper.cpp",
+      "files": [
+        {
+          "name": "ggml-small.bin",
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.bin",
+          "bytes": 487601967,
+          "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
+        }
+      ]
+    },
+    {
+      "id": "ggml-medium-q5_0",
+      "engine": "whisper.cpp",
+      "licence": "MIT",
+      "source": "https://huggingface.co/ggerganov/whisper.cpp",
+      "files": [
+        {
+          "name": "ggml-medium-q5_0.bin",
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-medium-q5_0.bin",
+          "bytes": 539212467,
+          "sha256": "19fea4b380c3a618ec4723c3eef2eb785ffba0d0538cf43f8f235e7b3b34220f"
+        }
+      ]
+    },
+    {
+      "id": "ggml-silero-v6.2.0",
+      "engine": "whisper.cpp-vad",
+      "licence": "MIT",
+      "source": "https://huggingface.co/ggml-org/whisper-vad",
+      "files": [
+        {
+          "name": "ggml-silero-v6.2.0.bin",
+          "url": "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin",
+          "bytes": 885098,
+          "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+        }
+      ]
+    },
+    {
+      "id": "faster-whisper-small",
+      "engine": "ctranslate2",
+      "licence": "MIT",
+      "source": "https://huggingface.co/Systran/faster-whisper-small",
+      "files": [
+        {
+          "name": "model.bin",
+          "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/model.bin",
+          "bytes": 483546902,
+          "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+        },
+        {
+          "name": "config.json",
+          "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/config.json",
+          "sha256": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"
+        },
+        {
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json",
+          "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+        },
+        {
+          "name": "vocabulary.txt",
+          "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt",
+          "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+        }
+      ]
+    },
+    {
+      "id": "faster-whisper-base",
+      "engine": "ctranslate2",
+      "licence": "MIT",
+      "source": "https://huggingface.co/Systran/faster-whisper-base",
+      "files": [
+        {
+          "name": "model.bin",
+          "url": "https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/model.bin",
+          "bytes": 145217532,
+          "sha256": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"
+        },
+        {
+          "name": "config.json",
+          "url": "https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/config.json",
+          "sha256": "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a"
+        },
+        {
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/tokenizer.json",
+          "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+        },
+        {
+          "name": "vocabulary.txt",
+          "url": "https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/vocabulary.txt",
+          "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "a-wesley-omnipresence",
+      "kind": "audio",
+      "url": "https://archive.org/download/sermons3to5series_1511_librivox/sermonsseries3to5_03_wesley_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/zero/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "Sermons on Several Occasions, Third-Fifth Series (John Wesley): On the Omnipresence of God",
+      "reader": "Andrea Rovny",
+      "catalog": "https://librivox.org/sermons-on-several-occasions-third-fifth-series-by-john-wesley/",
+      "archive_item": "https://archive.org/details/sermons3to5series_1511_librivox",
+      "bytes": 7426560,
+      "sha256": "7149ede9e05f9fd075e9c453e0d6820862ace1a9935cea2afafd8102b06e1267"
+    },
+    {
+      "id": "a-wesley-knowing-christ",
+      "kind": "audio",
+      "url": "https://archive.org/download/sermons3to5series_1511_librivox/sermonsseries3to5_09_wesley_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/zero/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "Sermons on Several Occasions, Third-Fifth Series (John Wesley): On Knowing Christ after the Flesh",
+      "reader": "Avielh Tolentino",
+      "catalog": "https://librivox.org/sermons-on-several-occasions-third-fifth-series-by-john-wesley/",
+      "archive_item": "https://archive.org/details/sermons3to5series_1511_librivox",
+      "bytes": 6859776,
+      "sha256": "2ea98e7fbedb90d60d95178b6a5c9734b9da2cd788fb8e19c5318e0e0f62ff3f"
+    },
+    {
+      "id": "a-wesley-worldly-folly",
+      "kind": "audio",
+      "url": "https://archive.org/download/sermons3to5series_1511_librivox/sermonsseries3to5_11_wesley_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/zero/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "Sermons on Several Occasions, Third-Fifth Series (John Wesley): On Worldly Folly",
+      "reader": "laurencetrask",
+      "catalog": "https://librivox.org/sermons-on-several-occasions-third-fifth-series-by-john-wesley/",
+      "archive_item": "https://archive.org/details/sermons3to5series_1511_librivox",
+      "bytes": 7634944,
+      "sha256": "aff368d48b9c6fd4ce886452c2c322f1fa66dd05c97756e896e03d3a3ba688d5"
+    },
+    {
+      "id": "a-wesley-living-without-god",
+      "kind": "audio",
+      "url": "https://archive.org/download/sermons3to5series_1511_librivox/sermonsseries3to5_17_wesley_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/zero/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "Sermons on Several Occasions, Third-Fifth Series (John Wesley): On Living Without God",
+      "reader": "AlvinJPrice",
+      "catalog": "https://librivox.org/sermons-on-several-occasions-third-fifth-series-by-john-wesley/",
+      "archive_item": "https://archive.org/details/sermons3to5series_1511_librivox",
+      "bytes": 8588288,
+      "sha256": "fc7698550cbabee14d242d9978b97dc1161a80014e94527a7fecba3269d99fba"
+    },
+    {
+      "id": "a-wesley-mourning",
+      "kind": "audio",
+      "url": "https://archive.org/download/sermons3to5series_1511_librivox/sermonsseries3to5_27_wesley_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/zero/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "Sermons on Several Occasions, Third-Fifth Series (John Wesley): On Mourning for the Dead",
+      "reader": "TriciaG",
+      "catalog": "https://librivox.org/sermons-on-several-occasions-third-fifth-series-by-john-wesley/",
+      "archive_item": "https://archive.org/details/sermons3to5series_1511_librivox",
+      "bytes": 7858688,
+      "sha256": "d6a978197198e09816f5a570ab9fccabaf47a11dea31ed9e3796948cfea96873"
+    },
+    {
+      "id": "a-wesley-corrupting",
+      "kind": "audio",
+      "url": "https://archive.org/download/sermons3to5series_1511_librivox/sermonsseries3to5_28_wesley_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/zero/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "Sermons on Several Occasions, Third-Fifth Series (John Wesley): On Corrupting the Word of God",
+      "reader": "Bob Scott",
+      "catalog": "https://librivox.org/sermons-on-several-occasions-third-fifth-series-by-john-wesley/",
+      "archive_item": "https://archive.org/details/sermons3to5series_1511_librivox",
+      "bytes": 8014336,
+      "sha256": "2f765d34f7c43b8940f7557cbfa376d667feb4e27239b51f9b37444f5c5ffb06"
+    },
+    {
+      "id": "a-wesley-reproving",
+      "kind": "audio",
+      "url": "https://archive.org/download/sermonssecondseries_1503_librivox/sermonssecondseries_12_wesley_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/zero/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "Sermons on Several Occasions, Second Series (John Wesley): The Duty of Reproving Our Neighbour",
+      "reader": "KHand",
+      "catalog": "https://librivox.org/sermons-on-several-occasions-second-series-by-john-wesley/",
+      "archive_item": "https://archive.org/details/sermonssecondseries_1503_librivox",
+      "bytes": 8467456,
+      "sha256": "cf302c6e590d83f9798b33a8c16a90c175bbf07d779602f023de5cad6208f9ef"
+    },
+    {
+      "id": "a-moody-adoration",
+      "kind": "audio",
+      "url": "https://archive.org/download/prevailingprayer_2011_librivox/prevailingprayer_02_moody_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/mark/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/mark/1.0/",
+      "title": "Prevailing Prayer: What Hinders It? (D. L. Moody): Adoration",
+      "reader": "MaryAnn",
+      "catalog": "https://librivox.org/prevailing-prayer-what-hinders-it-by-dwight-lyman-moody/",
+      "archive_item": "https://archive.org/details/prevailingprayer_2011_librivox",
+      "bytes": 5029175,
+      "sha256": "869d4167e51c6595f0d040b7f07598dbd0db866d20f635b97b306594b7995f3e"
+    },
+    {
+      "id": "a-moody-prayers-of-the-bible",
+      "kind": "audio",
+      "url": "https://archive.org/download/prevailingprayer_2011_librivox/prevailingprayer_01_moody_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/publicdomain/mark/1.0/)",
+      "licence_url": "http://creativecommons.org/publicdomain/mark/1.0/",
+      "title": "Prevailing Prayer: What Hinders It? (D. L. Moody): The Prayers of the Bible",
+      "reader": "MaryAnn",
+      "catalog": "https://librivox.org/prevailing-prayer-what-hinders-it-by-dwight-lyman-moody/",
+      "archive_item": "https://archive.org/details/prevailingprayer_2011_librivox",
+      "bytes": 9469428,
+      "sha256": "2c68e75011b41874006ec7dfa0061b5ddb6e44b1948faae2b88e59930a0a0909"
+    },
+    {
+      "id": "a-edwards-sinners-1",
+      "kind": "audio",
+      "url": "https://archive.org/download/select_sermons_edwards_0911_librivox/selectsermons_01_edwards_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/licenses/publicdomain/)",
+      "licence_url": "http://creativecommons.org/licenses/publicdomain/",
+      "title": "Select Sermons (Jonathan Edwards): Sinners in the Hands of an Angry God, part 1",
+      "reader": "dexter",
+      "catalog": "https://librivox.org/select-sermons-by-jonathan-edwards/",
+      "archive_item": "https://archive.org/details/select_sermons_edwards_0911_librivox",
+      "bytes": 8841511,
+      "sha256": "c359f9389c088197da43b7d7293e070e5e7f1a84982e5b669d8456bcd4ed14fc"
+    },
+    {
+      "id": "a-edwards-sinners-2",
+      "kind": "audio",
+      "url": "https://archive.org/download/select_sermons_edwards_0911_librivox/selectsermons_02_edwards_64kb.mp3",
+      "licence": "Public domain (LibriVox recordings are dedicated to the public domain; archive.org item marked http://creativecommons.org/licenses/publicdomain/)",
+      "licence_url": "http://creativecommons.org/licenses/publicdomain/",
+      "title": "Select Sermons (Jonathan Edwards): Sinners in the Hands of an Angry God, part 2",
+      "reader": "dexter",
+      "catalog": "https://librivox.org/select-sermons-by-jonathan-edwards/",
+      "archive_item": "https://archive.org/details/select_sermons_edwards_0911_librivox",
+      "bytes": 13109710,
+      "sha256": "e3e178e376e4c5cd7aed74bba81f3c59a6dfd21cb2d3c53a6dadf014785b5437"
+    },
+    {
+      "id": "m-organ-hymns",
+      "kind": "audio",
+      "url": "https://archive.org/download/3HymnImprovisationsLiveInRecital/3%20hymn%20improvisations%20live%20in%20recital.mp4",
+      "name": "organ.mp4",
+      "licence": "CC0 1.0",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "3 hymn improvisations live in recital (organ), Anthony Mark LaMort",
+      "archive_item": "https://archive.org/details/3HymnImprovisationsLiveInRecital",
+      "note": "Video file; only the audio track is used.",
+      "bytes": 74559108,
+      "sha256": "62e98fb917049c3a3a8659e2e2745a4bcc7361126d75cd1d450297f085946a7e"
+    },
+    {
+      "id": "t-wesley",
+      "kind": "text",
+      "url": "https://www.ccel.org/ccel/w/wesley/sermons/cache/sermons.txt",
+      "name": "wesley-sermons.txt",
+      "licence": "Public domain (CCEL marks this edition DC.Rights Public Domain)",
+      "licence_url": "https://www.ccel.org/ccel/wesley/sermons.html",
+      "title": "John Wesley, Sermons on Several Occasions (CCEL edition, the text LibriVox read from)",
+      "bytes": 4040043,
+      "sha256": "883dd705fa14ee7bb70b14b03c85b021f3c1ed04212d93f0492708d852944784"
+    },
+    {
+      "id": "t-edwards",
+      "kind": "text",
+      "url": "https://www.ccel.org/ccel/e/edwards/sermons/cache/sermons.txt",
+      "name": "edwards-sermons.txt",
+      "licence": "Public domain (Jonathan Edwards, 1703-1758; CCEL electronic edition)",
+      "licence_url": "https://www.ccel.org/ccel/edwards/sermons.html",
+      "title": "Jonathan Edwards, Select Sermons (CCEL edition, the text LibriVox read from)",
+      "bytes": 1184668,
+      "sha256": "7644c2bbf2a5430806904e9eb21ec4c7cfa994d8c189c96e9fb298dfe4d2a5f9"
+    },
+    {
+      "id": "t-moody",
+      "kind": "text",
+      "url": "https://gutenberg.pglaf.org/6/1/8/8/61883/61883-0.txt",
+      "name": "61883-0.txt",
+      "licence": "Public domain in the USA (Project Gutenberg eBook #61883)",
+      "licence_url": "https://www.gutenberg.org/ebooks/61883",
+      "title": "D. L. Moody, Prevailing Prayer: What Hinders It? (Project Gutenberg #61883, the text LibriVox read from)",
+      "note": "Fetched from the PGLAF mirror because www.gutenberg.org was down for maintenance (HTTP 503) on 2026-11-29.",
+      "bytes": 208945,
+      "sha256": "03742822db1ee22d7b3958a897247b38ccbcf3a51292a564be6659146f7e5793"
+    }
+  ],
+  "recordings": [
+    {
+      "id": "wesley-omnipresence",
+      "voice": "Andrea Rovny, female, American",
+      "condition": "clean",
+      "audio": [
+        {
+          "source": "a-wesley-omnipresence",
+          "start": 23.9,
+          "end": 916.4
+        }
+      ],
+      "text": [
+        {
+          "source": "t-wesley",
+          "start": "\"Do not I fill heaven and earth?",
+          "end": "Portsmouth, August 12, 1788",
+          "drop": [
+            "\\[Section numbers.*?Edition\\.\\]",
+            "\\[\\d+\\.?\\]",
+            "(?m)^\\s*\\[?\\d+\\.\\]?\\s",
+            "\\[text from the 1872 edition\\]"
+          ],
+          "replace": [
+            [
+              "Jer. 23:24.",
+              "Jeremiah 23 24."
+            ]
+          ],
+          "after": "\nOn the Omnipresence of God\n"
+        }
+      ]
+    },
+    {
+      "id": "wesley-knowing-christ",
+      "voice": "Avielh Tolentino, male, Filipino English",
+      "condition": "clean",
+      "audio": [
+        {
+          "source": "a-wesley-knowing-christ",
+          "start": 28.6,
+          "end": 839.6
+        }
+      ],
+      "text": [
+        {
+          "source": "t-wesley",
+          "start": "\"Henceforth know we no man after the flesh",
+          "end": "Father, Son, and Spirit, world without end!",
+          "drop": [
+            "\\[Section numbers.*?Edition\\.\\]",
+            "\\[\\d+\\.?\\]",
+            "(?m)^\\s*\\[?\\d+\\.\\]?\\s",
+            "\\[text from the 1872 edition\\]"
+          ],
+          "replace": [
+            [
+              "2 Cor. 5:16.",
+              "Second Corinthians 5 16."
+            ]
+          ],
+          "after": "\nOn Knowing Christ after the Flesh\n"
+        }
+      ]
+    },
+    {
+      "id": "wesley-worldly-folly",
+      "voice": "laurencetrask, male, American",
+      "condition": "hall echo added",
+      "audio": [
+        {
+          "source": "a-wesley-worldly-folly",
+          "start": 33.7,
+          "end": 934.7
+        }
+      ],
+      "reverb": "aecho=0.8:0.6:60|110|170|260:0.45|0.32|0.22|0.14",
+      "text": [
+        {
+          "source": "t-wesley",
+          "start": "\"But God said unto him, Thou fool!\"",
+          "end": "Balham, February 19, 1790",
+          "drop": [
+            "\\[Section numbers.*?Edition\\.\\]",
+            "\\[\\d+\\.?\\]",
+            "(?m)^\\s*\\[?\\d+\\.\\]?\\s",
+            "\\[text from the 1872 edition\\]"
+          ],
+          "replace": [
+            [
+              "Luke 12:20.",
+              "Luke 12 20."
+            ]
+          ],
+          "after": "\nOn Worldly Folly\n"
+        }
+      ]
+    },
+    {
+      "id": "wesley-living-without-god",
+      "voice": "AlvinJPrice, male, American",
+      "condition": "clean",
+      "audio": [
+        {
+          "source": "a-wesley-living-without-god",
+          "start": 30.8,
+          "end": 1061.5
+        }
+      ],
+      "text": [
+        {
+          "source": "t-wesley",
+          "start": "\"Without God in the world.\"",
+          "end": "Rotherham, July 6, 1790",
+          "drop": [
+            "\\[Section numbers.*?Edition\\.\\]",
+            "\\[\\d+\\.?\\]",
+            "(?m)^\\s*\\[?\\d+\\.\\]?\\s",
+            "\\[text from the 1872 edition\\]"
+          ],
+          "replace": [
+            [
+              "Eph. 2:12.",
+              "Ephesians 2 verse 12."
+            ]
+          ],
+          "after": "\nOn Living Without God\n"
+        }
+      ]
+    },
+    {
+      "id": "wesley-mourning",
+      "voice": "TriciaG, female, American",
+      "condition": "organ music under the speech (about 16 dB below)",
+      "audio": [
+        {
+          "source": "a-wesley-mourning",
+          "start": 34.5,
+          "end": 974.8
+        }
+      ],
+      "beds": [
+        {
+          "source": "m-organ-hymns",
+          "start": 415.0,
+          "end": 720.0,
+          "gain_db": -14
+        }
+      ],
+      "text": [
+        {
+          "source": "t-wesley",
+          "start": "\"Now he is dead, wherefore should I fast?",
+          "end": "is thy victory?\"",
+          "drop": [
+            "\\[Section numbers.*?Edition\\.\\]",
+            "\\[\\d+\\.?\\]",
+            "(?m)^\\s*\\[?\\d+\\.\\]?\\s",
+            "\\[text from the 1872 edition\\]"
+          ],
+          "replace": [
+            [
+              "2 Sam. 12:23.",
+              "Second Samuel 12 23."
+            ]
+          ],
+          "after": "\nOn Mourning for the Dead [146]\n"
+        }
+      ]
+    },
+    {
+      "id": "wesley-corrupting",
+      "voice": "Bob Scott, male, American",
+      "condition": "room noise and mains hum added (about 13 dB below)",
+      "audio": [
+        {
+          "source": "a-wesley-corrupting",
+          "start": 34.4,
+          "end": 990.0
+        }
+      ],
+      "beds": [
+        {
+          "lavfi": "anoisesrc=color=pink:sample_rate=16000:amplitude=0.03:seed=7",
+          "gain_db": 0
+        },
+        {
+          "lavfi": "sine=frequency=50:sample_rate=16000",
+          "gain_db": -36
+        }
+      ],
+      "text": [
+        {
+          "source": "t-wesley",
+          "start": "\"We are not as many, who corrupt the word of God",
+          "end": "delivered thine own soul.",
+          "drop": [
+            "\\[Section numbers.*?Edition\\.\\]",
+            "\\[\\d+\\.?\\]",
+            "(?m)^\\s*\\[?\\d+\\.\\]?\\s",
+            "\\[text from the 1872 edition\\]"
+          ],
+          "replace": [
+            [
+              "2 Cor. 2:17.",
+              "Second Corinthians 2 17."
+            ]
+          ],
+          "after": "\nOn Corrupting the Word Of God [148]\n"
+        }
+      ]
+    },
+    {
+      "id": "wesley-reproving",
+      "voice": "KHand, female",
+      "condition": "clean",
+      "audio": [
+        {
+          "source": "a-wesley-reproving",
+          "start": 22.9,
+          "end": 1049.6
+        }
+      ],
+      "text": [
+        {
+          "source": "t-wesley",
+          "start": "\"Thou shalt not hate thy brother in thy heart",
+          "end": "Manchester, July 28, 1787",
+          "drop": [
+            "\\[Section numbers.*?Edition\\.\\]",
+            "\\[\\d+\\.?\\]",
+            "(?m)^\\s*\\[?\\d+\\.\\]?\\s",
+            "\\[text from the 1872 edition\\]"
+          ],
+          "replace": [
+            [
+              "Lev. 19:17.",
+              "Leviticus 19 17."
+            ]
+          ],
+          "after": "\nThe Duty of Reproving our Neighbour\n"
+        }
+      ]
+    },
+    {
+      "id": "moody-adoration",
+      "voice": "MaryAnn, female, American",
+      "condition": "room echo and light noise added",
+      "audio": [
+        {
+          "source": "a-moody-adoration",
+          "start": 13.3,
+          "end": 608.3
+        }
+      ],
+      "reverb": "aecho=0.8:0.7:40|75|120:0.35|0.25|0.15",
+      "beds": [
+        {
+          "lavfi": "anoisesrc=color=pink:sample_rate=16000:amplitude=0.012:seed=7",
+          "gain_db": 0
+        }
+      ],
+      "text": [
+        {
+          "source": "t-moody",
+          "start": "This has been defined as the act",
+          "end": "As shining from His face.”",
+          "drop": [
+            "_"
+          ],
+          "replace": [],
+          "after": "CHAPTER II."
+        }
+      ]
+    },
+    {
+      "id": "service-70min",
+      "voice": "MaryAnn (teaching) then dexter (sermon), with organ between",
+      "condition": "a made-up 70-minute service: organ prelude, a teaching, organ, a sermon in two parts, organ postlude; room echo and light noise throughout",
+      "audio": [
+        {
+          "source": "m-organ-hymns",
+          "start": 82.0,
+          "end": 232.0,
+          "fade": 3.0,
+          "gain_db": 2
+        },
+        {
+          "silence": 2.0
+        },
+        {
+          "source": "a-moody-prayers-of-the-bible",
+          "start": 13.3,
+          "end": 1161.4
+        },
+        {
+          "silence": 2.0
+        },
+        {
+          "source": "m-organ-hymns",
+          "start": 263.5,
+          "end": 353.5,
+          "fade": 3.0,
+          "gain_db": 2
+        },
+        {
+          "silence": 2.0
+        },
+        {
+          "source": "a-edwards-sinners-1",
+          "start": 33.0,
+          "end": 1097.2
+        },
+        {
+          "silence": 1.5
+        },
+        {
+          "source": "a-edwards-sinners-2",
+          "start": 27.6,
+          "end": 1630.4
+        },
+        {
+          "silence": 2.0
+        },
+        {
+          "source": "m-organ-hymns",
+          "start": 416.0,
+          "end": 536.0,
+          "fade": 3.0,
+          "gain_db": 2
+        }
+      ],
+      "reverb": "aecho=0.8:0.7:40|75|120:0.35|0.25|0.15",
+      "beds": [
+        {
+          "lavfi": "anoisesrc=color=pink:sample_rate=16000:amplitude=0.01:seed=7",
+          "gain_db": 0
+        }
+      ],
+      "text": [
+        {
+          "source": "t-moody",
+          "start": "Those who have left the deepest impression",
+          "end": "courage, are with Thee?”",
+          "drop": [
+            "_"
+          ],
+          "replace": [
+            [
+              "The Hour of Prayer.",
+              "The Hour of Prayer by Trench."
+            ]
+          ],
+          "after": "CHAPTER I."
+        },
+        {
+          "source": "t-edwards",
+          "start": "Their foot shall slide in due time. Deuteronomy 32:35",
+          "end": "mountain, lest you be consumed.\"",
+          "drop": [
+            "\\[\\d+\\]",
+            "(?m)^\\s*\\d+\\.\\s"
+          ],
+          "replace": [
+            [
+              "Deuteronomy 32:35",
+              "Deuteronomy chapter 32 verse 35"
+            ]
+          ],
+          "after": "Sinners in the Hands of an Angry God\n\n  Jonathan Edwards"
+        }
+      ]
+    }
+  ]
+}

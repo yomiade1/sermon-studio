@@ -45,7 +45,13 @@ allow = [
 ]
 confidence-threshold = 0.9
 unused-allowed-license = "allow"
-exceptions = []
+exceptions = [
+    # The Rust bindings to whisper.cpp (the speech engine, docs/reference/ENGINE_DECISION.md)
+    # are released under the Unlicense, a public-domain dedication. whisper.cpp itself,
+    # bundled in whisper-rs-sys, is MIT.
+    { crate = "whisper-rs", allow = ["Unlicense"] },
+    { crate = "whisper-rs-sys", allow = ["Unlicense"] },
+]
 
 [licenses.private]
 # Workspace crates are not published; their licence comes from the workspace.

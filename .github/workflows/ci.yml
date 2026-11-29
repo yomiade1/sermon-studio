@@ -51,6 +51,18 @@ jobs:
         # The core crates are empty libraries until their packages land.
         run: cargo nextest run --workspace --exclude ss-app --locked --no-tests=warn
 
+      - name: Cache the speech smoke-test models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ss-speech-models
+          # The hashes are the pins in crates/ss-speech/src/models.rs.
+          key: speech-models-c77c5766f1cef09b-2aa269b785eeb53a
+
+      - name: Speech engine smoke test (whisper.cpp, tiny.en model)
+        # docs/reference/ENGINE_DECISION.md. Downloads only on a cache miss;
+        # the files are checked against their pinned SHA-256 either way.
+        run: bash crates/ss-speech/tests/smoke.sh
+
       - name: Dependency policy
         run: cargo deny --locked check
 
@@ -133,6 +145,15 @@ jobs:
 
       - name: Tests
         run: cargo nextest run --workspace --locked
+
+      - name: Cache the speech smoke-test models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ss-speech-models
+          key: speech-models-c77c5766f1cef09b-2aa269b785eeb53a
+
+      - name: Speech engine smoke test (whisper.cpp built with MSVC, tiny.en model)
+        run: bash crates/ss-speech/tests/smoke.sh
 
       - name: Check the generated bindings are committed
         # The bindings_are_generated test above rewrites ui/src/lib/bindings.ts.
