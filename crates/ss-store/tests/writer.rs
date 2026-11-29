@@ -528,3 +528,72 @@ fn a_thousand_projects_page_quickly() {
     assert!(found.items.iter().any(|p| p.title == "Sermon 99"));
     assert!(found.items.iter().all(|p| p.title.starts_with("Sermon 99")));
 }
+
+#[test]
+fn a_receipt_save_replaces_one_row_in_place_and_is_not_logged() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store_with_projects(dir.path());
+    let (id, _, _) = service_a(&store);
+    let reader = store.reader().unwrap();
+    let keys_of = |manifest: &Value| -> Vec<String> {
+        manifest
+            .get("processing_records")
+            .unwrap()
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(str::to_owned)
+            .collect()
+    };
+    let keys = keys_of(&reader.legacy_manifest(&id).unwrap());
+    let old = reader.receipt(&id, "service/chunks").unwrap().unwrap();
+    assert_eq!(old.get("status").unwrap().as_str(), Some("completed"));
+    let log_before = reader.changes(&id, 0, 1000).unwrap().len();
+
+    let record =
+        json::parse(r#"{"status": "completed", "input_fingerprint": "ab", "chunks": []}"#).unwrap();
+    let applied = store
+        .apply(
+            vec![Change::SetReceipt {
+                project: id.clone(),
+                key: "service/chunks".into(),
+                record: record.clone(),
+            }],
+            Durability::Full,
+        )
+        .unwrap();
+    assert_eq!(applied.logged, vec![None]);
+    assert_eq!(reader.receipt(&id, "service/chunks").unwrap(), Some(record));
+    assert_eq!(reader.changes(&id, 0, 1000).unwrap().len(), log_before);
+    // The key keeps its place among the project's receipts.
+    assert_eq!(keys_of(&reader.legacy_manifest(&id).unwrap()), keys);
+
+    // A new key goes last; an unknown project is refused.
+    store
+        .apply(
+            vec![Change::SetReceipt {
+                project: id.clone(),
+                key: "cut_9/chunks".into(),
+                record: json::parse("{}").unwrap(),
+            }],
+            Durability::Normal,
+        )
+        .unwrap();
+    assert!(reader.receipt(&id, "cut_9/chunks").unwrap().is_some());
+    assert_eq!(
+        keys_of(&reader.legacy_manifest(&id).unwrap())
+            .last()
+            .map(String::as_str),
+        Some("cut_9/chunks")
+    );
+    assert!(reader.receipt(&id, "cut_8/chunks").unwrap().is_none());
+    let refused = store.apply(
+        vec![Change::SetReceipt {
+            project: "job_missing".into(),
+            key: "service/chunks".into(),
+            record: json::parse("{}").unwrap(),
+        }],
+        Durability::Normal,
+    );
+    assert!(matches!(refused, Err(StoreError::NotFound { .. })));
+}

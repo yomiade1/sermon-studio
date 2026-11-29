@@ -113,3 +113,48 @@ Bible references, cues, section labels and proposals have no other differences. 
 - **Golden cases that differ (24 of 499 references and 7 of 573 cue lines in `common/text_analysis_cases.json`):** every case that holds an error: references with one of those spellings, and the cue lines that contain them (each case says `"error": "StopIteration"`). The test checks that each holds `ſ`, `İ` or `ı`.
 - **Why:** one unusual letter in a transcript should not stop a recording from being processed.
 - **Stored data:** none. 1.1.1 could not store a result for such a recording.
+
+## P2-05 Pipeline and checkpoints
+
+Receipts keep 1.1.1's shape, key names and fingerprints: every `input_fingerprint`, chunk `digest`, and the `service/transcript` and `service/proposals` data fingerprints in the golden manifests are reproduced from the same values, and 1.1.1's own chunk records for all four fixtures join to its `service_segments.json` line for line (`crates/ss-pipeline/tests/service.rs`). The entries below change what new processing does.
+
+### 1. Chunks end at silences and are joined by word times: PROPOSED
+
+- **1.1.1** (`core/chunks.py:37-81`, `timing-ownership-v1`) cuts chunks at exactly every 300 s, keeps each recognised line whose midpoint falls in its chunk, and folds a line that overlaps the one before it by removing the longest run of repeated words. Words are lost or doubled where chunks meet (`docs/reference/ENGINE_DECISION.md`, section 1: 11 to 12 runs of 3 or more words on the benchmark, up to 19 words).
+- **Rebuild** (`ss_pipeline::chunks`, `word-time-join-v1`) ends each chunk at the quietest half second within 20 s of the five-minute mark (from the waveform peaks), recognises it with 5 s of each neighbour as before, and places the join at the longest pause between the earlier chunk's words in the overlap, at least 1 s from its edges. Each word is kept by the chunk on its side of the join, by its midpoint. Nothing is merged by text, so a phrase said twice is kept twice. Chunk records hold every word's start, end and probability.
+- **Why:** the join bug is in the rule, not the engine (ENGINE_DECISION, section 4.2). On the golden fixtures, with every chunk's lines split and timed differently and words cut by a window's edge garbled, no word is lost or doubled.
+- **Stored data:** a new `service/chunks` (and `<cut>/chunks`) record has `"algorithm": "word-time-join-v1"`, its own `identity`, `inputs`, and chunks with `start_ms`, `end_ms`, `window_ms` and `segments` with `words`. 1.1.1 finds the identity differs and starts that stage again if it is reopened there; it never misreads the record. 1.1.1 records already on disk are not rewritten until the rebuild continues that stage (entry 3).
+
+### 2. The sermon is the service's words, not a second recognition: PROPOSED
+
+- **1.1.1** (`core/pipeline.py:415-538`, `process_cut_transcription`) cuts `sermon.mp3` and recognises it again from the start (a second pass over the sermon).
+- **Rebuild** (`ss_pipeline::stages::sermon_transcript`) takes the words the service recognition heard inside the approved bounds, by each word's midpoint, with cue and word times from the cut start as 1.1.1 stores them. Nothing is recognised again (PLAN section 8: one pass over the service, no second pass for the sermon). Where the service has no word times (it was recognised by 1.1.1), the sermon is recognised in chunks that follow the service's, each hearing 5 s past the bounds; when the bounds move later, a chunk is recognised again only if its new bounds go more than 1 s past what it heard, and otherwise its words are cut to the new bounds.
+- **Why:** recognition is the slowest step; the second pass doubled it for the sermon. Hearing past the bounds means the first and last words are not cut in half.
+- **Stored data:** `<cut>/transcript` receipts have `inputs` `{algorithm: "sermon-slice-v1", service_chunks, start, end}` (or `"sermon-chunks-v1"` with the audio and recognition), and no artifacts, since there is no second audio file to hash. The text at a sermon's very first and last words can differ from what 1.1.1 would have heard from `sermon.mp3`. Edited text is untouched (invariant 2): an edited cut keeps its text for the same bounds and refuses other bounds, as 1.1.1 does.
+
+### 3. Finished 1.1.1 chunks are kept without 1.1.1's identity: PROPOSED
+
+- **1.1.1** reuses a chunk record only when its identity, the fingerprint of the audio, length, bounds, recognition settings, model files and engine versions (`faster-whisper`, `ctranslate2`), matches exactly.
+- **Rebuild** cannot make 1.1.1's identity (it has another engine), so it keeps a 1.1.1 `service/chunks` record when the `service/audio` receipt names the same `full_service.mp3` (by SHA-256), every chunk has 1.1.1's 300 s geometry for the working audio's length, and every digest holds; for `<cut>/chunks`, also when the cut's `audio_bounds` equal its bounds. The kept chunks are joined among themselves with 1.1.1's rule, so their lines are 1.1.1's; recognition goes on from the end of the last one, and the next chunk keeps only words after the last kept line.
+- **Why:** a project 1.1.1 stopped half-way continues without redoing finished chunks (COMPATIBILITY: "Honour them so finished work is not redone").
+- **Stored data:** the continued record keeps the 1.1.1 chunks byte for byte, with `"provenance": "legacy"` added, followed by new chunks. A transcript can hold 1.1.1's lines (no word times) and new words; ENGINE_DECISION section 7, item 6 already says old projects keep their recognised text.
+
+### 4. A finished 1.1.1 service transcript stands whatever its engine settings: PROPOSED
+
+- **1.1.1** (`reconcile_processing`) marks `service/transcript` invalid, and recognises the service again, when the recognition settings or engine versions in its receipt differ from the current ones.
+- **Rebuild** keeps a `service/transcript` receipt with 1.1.1's `recognition-v1` inputs (or none) when it names the same `full_service.mp3`, its data fingerprint matches the project's lines, and its file is unchanged. Its own receipts (`recognition-whisper-v1`) must match exactly.
+- **Why:** every 1.1.1 receipt names `faster-whisper` and `ctranslate2`, which the rebuild never has, so every imported project would be recognised again.
+- **Stored data:** none rewritten.
+
+### 5. Recognition receipts leave out the device and thread count: PROPOSED
+
+- **1.1.1** (`recognition_inputs`) puts every option, `device`, `compute_type` and `cpu_threads` among them, into the recognition receipt, so changing threads redoes recognition.
+- **Rebuild** (`recognition_inputs`) records the model's id and SHA-256 and the settings that change the words (language, beam size, vocabulary prompt, carried context), with `"algorithm": "recognition-whisper-v1"` and `"engine": "whisper.cpp"`.
+- **Why:** the graphics-card fall-back to the processor (P2-03) must not throw away finished chunks.
+- **Stored data:** new receipts only. 1.1.1 sees the recognition inputs differ from its own, which it would for any rebuild recognition.
+
+### 6. Receipts over times use whole milliseconds: PROPOSED
+
+- **1.1.1** fingerprints its float seconds, including drift such as `371.40999999999997`.
+- **Rebuild** keeps times as whole milliseconds (P1-04 entry 5), so the `service/transcript` data fingerprint, the `segments` fingerprint in `service/proposals` and the proposals' evidence times are computed from `371.41`. To the millisecond the proposals are 1.1.1's (`proposals_use_the_working_audio_length`).
+- **Stored data:** new receipts only. Receipts 1.1.1 wrote are kept and compared with the same values 1.1.1 had.

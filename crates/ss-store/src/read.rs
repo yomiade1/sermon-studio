@@ -360,6 +360,24 @@ impl Reader {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// One processing receipt (1.1.1 `processing_records[key]`), if the
+    /// project has one under `key`.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors, or a damaged stored value.
+    pub fn receipt(&self, project: &str, key: &str) -> Result<Option<Value>> {
+        let text: Option<String> = self
+            .conn
+            .prepare_cached("SELECT record FROM receipts WHERE project = ?1 AND key = ?2")?
+            .query_row(params![project, key], |r| r.get(0))
+            .optional()?;
+        match text {
+            Some(text) => Ok(Some(json::parse(&text)?)),
+            None => Ok(None),
+        }
+    }
+
     /// A remembered checksum, if the size and modified time still match.
     ///
     /// # Errors

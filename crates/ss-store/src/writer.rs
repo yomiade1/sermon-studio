@@ -75,6 +75,15 @@ pub enum Change {
     /// Drops a project's oldest change-log entries beyond `keep`, except
     /// any a named version points at.
     CompactChanges { project: String, keep: i64 },
+    /// Saves one processing receipt (1.1.1 `processing_records[key]`),
+    /// replacing the one with the same key and keeping its position. Not
+    /// logged: a receipt says what the pipeline did, not what a person
+    /// changed, so it is never undone.
+    SetReceipt {
+        project: String,
+        key: String,
+        record: Value,
+    },
 }
 
 /// What a request did: for each change, the change-log position it was
@@ -531,6 +540,33 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
                    AND seq NOT IN (SELECT change_seq FROM versions WHERE project = ?1)",
             )?
             .execute(params![project, (*keep).max(0)])?;
+            Ok(None)
+        }
+        Change::SetReceipt {
+            project,
+            key,
+            record,
+        } => {
+            let text_of = |k: &str| record.get(k).and_then(Value::as_str).map(str::to_owned);
+            // The same text form the importer stores.
+            let n = conn
+                .prepare_cached(
+                    "INSERT INTO receipts (project, key, position, status, input_fingerprint, record)
+                     SELECT ?1, ?2, (SELECT COALESCE(MAX(position), -1) + 1 FROM receipts WHERE project = ?1), ?3, ?4, ?5
+                     WHERE EXISTS (SELECT 1 FROM projects WHERE id = ?1)
+                     ON CONFLICT(project, key) DO UPDATE SET status = excluded.status,
+                       input_fingerprint = excluded.input_fingerprint, record = excluded.record",
+                )?
+                .execute(params![
+                    project,
+                    key,
+                    text_of("status"),
+                    text_of("input_fingerprint"),
+                    json::python_indented_json(record, 0),
+                ])?;
+            if n == 0 {
+                return Err(StoreError::NotFound { what: "recording" });
+            }
             Ok(None)
         }
     }
