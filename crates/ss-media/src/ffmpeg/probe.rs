@@ -9,7 +9,8 @@
 //! audio stream's first sample, while `-ss` on the original counts from the
 //! file's start.
 //!
-//! Here the probe picks one audio stream, by its index in the file, and one
+//! Here the probe picks one audio stream, the one FFmpeg would choose by
+//! itself (so the review audio is 1.1.1's), by its index in the file, and one
 //! timeline: zero is the file's start time, as `-ss` counts it. Every later
 //! step maps that stream with `-map 0:<index>` and pads the start with
 //! silence when the audio begins after the file does, so a sample's position
@@ -198,12 +199,17 @@ fn parse(json: &[u8]) -> Result<MediaInfo> {
         .streams
         .iter()
         .any(|s| s.codec_type.as_deref() == Some("video") && s.disposition.attached_pic == 0);
-    // The first stream marked as the default, else the first.
-    let chosen = audio
-        .iter()
-        .find(|s| s.disposition.default != 0)
-        .or_else(|| audio.first())
-        .ok_or(MediaError::NoAudio)?;
+    // FFmpeg's own automatic choice, which 1.1.1's review audio used: a
+    // stream marked as the default first, then the most channels, then the
+    // earliest (fftools/ffmpeg_mux_init.c, map_auto_audio).
+    let score = |s: &ProbeStream| (s.disposition.default != 0, s.channels.unwrap_or(0));
+    let mut chosen: Option<&ProbeStream> = None;
+    for s in &audio {
+        if chosen.is_none_or(|c| score(s) > score(c)) {
+            chosen = Some(s);
+        }
+    }
+    let chosen = chosen.ok_or(MediaError::NoAudio)?;
 
     let origin_seconds = seconds(format.start_time.as_ref()).unwrap_or(0.0);
     let stream_duration = seconds(chosen.duration.as_ref());
@@ -266,13 +272,32 @@ mod tests {
     }
 
     #[test]
-    fn without_a_default_the_first_audio_stream_is_used() {
+    fn without_a_default_the_most_channels_win_then_the_earliest() {
         let json = TWO_TRACKS.replace(
             r#""default": 1, "attached_pic": 0}}
         ],"#,
             r#""default": 0, "attached_pic": 0}}
         ],"#,
         );
+        assert_eq!(
+            probe(&json).unwrap().audio.index,
+            2,
+            "six channels beat two"
+        );
+        let same = json.replace(r#""channels": 6"#, r#""channels": 2"#);
+        assert_eq!(
+            probe(&same).unwrap().audio.index,
+            1,
+            "a tie goes to the earliest"
+        );
+    }
+
+    #[test]
+    fn a_default_stream_beats_more_channels() {
+        let json = TWO_TRACKS
+            .replace(r#""channels": 2, "start_time": "0.021333", "duration": "60.000000", "disposition": {"default": 0"#,
+                     r#""channels": 2, "start_time": "0.021333", "duration": "60.000000", "disposition": {"default": 1"#)
+            .replace(r#""duration": "59.5", "disposition": {"default": 1"#, r#""duration": "59.5", "disposition": {"default": 0"#);
         assert_eq!(probe(&json).unwrap().audio.index, 1);
     }
 
