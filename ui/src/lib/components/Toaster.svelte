@@ -133,7 +133,13 @@
 	}
 	@media (forced-colors: active) {
 		.toast {
+			forced-color-adjust: none;
+			background: Canvas;
+			color: CanvasText;
 			border: 1px solid CanvasText;
+		}
+		.toast :global(:focus-visible) {
+			outline-color: Highlight;
 		}
 	}
 </style>

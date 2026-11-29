@@ -55,7 +55,7 @@ describe('tokens.css and tokens.ts agree', () => {
 	});
 
 	it('forced colours use system colours only', () => {
-		const b = mediaBlock('(forced-colors: active)', ':root');
+		const b = mediaBlock('(forced-colors: active)', ':root:root:root');
 		for (const [token, value] of Object.entries(forcedColors)) expect(b.get(token), token).toBe(value);
 	});
 

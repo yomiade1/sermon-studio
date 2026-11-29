@@ -101,6 +101,11 @@
 		border-color: var(--danger);
 		border-width: 2px;
 	}
+	.box:has(input:disabled) {
+		background: var(--sunken);
+		border-style: dashed;
+		cursor: not-allowed;
+	}
 	input {
 		flex: 1;
 		min-width: 0;

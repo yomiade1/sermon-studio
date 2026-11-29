@@ -181,9 +181,12 @@
 	--border-strong: var(--text);
 }
 
-/* Windows contrast themes. System colours only; the person's theme decides. */
+/*
+ * Windows contrast themes. System colours only; the person's theme decides.
+ * The repeated :root outranks the dark and higher-contrast selectors above.
+ */
 @media (forced-colors: active) {
-	:root {
+	:root:root:root {
 		--bg: Canvas;
 		--surface: Canvas;
 		--surface-2: Canvas;

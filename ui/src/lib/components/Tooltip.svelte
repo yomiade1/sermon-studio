@@ -115,6 +115,9 @@
 	}
 	@media (forced-colors: active) {
 		.tip {
+			forced-color-adjust: none;
+			background: Canvas;
+			color: CanvasText;
 			border: 1px solid CanvasText;
 		}
 	}
