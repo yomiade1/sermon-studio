@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-library-count"
+description = "Enables the library_count command without any pre-configured scope."
+commands.allow = ["library_count"]
+
+[[permission]]
+identifier = "deny-library-count"
+description = "Denies the library_count command without any pre-configured scope."
+commands.deny = ["library_count"]

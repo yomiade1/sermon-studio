@@ -3,20 +3,74 @@
 //! The interface talks to the core only through the typed commands and events
 //! registered in [`bridge`]. TypeScript bindings for them are generated into
 //! `ui/src/lib/bindings.ts` by the `bindings_are_generated` test.
+//!
+//! Start-up, in order: one copy of the app per person
+//! ([`tauri_plugin_single_instance`]: a second launch focuses the first window
+//! and exits); the log; the library opens in the background, guarded by an
+//! exclusive lock file beside it ([`library::LibraryLock`]); the panic hook;
+//! the window stays hidden until the interface has drawn ([`startup`]).
 #![forbid(unsafe_code)]
 
 pub mod bridge;
 mod error;
+pub mod library;
+pub mod logging;
+mod navigation;
+mod panic;
+pub mod settings;
+pub mod startup;
+#[cfg(any(test, feature = "test-switches"))]
+pub mod testing;
+
+use std::path::PathBuf;
+use std::sync::{Mutex, PoisonError};
+use std::time::Instant;
 
 pub use error::AppError;
 
-use bridge::Bridged;
+use bridge::{Bridged, EventSequence, LibraryChanged};
+use library::Library;
+use startup::{MAIN_WINDOW, Startup};
+use tauri::Manager;
+use tauri_specta::Event;
+
+/// The library file's name in the app's data folder.
+pub const LIBRARY_FILE: &str = "library.sqlite3";
+
+/// What to build the app with.
+#[derive(Debug, Clone)]
+pub struct Options {
+    /// When the app started, for the start-up timings.
+    pub started: Instant,
+    /// The library file. `None` uses [`LIBRARY_FILE`] in the app's data folder.
+    pub library: Option<PathBuf>,
+    /// Write the log to the app's log folder.
+    pub log: bool,
+}
+
+/// Keeps the log writing until the app exits.
+struct LogGuard(Mutex<Option<tracing_appender::non_blocking::WorkerGuard>>);
+
+/// Starts the log in the app's log folder. Problems go to the console: there
+/// is nowhere else to put them yet.
+fn start_log<R: tauri::Runtime>(app: &tauri::App<R>) {
+    let guard = match app.path().app_log_dir() {
+        Ok(dir) => logging::init(&dir)
+            .map_err(|error| eprintln!("{error}"))
+            .ok(),
+        Err(error) => {
+            eprintln!("The log folder could not be found. {error}");
+            None
+        }
+    };
+    app.manage(LogGuard(Mutex::new(guard)));
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), "Sermon Studio started");
+}
 
 /// Builds the app: its state, commands and events on top of a Tauri builder.
 ///
 /// Shared by [`run`] and the tests, so the tests exercise the same wiring as the app.
-/// Events are mounted here rather than in a setup hook, so they work as soon as the
-/// app exists.
+/// Events are mounted as soon as the app is built, before anything can send one.
 ///
 /// # Errors
 ///
@@ -24,15 +78,62 @@ use bridge::Bridged;
 pub fn build<R: Bridged>(
     builder: tauri::Builder<R>,
     context: tauri::Context<R>,
+    options: Options,
 ) -> Result<tauri::App<R>, AppError> {
     let bridge = R::bridge();
     let app = builder
-        .manage(bridge::PingCounter::default())
+        .manage(EventSequence::default())
+        .manage(Startup::new(options.started))
         .invoke_handler(bridge.invoke_handler())
         .build(context)
         .map_err(AppError::Run)?;
     bridge.mount_events(&app);
+    if options.log {
+        start_log(&app);
+    }
+    let path = match options.library {
+        Some(path) => path,
+        None => app
+            .path()
+            .app_data_dir()
+            .map_err(AppError::Run)?
+            .join(LIBRARY_FILE),
+    };
+    app.manage(Library::new(path));
+    // Open the library now, while the web view loads.
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        if handle.state::<Library>().warm().await {
+            let sequence = handle.state::<EventSequence>().next();
+            if let Err(error) = (LibraryChanged { sequence }).emit(&handle) {
+                tracing::warn!(%error, "the library change could not be sent");
+            }
+        }
+    });
     Ok(app)
+}
+
+/// Brings the main window to the front, for a second launch of the app.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn focus_main<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    tracing::info!("a second copy was started; showing this one");
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// The library to use: the test switch's, in a build that has them.
+fn library_override() -> Option<PathBuf> {
+    #[cfg(feature = "test-switches")]
+    {
+        testing::switches::library()
+    }
+    #[cfg(not(feature = "test-switches"))]
+    {
+        None
+    }
 }
 
 /// Opens the main window and runs until the last window closes.
@@ -41,7 +142,110 @@ pub fn build<R: Bridged>(
 ///
 /// Returns [`AppError::Run`] if Tauri cannot start, for example when the web view
 /// runtime is missing.
-pub fn run() -> Result<(), AppError> {
-    build(tauri::Builder::default(), tauri::generate_context!())?.run(|_app, _event| {});
+pub fn run(started: Instant) -> Result<(), AppError> {
+    let builder = tauri::Builder::default();
+    // First, so a second copy hands over and exits before doing anything else.
+    // Elsewhere (Linux, for development) the library lock alone keeps a second
+    // copy from opening the library.
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        focus_main(app);
+    }));
+    let builder = builder.plugin(navigation::plugin());
+    let app = build(
+        builder,
+        tauri::generate_context!(),
+        Options {
+            started,
+            library: library_override(),
+            log: true,
+        },
+    )?;
+    panic::install(app.handle().clone());
+
+    // If the interface never says it has drawn, show the window anyway.
+    let handle = app.handle().clone();
+    let waiter = std::thread::Builder::new()
+        .name("ss-show-anyway".into())
+        .spawn(move || {
+            std::thread::sleep(startup::SHOW_ANYWAY);
+            handle
+                .state::<Startup>()
+                .show(&handle, "the interface did not answer in time");
+        });
+    if let Err(error) = waiter {
+        tracing::warn!(%error, "the window timer could not start");
+    }
+
+    app.run(|app, event| {
+        if let tauri::RunEvent::Exit = event {
+            app.state::<Library>().close();
+            tracing::info!("Sermon Studio closed");
+            if let Some(guard) = app.try_state::<LogGuard>() {
+                drop(
+                    guard
+                        .0
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .take(),
+                );
+            }
+        }
+    });
     Ok(())
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use tauri::ipc::{CallbackFn, InvokeBody};
+    use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
+    use tauri::webview::InvokeRequest;
+    use tauri::{App, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+    use super::*;
+
+    /// The app on the mock runtime, with its library in `dir`.
+    pub fn app(dir: &tempfile::TempDir) -> App<MockRuntime> {
+        build(
+            mock_builder(),
+            tauri::generate_context!(),
+            Options {
+                started: Instant::now(),
+                library: Some(dir.path().join(LIBRARY_FILE)),
+                log: false,
+            },
+        )
+        .unwrap()
+    }
+
+    pub fn window(app: &App<MockRuntime>, label: &str) -> WebviewWindow<MockRuntime> {
+        WebviewWindowBuilder::new(app, label, WebviewUrl::default())
+            .build()
+            .unwrap()
+    }
+
+    pub fn invoke(
+        window: &WebviewWindow<MockRuntime>,
+        cmd: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value, serde_json::Value> {
+        let url = if cfg!(windows) {
+            "http://tauri.localhost"
+        } else {
+            "tauri://localhost"
+        };
+        get_ipc_response(
+            window,
+            InvokeRequest {
+                cmd: cmd.into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: url.parse().unwrap(),
+                body: InvokeBody::Json(body),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        )
+        .map(|body| body.deserialize::<serde_json::Value>().unwrap())
+    }
 }

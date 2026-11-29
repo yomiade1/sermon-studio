@@ -16,6 +16,12 @@ ignore = [
     # `paste` is a finished compile-time macro crate with no known vulnerability. It
     # is pulled in by tauri-specta; revisit when tauri-specta drops it.
     { id = "RUSTSEC-2024-0436", reason = "unmaintained compile-time macro used by tauri-specta; no vulnerability" },
+    # zvariant and its parts are the Linux side of tauri-plugin-single-instance. The app
+    # uses that plugin on Windows only, so they are never built; the edge-based graph
+    # still lists them. No vulnerability. Revisit when the plugin moves to zbus 6.
+    { id = "RUSTSEC-2026-0370", reason = "zvariant: Linux-only dependency of a Windows-only plugin; never built; no vulnerability" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names: Linux-only dependency of a Windows-only plugin; never built; no vulnerability" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive: Linux-only dependency of a Windows-only plugin; never built; no vulnerability" },
 ]
 
 [licenses]

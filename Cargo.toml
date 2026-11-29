@@ -38,3 +38,10 @@ codegen-units = 1
 lto = true
 panic = "unwind"
 strip = "symbols"
+
+# Release code without the slow whole-program link steps, for the start-up
+# timing in CI (P1-08). Never used to ship.
+[profile.startup]
+inherits = "release"
+lto = false
+codegen-units = 16
