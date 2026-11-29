@@ -3659,6 +3659,11 @@ dependencies = [
  "serde",
  "serde_json",
  "ss-core",
+ "ss-media",
+ "ss-speech",
+ "ss-store",
+ "tempfile",
+ "thiserror 2.0.21",
  "tracing",
 ]
 
