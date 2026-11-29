@@ -1,0 +1,53 @@
+/*
+ * Base styles shared by every page. Import after tokens.css.
+ * The app shell (P1-08) imports both once in the root layout.
+ */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 400 var(--fs-base) / 1.45 var(--font-ui);
+	-webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-display);
+	text-wrap: balance;
+}
+
+/* One focus ring everywhere: 2 px in the action colour, 2 px outside the control. */
+:focus-visible {
+	outline: var(--ring-width) solid var(--focus);
+	outline-offset: var(--ring-offset);
+}
+
+/* Hidden on screen, read by screen readers. */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.num {
+	font-variant-numeric: tabular-nums;
+}

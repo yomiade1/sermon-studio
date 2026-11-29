@@ -1,0 +1,9 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "main-window",
+	"description": "What the main window may call. Only the app's own commands and listening to its events; no file, shell or network access.",
+	"local": true,
+	"windows": ["main"],
+	"platforms": ["windows", "linux"],
+	"permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "allow-ping"]
+}

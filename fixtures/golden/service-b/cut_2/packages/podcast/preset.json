@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "preset": "Podcast",
+  "formats": [
+    "audio",
+    "readable"
+  ],
+  "destination": "/tmp/ss-capture-golden/service-b/publications/cut_2/podcast",
+  "name": "Building on the Rock — Part 2-cut_2",
+  "mastering": {
+    "enabled": false,
+    "target_lufs": -18.0,
+    "peak_dbtp": -2.0,
+    "noise_reduction": false,
+    "balance": false,
+    "sample_rate": 48000,
+    "channels": 1
+  },
+  "rights": {
+    "sermon": "",
+    "music": "",
+    "bible_translation": ""
+  },
+  "documents": {
+    "form": "readable",
+    "timestamps": false,
+    "page_size": "Letter",
+    "font_size": 11
+  }
+}

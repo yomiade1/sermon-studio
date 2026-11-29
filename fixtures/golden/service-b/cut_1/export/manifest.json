@@ -1,0 +1,192 @@
+{
+  "cut_id": "cut_1",
+  "cut_name": "Main Sermon",
+  "metadata": {
+    "title": "Building on the Rock — Part 2",
+    "church": "Example Chapel",
+    "preacher": "Renée Example",
+    "service_date": "2026-10-04",
+    "passage": "Proverbs 24:3",
+    "series": "Habits That Hold",
+    "topics": "foundations; “hearing and doing”"
+  },
+  "metadata_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "Building on the Rock — Part 2",
+      "at": 1767268800.125
+    },
+    "church": {
+      "status": "manual",
+      "value": "Example Chapel",
+      "at": 1767268800.125
+    },
+    "preacher": {
+      "status": "manual",
+      "value": "Renée Example",
+      "at": 1767268800.125
+    },
+    "service_date": {
+      "status": "manual",
+      "value": "2026-10-04",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "approved inference",
+      "value": "Proverbs 24:3",
+      "candidate": {
+        "field": "passage",
+        "value": "Proverbs 24:3",
+        "start": 271.47,
+        "end": 301.12,
+        "evidence": " Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way.",
+        "status": "inferred; unconfirmed",
+        "method": "spoken-cue heuristic"
+      },
+      "at": 1767268800.125
+    },
+    "series": {
+      "status": "manual",
+      "value": "Habits That Hold",
+      "at": 1767268800.125
+    },
+    "topics": {
+      "status": "manual",
+      "value": "foundations; “hearing and doing”",
+      "at": 1767268800.125
+    }
+  },
+  "passage_review": [
+    {
+      "id": "a790862dc2630d177015d385bb1bb774af5134e005e6f056589150e8a29e4968",
+      "kind": "Scripture",
+      "label": "Matthew 7",
+      "start": 12.0,
+      "end": 39.66,
+      "evidence": "Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "7b20d240bbcfe39d61caac1ce4d535c2a0a535f30e1a8c0f81b35197736c81f3",
+      "kind": "Scripture",
+      "label": "Matthew 7:24",
+      "start": 12.0,
+      "end": 39.66,
+      "evidence": "Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "01f72b9174aa10cd11f5fa6e4adf2dd5a0b894893d9652ea48456ccb7beab5e1",
+      "kind": "Scripture",
+      "label": "James 1:22",
+      "start": 226.89,
+      "end": 251.91,
+      "evidence": "James says something similar. Be doers of the word, and not only hearers, fooling yourselves. That is James 1:22.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "b5ff482576af85a4cd6f3910880ce1beef005519f60ef0461f971f65b8041264",
+      "kind": "Scripture",
+      "label": "Romans 8:28",
+      "start": 344.40999999999997,
+      "end": 369.44,
+      "evidence": "Romans chapter eight, verse twenty-eight reminds us that all things work together for good for those who love God.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "40e2f0c327a65a2f9c83bacf05166fa632115364b676e11dc6c0c181675cff93",
+      "kind": "Scripture",
+      "label": "1 Corinthians 3:11",
+      "start": 403.17,
+      "end": 436.1,
+      "evidence": "Paul writes in 1 Corinthians 3:11 that no one can lay any other foundation than the one that has been laid, which is Jesus Christ.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "06302dfc7bb7816a6f6eee6788eeeb27d25e71241dc3f99e95d47e296780c6b3",
+      "kind": "Scripture",
+      "label": "Habakkuk 3:17",
+      "start": 680.37,
+      "end": 711.99,
+      "evidence": "That is Habakkuk 3:17-18. It is one of the bravest prayers in the whole Bible, prayed with an empty field in front of him.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "de2fe437915413d583074a861931b1145f68919d0f95448b317e0ffa17a21cd6",
+      "kind": "Scripture",
+      "label": "Psalm 46",
+      "start": 712.39,
+      "end": 744.0,
+      "evidence": "Psalm 46 says God is our refuge and strength, a very present help in trouble. Therefore we won’t be afraid, though the earth changes.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "4739598580ec3e503b2b5d958bb5d188d8548cc51abac351ab8d59c8e809b6a7",
+      "kind": "Scripture",
+      "label": "Second Timothy 3:6",
+      "start": 744.4,
+      "end": 774.7,
+      "evidence": "Second Timothy chapter three verse sixteen tells us every Scripture is profitable for teaching and for instruction. It is a tool for building.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "bfa06d366fc58512a9bf8d4089e1e4a380766c78ea50a059ca34a926e06df30d",
+      "kind": "Scripture",
+      "label": "Matthew 7",
+      "start": 775.1,
+      "end": 809.35,
+      "evidence": "So here is the practice for this week. Read Matthew 7 again, and ask one question. What have I heard that I have not yet done?",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "a94febcb0e1378fe57906ac6576c0a2b60501ca59e9805890fd7b02c8c6c1087",
+      "kind": "Scripture",
+      "label": "Song of Songs 2:4",
+      "start": 868.51,
+      "end": 901.44,
+      "evidence": "Song of Songs 2:4 talks about a banner of love over us. Whatever you build this week, you build under that banner, not under fear.",
+      "confirmed": false,
+      "note": ""
+    }
+  ],
+  "source_file": "/tmp/ss-capture-golden/service-b/media/service-b.flac",
+  "service_duration_seconds": 2100.0,
+  "sermon_start_seconds": 1018.0,
+  "sermon_end_seconds": 2100.0,
+  "sermon_duration_seconds": 1082.0,
+  "sermon_duration_human": "18 min",
+  "exported_at": "2026-01-01 12:00:00",
+  "word_count": 823,
+  "character_count": 4318,
+  "bible_references_detected": [
+    "Matthew 7",
+    "Matthew 7:24",
+    "James 1:22",
+    "Romans 8:28",
+    "1 Corinthians 3:11",
+    "Habakkuk 3:17",
+    "Psalm 46",
+    "Second Timothy 3:6",
+    "Matthew 7",
+    "Song of Songs 2:4"
+  ],
+  "human_edited": true,
+  "transcript_provenance": "recognized",
+  "transcript_versions": [],
+  "readable_polishing": [],
+  "files": {
+    "audio": "sermon.mp3",
+    "transcript_readable": "transcript.txt",
+    "transcript_timestamped": "transcript_timestamped.txt",
+    "subtitles_srt": "sermon.srt"
+  }
+}

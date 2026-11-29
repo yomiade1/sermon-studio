@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "metadata": {
+    "title": "The Patient Farmer",
+    "church": "Example Chapel",
+    "preacher": "Pat Example",
+    "service_date": "2026-03-15",
+    "passage": "James 5:7",
+    "series": "Letters to the Scattered",
+    "topics": "patience, hope"
+  },
+  "approved_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "The Patient Farmer",
+      "at": 1767268800.125
+    },
+    "church": {
+      "status": "manual",
+      "value": "Example Chapel",
+      "at": 1767268800.125
+    },
+    "preacher": {
+      "status": "manual",
+      "value": "Pat Example",
+      "at": 1767268800.125
+    },
+    "service_date": {
+      "status": "manual",
+      "value": "2026-03-15",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "approved inference",
+      "value": "James 5:7",
+      "candidate": {
+        "field": "passage",
+        "value": "James 5:7",
+        "start": 570.0,
+        "end": 584.51,
+        "evidence": " Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+        "status": "inferred; unconfirmed",
+        "method": "spoken-cue heuristic"
+      },
+      "at": 1767268800.125
+    },
+    "series": {
+      "status": "manual",
+      "value": "Letters to the Scattered",
+      "at": 1767268800.125
+    },
+    "topics": {
+      "status": "manual",
+      "value": "patience, hope",
+      "at": 1767268800.125
+    }
+  },
+  "rights": {
+    "sermon": "Shared with the preacher's permission (synthetic example).",
+    "music": "",
+    "bible_translation": "Paraphrased; no translation quoted."
+  }
+}

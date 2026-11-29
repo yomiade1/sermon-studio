@@ -1,0 +1,490 @@
+[
+  {
+    "start": 568.0,
+    "end": 1791.6,
+    "confidence": 0.9,
+    "level": "High",
+    "reasons": [
+      "About 18 minutes of talking, which is a typical sermon length.",
+      "It starts with: scripture reading.",
+      "Music or singing comes just before the start.",
+      "It ends with: closing / song / benediction. Any closing prayer or invitation is included."
+    ],
+    "evidence": [
+      {
+        "time": 570.0,
+        "label": "Scripture reading",
+        "kind": "scripture",
+        "text": "Our Scripture reading this morning is from James chapter five, verses seven through eleven."
+      },
+      {
+        "time": 644.0,
+        "label": "Prayer",
+        "kind": "prayer",
+        "text": "Let us pray. Heavenly Father, open our ears and our hearts to your word this morning."
+      },
+      {
+        "time": 668.0,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting."
+      },
+      {
+        "time": 849.58,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up."
+      },
+      {
+        "time": 1119.52,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once."
+      },
+      {
+        "time": 1245.02,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope."
+      },
+      {
+        "time": 1307.54,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up."
+      },
+      {
+        "time": 1772.0,
+        "label": "Closing / song / benediction",
+        "kind": "end",
+        "text": "May the Lord bless you and keep you this week. Go in peace."
+      }
+    ],
+    "start_alternatives": [
+      {
+        "time": 270.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Sing it out, sing it out, the day has come ♪"
+      },
+      {
+        "time": 275.36,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Morning light is breaking over every hill ♪"
+      },
+      {
+        "time": 279.26,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Every valley waking, every field is still ♪"
+      },
+      {
+        "time": 283.16,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Sing it out, sing it out, the night is gone ♪"
+      },
+      {
+        "time": 324.56,
+        "label": "Announcements",
+        "kind": "other",
+        "text": "A few announcements before we go on. This week we have the youth group on Wednesday evening at seven in the fellowship hall."
+      },
+      {
+        "time": 346.33,
+        "label": "Announcements",
+        "kind": "other",
+        "text": "There is a sign-up sheet at the back for the community meal next Sunday. Please write your name down if you can bring a dish to share."
+      },
+      {
+        "time": 371.81,
+        "label": "Announcements",
+        "kind": "other",
+        "text": "The bulletin has the details for the gardening morning on Saturday. We will meet at nine and finish by noon, and gloves will be provided."
+      },
+      {
+        "time": 395.44,
+        "label": "Announcements",
+        "kind": "other",
+        "text": "If you would like to give, the offering boxes are by the doors as you leave, and there is information about giving online in the bulletin."
+      },
+      {
+        "time": 425.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Slow and steady grows the seed ♪"
+      },
+      {
+        "time": 428.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Rain and sun are all it needs ♪"
+      },
+      {
+        "time": 432.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 437.76,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 442.72,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Slow and steady grows the seed ♪"
+      },
+      {
+        "time": 446.62,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Rain and sun are all it needs ♪"
+      },
+      {
+        "time": 450.52,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 455.48,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 460.44,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Slow and steady grows the seed ♪"
+      },
+      {
+        "time": 464.34000000000003,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Rain and sun are all it needs ♪"
+      },
+      {
+        "time": 468.24,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 473.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 478.15999999999997,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Slow and steady grows the seed ♪"
+      },
+      {
+        "time": 482.06,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Rain and sun are all it needs ♪"
+      },
+      {
+        "time": 485.96000000000004,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 490.91999999999996,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 495.88,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Slow and steady grows the seed ♪"
+      },
+      {
+        "time": 499.78,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Rain and sun are all it needs ♪"
+      },
+      {
+        "time": 503.68,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 508.64,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 513.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Slow and steady grows the seed ♪"
+      },
+      {
+        "time": 517.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Rain and sun are all it needs ♪"
+      },
+      {
+        "time": 521.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 526.36,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 531.3199999999999,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Slow and steady grows the seed ♪"
+      },
+      {
+        "time": 535.22,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Rain and sun are all it needs ♪"
+      },
+      {
+        "time": 539.12,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 544.08,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Wait and see, wait and see, what love can grow ♪"
+      },
+      {
+        "time": 549.04,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Slow and steady grows the seed ♪"
+      },
+      {
+        "time": 552.94,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Rain and sun are all it needs ♪"
+      },
+      {
+        "time": 570.0,
+        "label": "Scripture reading",
+        "kind": "scripture",
+        "text": "Our Scripture reading this morning is from James chapter five, verses seven through eleven."
+      },
+      {
+        "time": 570.0,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Our Scripture reading this morning is from James chapter five, verses seven through eleven."
+      },
+      {
+        "time": 628.2,
+        "label": "Scripture reading",
+        "kind": "scripture",
+        "text": "This is the word of the Lord. Thanks be to God."
+      },
+      {
+        "time": 644.0,
+        "label": "Prayer",
+        "kind": "prayer",
+        "text": "Let us pray. Heavenly Father, open our ears and our hearts to your word this morning."
+      },
+      {
+        "time": 668.0,
+        "label": "Bible opening",
+        "kind": "start",
+        "text": "If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting."
+      },
+      {
+        "time": 668.0,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting."
+      },
+      {
+        "time": 849.58,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up."
+      }
+    ],
+    "end_alternatives": [
+      {
+        "time": 1569.71,
+        "label": "Announcements",
+        "kind": "other",
+        "text": "Write it on the card in your bulletin if that helps, and keep the card somewhere you will see it on Thursday, when the week gets long."
+      },
+      {
+        "time": 1642.0,
+        "label": "Prayer",
+        "kind": "prayer",
+        "text": "As we close, let us pray together."
+      },
+      {
+        "time": 1642.0,
+        "label": "Closing / song / benediction",
+        "kind": "end",
+        "text": "As we close, let us pray together."
+      },
+      {
+        "time": 1670.3899999999999,
+        "label": "Amen / end of prayer",
+        "kind": "amen",
+        "text": "Strengthen our hearts this week and keep us faithful in the small things. In Jesus' name. Amen."
+      },
+      {
+        "time": 1690.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1693.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1697.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Our strength renewed, our hearts restored ♪"
+      },
+      {
+        "time": 1701.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1705.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1709.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1713.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Our strength renewed, our hearts restored ♪"
+      },
+      {
+        "time": 1717.3,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1721.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1725.1,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1729.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Our strength renewed, our hearts restored ♪"
+      },
+      {
+        "time": 1732.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1736.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1740.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1744.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Our strength renewed, our hearts restored ♪"
+      },
+      {
+        "time": 1748.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1752.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1756.3,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1760.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Our strength renewed, our hearts restored ♪"
+      },
+      {
+        "time": 1764.1,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ We will wait upon the Lord ♪"
+      },
+      {
+        "time": 1772.0,
+        "label": "Closing / song / benediction",
+        "kind": "end",
+        "text": "May the Lord bless you and keep you this week. Go in peace."
+      }
+    ],
+    "run_start": 570.0,
+    "run_end": 1680.0
+  }
+]

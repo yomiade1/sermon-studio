@@ -1,0 +1,32 @@
+{
+  "parts": [
+    "[Content_Types].xml",
+    "_rels/.rels",
+    "word/_rels/document.xml.rels",
+    "word/document.xml",
+    "word/styles.xml",
+    "word/footer1.xml"
+  ],
+  "paragraphs": [
+    {
+      "style": "Title",
+      "text": "Sound check"
+    },
+    {
+      "style": "Metadata",
+      "text": "Section: Sermon"
+    },
+    {
+      "style": "Metadata",
+      "text": "Transcript: Easy to read"
+    },
+    {
+      "style": "Normal",
+      "text": ""
+    },
+    {
+      "style": "Normal",
+      "text": "Testing, one, two, three. John 3:16 is a verse many people know."
+    }
+  ]
+}

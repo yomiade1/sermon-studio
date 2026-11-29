@@ -1,0 +1,58 @@
+{
+  "reference": "SS-FCA1-62AC",
+  "folder_name": "Building on the Rock — Part 2-cut_2",
+  "plan_files": [
+    "sermon.wav",
+    "transcript.txt",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "sizes": {
+    "checksums.json": 502,
+    "manifest.json": 1028,
+    "metadata.json": 1619,
+    "preset.json": 608,
+    "sermon.wav": 112896102,
+    "transcript.txt": 3374
+  },
+  "options": {
+    "schema": 1,
+    "preset": "Podcast",
+    "formats": [
+      "audio",
+      "readable"
+    ],
+    "destination": "/tmp/ss-capture-golden/service-b/publications/cut_2/podcast",
+    "name": "Building on the Rock — Part 2-cut_2",
+    "mastering": {
+      "enabled": false,
+      "target_lufs": -18.0,
+      "peak_dbtp": -2.0,
+      "noise_reduction": false,
+      "balance": false,
+      "sample_rate": 48000,
+      "channels": 1
+    },
+    "rights": {
+      "sermon": "",
+      "music": "",
+      "bible_translation": ""
+    },
+    "documents": {
+      "form": "readable",
+      "timestamps": false,
+      "page_size": "Letter",
+      "font_size": 11
+    }
+  },
+  "payload_names": [
+    "recognized.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "transcript.txt",
+    "transcript_timestamped.txt",
+    "verbatim.txt"
+  ]
+}

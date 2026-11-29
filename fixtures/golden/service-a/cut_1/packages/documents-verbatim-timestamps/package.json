@@ -1,0 +1,61 @@
+{
+  "reference": "VOLATILE",
+  "folder_name": "verbatim-with-times",
+  "plan_files": [
+    "verbatim.txt",
+    "transcript.docx",
+    "transcript.pdf",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "sizes": {
+    "checksums.json": 595,
+    "manifest.json": 753,
+    "metadata.json": 1502,
+    "preset.json": 624,
+    "transcript.docx": 5823,
+    "transcript.pdf": "VOLATILE",
+    "verbatim.txt": 7399
+  },
+  "options": {
+    "schema": 1,
+    "preset": "Church Website",
+    "formats": [
+      "verbatim",
+      "docx",
+      "pdf"
+    ],
+    "destination": "/tmp/ss-capture-golden/service-a/publications/cut_1/documents-verbatim-timestamps",
+    "name": "verbatim-with-times",
+    "mastering": {
+      "enabled": false,
+      "target_lufs": -18.0,
+      "peak_dbtp": -2.0,
+      "noise_reduction": false,
+      "balance": false,
+      "sample_rate": 48000,
+      "channels": 2
+    },
+    "rights": {
+      "sermon": "",
+      "music": "",
+      "bible_translation": ""
+    },
+    "documents": {
+      "form": "verbatim",
+      "timestamps": true,
+      "page_size": "A4",
+      "font_size": 12
+    }
+  },
+  "payload_names": [
+    "recognized.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "transcript.txt",
+    "transcript_timestamped.txt",
+    "verbatim.txt"
+  ]
+}

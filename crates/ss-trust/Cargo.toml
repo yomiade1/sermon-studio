@@ -1,0 +1,15 @@
+[package]
+name = "ss-trust"
+description = "Sermon Studio: signatures, updates, credentials and diagnostics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

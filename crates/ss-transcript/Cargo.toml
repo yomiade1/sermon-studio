@@ -1,0 +1,15 @@
+[package]
+name = "ss-transcript"
+description = "Sermon Studio: transcript editing model, cue alignment, review queue, vocabulary, speakers and versions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

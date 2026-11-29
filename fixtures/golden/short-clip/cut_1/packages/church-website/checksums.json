@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "algorithm": "SHA-256",
+  "sha256": {
+    "sermon.srt": "9d55100487379c5374f3abf451bdfe7f6d88d3cef3ef15e53238e01be18162ca",
+    "preset.json": "216d11d8d70e523153322f7b034d50a574f49cd9332d0c369d88afe6ec83a52f",
+    "sermon.wav": "4f2a92b9bd21dfd95f4c87101075447c134ec1e9a573b4f7eb1e6f7b9ad20820",
+    "transcript.txt": "e3c68509e8af40f5d338f9bc91532cdca5a20ce3942d25eddd94838ffcf4d944",
+    "manifest.json": "5ddade6a5511744a215aae777beca692ab663e518316063c744bc07782486ea1",
+    "sermon.vtt": "76adb01a2c6fc087582b5f9c3742b041d73be8e9c25154c60cad3dbcfdd55803",
+    "metadata.json": "3517a77282827a049a769d94607f1caa24bd5cc85daf697dd31028f0b8a9e847"
+  }
+}

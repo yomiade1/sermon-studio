@@ -1,0 +1,812 @@
+[
+  {
+    "start": 45.0,
+    "end": 48.5,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 48.9,
+    "end": 52.4,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 52.8,
+    "end": 57.36,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 57.76,
+    "end": 62.32,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 62.72,
+    "end": 66.22,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 66.62,
+    "end": 70.12,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 70.52,
+    "end": 75.08,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 75.48,
+    "end": 80.04,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 80.44,
+    "end": 83.94,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 84.34,
+    "end": 87.84,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 88.24,
+    "end": 92.8,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 93.2,
+    "end": 97.76,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 98.16,
+    "end": 101.66,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 102.06,
+    "end": 105.56,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 105.96,
+    "end": 110.52,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 110.92,
+    "end": 115.48,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 115.88,
+    "end": 119.38,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 119.78,
+    "end": 123.28,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 123.68,
+    "end": 128.24,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 128.64,
+    "end": 133.2,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 133.6,
+    "end": 137.1,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 137.5,
+    "end": 141.0,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 141.4,
+    "end": 145.96,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 146.36,
+    "end": 150.92,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 151.32,
+    "end": 154.82,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 155.22,
+    "end": 158.72,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 159.12,
+    "end": 163.68,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 164.08,
+    "end": 168.64,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 169.04,
+    "end": 172.54,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 172.94,
+    "end": 176.44,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 176.84,
+    "end": 181.4,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 181.8,
+    "end": 186.36,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 186.76,
+    "end": 190.26,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 190.66,
+    "end": 194.16,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 194.56,
+    "end": 199.12,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 199.52,
+    "end": 204.08,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 204.48,
+    "end": 207.98,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 208.38,
+    "end": 211.88,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 212.28,
+    "end": 216.84,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 217.24,
+    "end": 221.8,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 222.2,
+    "end": 225.7,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 226.1,
+    "end": 229.6,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 230.0,
+    "end": 234.56,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 234.96,
+    "end": 239.52,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 239.92,
+    "end": 243.42,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 243.82,
+    "end": 247.32,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 247.72,
+    "end": 252.28,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 252.68,
+    "end": 257.24,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 257.64,
+    "end": 261.14,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 261.54,
+    "end": 265.04,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 265.44,
+    "end": 270.0,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 270.4,
+    "end": 274.96,
+    "text": " ♪ Sing it out, sing it out, the day has come ♪"
+  },
+  {
+    "start": 275.36,
+    "end": 278.86,
+    "text": " ♪ Morning light is breaking over every hill ♪"
+  },
+  {
+    "start": 279.26,
+    "end": 282.76,
+    "text": " ♪ Every valley waking, every field is still ♪"
+  },
+  {
+    "start": 283.16,
+    "end": 287.72,
+    "text": " ♪ Sing it out, sing it out, the night is gone ♪"
+  },
+  {
+    "start": 300.0,
+    "end": 324.16,
+    "text": " Good morning, everyone, and welcome. It is good to see so many of you here today, and a special welcome if this is your first visit."
+  },
+  {
+    "start": 324.56,
+    "end": 345.93,
+    "text": " A few announcements before we go on. This week we have the youth group on Wednesday evening at seven in the fellowship hall."
+  },
+  {
+    "start": 346.33,
+    "end": 371.40999999999997,
+    "text": " There is a sign-up sheet at the back for the community meal next Sunday. Please write your name down if you can bring a dish to share."
+  },
+  {
+    "start": 371.81,
+    "end": 395.04,
+    "text": " The bulletin has the details for the gardening morning on Saturday. We will meet at nine and finish by noon, and gloves will be provided."
+  },
+  {
+    "start": 395.44,
+    "end": 419.6,
+    "text": " If you would like to give, the offering boxes are by the doors as you leave, and there is information about giving online in the bulletin."
+  },
+  {
+    "start": 425.0,
+    "end": 428.5,
+    "text": " ♪ Slow and steady grows the seed ♪"
+  },
+  {
+    "start": 428.9,
+    "end": 432.4,
+    "text": " ♪ Rain and sun are all it needs ♪"
+  },
+  {
+    "start": 432.8,
+    "end": 437.36,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 437.76,
+    "end": 442.32,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 442.72,
+    "end": 446.22,
+    "text": " ♪ Slow and steady grows the seed ♪"
+  },
+  {
+    "start": 446.62,
+    "end": 450.12,
+    "text": " ♪ Rain and sun are all it needs ♪"
+  },
+  {
+    "start": 450.52,
+    "end": 455.08000000000004,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 455.48,
+    "end": 460.03999999999996,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 460.44,
+    "end": 463.94,
+    "text": " ♪ Slow and steady grows the seed ♪"
+  },
+  {
+    "start": 464.34000000000003,
+    "end": 467.84000000000003,
+    "text": " ♪ Rain and sun are all it needs ♪"
+  },
+  {
+    "start": 468.24,
+    "end": 472.8,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 473.2,
+    "end": 477.76,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 478.15999999999997,
+    "end": 481.65999999999997,
+    "text": " ♪ Slow and steady grows the seed ♪"
+  },
+  {
+    "start": 482.06,
+    "end": 485.56,
+    "text": " ♪ Rain and sun are all it needs ♪"
+  },
+  {
+    "start": 485.96000000000004,
+    "end": 490.52,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 490.91999999999996,
+    "end": 495.48,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 495.88,
+    "end": 499.38,
+    "text": " ♪ Slow and steady grows the seed ♪"
+  },
+  {
+    "start": 499.78,
+    "end": 503.28,
+    "text": " ♪ Rain and sun are all it needs ♪"
+  },
+  {
+    "start": 503.68,
+    "end": 508.24,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 508.64,
+    "end": 513.2,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 513.6,
+    "end": 517.1,
+    "text": " ♪ Slow and steady grows the seed ♪"
+  },
+  {
+    "start": 517.5,
+    "end": 521.0,
+    "text": " ♪ Rain and sun are all it needs ♪"
+  },
+  {
+    "start": 521.4,
+    "end": 525.96,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 526.36,
+    "end": 530.92,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 531.3199999999999,
+    "end": 534.8199999999999,
+    "text": " ♪ Slow and steady grows the seed ♪"
+  },
+  {
+    "start": 535.22,
+    "end": 538.72,
+    "text": " ♪ Rain and sun are all it needs ♪"
+  },
+  {
+    "start": 539.12,
+    "end": 543.6800000000001,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 544.08,
+    "end": 548.64,
+    "text": " ♪ Wait and see, wait and see, what love can grow ♪"
+  },
+  {
+    "start": 549.04,
+    "end": 552.54,
+    "text": " ♪ Slow and steady grows the seed ♪"
+  },
+  {
+    "start": 552.94,
+    "end": 556.44,
+    "text": " ♪ Rain and sun are all it needs ♪"
+  },
+  {
+    "start": 570.0,
+    "end": 584.51,
+    "text": " Our Scripture reading this morning is from James chapter five, verses seven through eleven."
+  },
+  {
+    "start": 584.9100000000001,
+    "end": 606.67,
+    "text": " Be patient, therefore, until the coming of the Lord. See how the farmer waits for the precious fruit of the earth."
+  },
+  {
+    "start": 607.07,
+    "end": 627.8,
+    "text": " You also be patient. Strengthen your hearts. Don't grumble against one another. Take the prophets as an example of patience."
+  },
+  {
+    "start": 628.2,
+    "end": 639.6,
+    "text": " This is the word of the Lord. Thanks be to God."
+  },
+  {
+    "start": 644.0,
+    "end": 653.6,
+    "text": " Let us pray. Heavenly Father, open our ears and our hearts to your word this morning."
+  },
+  {
+    "start": 654.0,
+    "end": 663.6,
+    "text": " Help us to listen well and to live out what we hear. In Jesus' name, amen."
+  },
+  {
+    "start": 668.0,
+    "end": 695.64,
+    "text": " If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting."
+  },
+  {
+    "start": 696.04,
+    "end": 721.08,
+    "text": " I grew up near a small allotment, and every spring I watched the same people come back with their tools and their seed packets and their flasks of tea."
+  },
+  {
+    "start": 721.48,
+    "end": 749.12,
+    "text": " What struck me as a child was how much of their work looked like nothing at all. They would plant, and then they would wait, and then they would wait some more."
+  },
+  {
+    "start": 749.52,
+    "end": 773.7,
+    "text": " James says the farmer waits for the precious fruit of the earth. Notice the word precious. The waiting is not wasted, because what is coming is worth having."
+  },
+  {
+    "start": 774.1,
+    "end": 800.01,
+    "text": " Patience in the Bible is not the same as doing nothing. It is staying faithful in the ordinary days, when the ground still looks bare and nothing seems to change."
+  },
+  {
+    "start": 800.41,
+    "end": 824.59,
+    "text": " Think about the early rains and the late rains that James mentions. The farmer cannot make either of them come. He can only be ready when they do."
+  },
+  {
+    "start": 824.99,
+    "end": 849.1800000000001,
+    "text": " Some of us are in a season like that right now. We have prayed, we have planted, and we are still looking at a field of bare soil."
+  },
+  {
+    "start": 849.58,
+    "end": 872.89,
+    "text": " Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up."
+  },
+  {
+    "start": 873.29,
+    "end": 898.3399999999999,
+    "text": " In due season. Not in our season, and not on our schedule, but in due season. That is a hard sentence for people who like to be in charge."
+  },
+  {
+    "start": 898.74,
+    "end": 917.74,
+    "text": " Let me suggest three things the patient farmer does, and then we will think about how they look in our own week."
+  },
+  {
+    "start": 918.14,
+    "end": 940.6,
+    "text": " First, the farmer keeps showing up. He walks the rows, he pulls the weeds, he checks the fences. Faithfulness is mostly about turning up again tomorrow."
+  },
+  {
+    "start": 941.0,
+    "end": 960.86,
+    "text": " Second, the farmer trusts what he cannot see. Under the surface, roots are spreading long before a single leaf appears above the ground."
+  },
+  {
+    "start": 961.26,
+    "end": 985.44,
+    "text": " Third, the farmer stands firm. James tells us to strengthen our hearts. A field can be ruined by someone who gives up in the last week before harvest."
+  },
+  {
+    "start": 985.84,
+    "end": 1007.4300000000001,
+    "text": " James also says do not grumble against one another. It is interesting that he puts that right in the middle of a passage about waiting."
+  },
+  {
+    "start": 1007.83,
+    "end": 1031.15,
+    "text": " When we are tired of waiting, we often take it out on the people closest to us. Impatience with God quickly turns into impatience with each other."
+  },
+  {
+    "start": 1031.55,
+    "end": 1054.87,
+    "text": " So part of patience is kindness. It is choosing not to snap at the person next to you because the harvest is taking longer than you hoped."
+  },
+  {
+    "start": 1055.27,
+    "end": 1076.0,
+    "text": " Then James points us to the prophets. They spoke faithfully for years, often without seeing much fruit, and yet we still remember them today."
+  },
+  {
+    "start": 1076.4,
+    "end": 1096.26,
+    "text": " And he mentions Job. You have heard how Job endured, and you have seen how the Lord brought it to a good end."
+  },
+  {
+    "start": 1096.66,
+    "end": 1119.12,
+    "text": " The Lord is full of compassion and mercy. That is where the passage lands. Our waiting happens under the eyes of a God who is kind."
+  },
+  {
+    "start": 1119.52,
+    "end": 1148.02,
+    "text": " Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once."
+  },
+  {
+    "start": 1148.42,
+    "end": 1170.87,
+    "text": " Let me tell you about a neighbour of mine, an older woman who kept an apple tree in a tiny back garden for almost twenty years."
+  },
+  {
+    "start": 1171.27,
+    "end": 1197.18,
+    "text": " For years it gave her a handful of small sour apples. She pruned it, she fed it, she talked to it, and her friends gently suggested she cut it down."
+  },
+  {
+    "start": 1197.58,
+    "end": 1220.04,
+    "text": " Then one autumn it was covered in fruit. She filled baskets and left them on every doorstep in the street. People still talk about that year."
+  },
+  {
+    "start": 1220.44,
+    "end": 1244.62,
+    "text": " She told me later that the tree had not changed overnight. It had been growing roots all along. The harvest was simply the part we could finally see."
+  },
+  {
+    "start": 1245.02,
+    "end": 1260.57,
+    "text": " That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope."
+  },
+  {
+    "start": 1260.97,
+    "end": 1281.69,
+    "text": " Notice that the chain ends in hope. Patience is not a grim waiting for the worst. It is a hopeful waiting for something good."
+  },
+  {
+    "start": 1282.09,
+    "end": 1307.14,
+    "text": " So what does this look like on Monday morning, when the coffee is cold and the inbox is full and the prayer you have been praying is still unanswered?"
+  },
+  {
+    "start": 1307.54,
+    "end": 1329.99,
+    "text": " It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up."
+  },
+  {
+    "start": 1330.3899999999999,
+    "end": 1347.67,
+    "text": " It might look like being gentle with the people around you this week, even when you are tired of waiting."
+  },
+  {
+    "start": 1348.07,
+    "end": 1367.07,
+    "text": " It might look like planting something small, a kind word, an invitation, a phone call, and trusting that it is not wasted."
+  },
+  {
+    "start": 1367.47,
+    "end": 1383.88,
+    "text": " Hebrews 10:36 says you need endurance so that, having done the will of God, you may receive the promise."
+  },
+  {
+    "start": 1384.28,
+    "end": 1409.32,
+    "text": " There is a promise at the end of the waiting. We do not wait for nothing. We wait for someone who has never once failed to keep his word."
+  },
+  {
+    "start": 1409.72,
+    "end": 1435.63,
+    "text": " Some of you are tired today. You have been faithful for a long time and the field still looks empty. I want you to hear that this is not wasted."
+  },
+  {
+    "start": 1436.03,
+    "end": 1459.35,
+    "text": " Roots are growing that you cannot see. The due season is coming. And the Lord who sees you in the waiting is full of compassion and mercy."
+  },
+  {
+    "start": 1459.75,
+    "end": 1478.75,
+    "text": " Let me read the passage one more time, slowly, and as I read it, think about the field you are waiting on."
+  },
+  {
+    "start": 1479.15,
+    "end": 1502.47,
+    "text": " Be patient until the Lord comes. The farmer waits for the precious fruit of the earth, patient with it, until it receives the early and late rain."
+  },
+  {
+    "start": 1502.87,
+    "end": 1525.33,
+    "text": " You also be patient, and strengthen your hearts. That is the word for us this morning. Be patient, and stand firm, and do not give up."
+  },
+  {
+    "start": 1525.73,
+    "end": 1548.18,
+    "text": " I want to finish with a small exercise. Think of one thing you have nearly given up on. Hold it in your mind for a moment."
+  },
+  {
+    "start": 1548.58,
+    "end": 1569.31,
+    "text": " Now think of one small faithful step you could take with it this week. Not the whole harvest. Just the next row of weeds."
+  },
+  {
+    "start": 1569.71,
+    "end": 1593.03,
+    "text": " Write it on the card in your bulletin if that helps, and keep the card somewhere you will see it on Thursday, when the week gets long."
+  },
+  {
+    "start": 1593.43,
+    "end": 1617.61,
+    "text": " The farmer does not control the rain, but he does control whether he is in the field when it comes. Let us be in the field this week."
+  },
+  {
+    "start": 1618.01,
+    "end": 1639.6,
+    "text": " And let us be kind to each other in the waiting. The harvest is coming, in due season, and it will be worth the wait."
+  },
+  {
+    "start": 1642.0,
+    "end": 1647.85,
+    "text": " As we close, let us pray together."
+  },
+  {
+    "start": 1648.25,
+    "end": 1669.99,
+    "text": " Lord, thank you that you see us in the waiting. Give us patience, give us kindness, and give us hope for the harvest you have promised."
+  },
+  {
+    "start": 1670.3899999999999,
+    "end": 1684.6,
+    "text": " Strengthen our hearts this week and keep us faithful in the small things. In Jesus' name. Amen."
+  },
+  {
+    "start": 1690.0,
+    "end": 1693.5,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1693.9,
+    "end": 1697.4,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1697.8,
+    "end": 1701.3,
+    "text": " ♪ Our strength renewed, our hearts restored ♪"
+  },
+  {
+    "start": 1701.7,
+    "end": 1705.2,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1705.6,
+    "end": 1709.1,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1709.5,
+    "end": 1713.0,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1713.4,
+    "end": 1716.9,
+    "text": " ♪ Our strength renewed, our hearts restored ♪"
+  },
+  {
+    "start": 1717.3,
+    "end": 1720.8,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1721.2,
+    "end": 1724.7,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1725.1,
+    "end": 1728.6,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1729.0,
+    "end": 1732.5,
+    "text": " ♪ Our strength renewed, our hearts restored ♪"
+  },
+  {
+    "start": 1732.9,
+    "end": 1736.4,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1736.8,
+    "end": 1740.3,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1740.7,
+    "end": 1744.2,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1744.6,
+    "end": 1748.1,
+    "text": " ♪ Our strength renewed, our hearts restored ♪"
+  },
+  {
+    "start": 1748.5,
+    "end": 1752.0,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1752.4,
+    "end": 1755.9,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1756.3,
+    "end": 1759.8,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1760.2,
+    "end": 1763.7,
+    "text": " ♪ Our strength renewed, our hearts restored ♪"
+  },
+  {
+    "start": 1764.1,
+    "end": 1767.6,
+    "text": " ♪ We will wait upon the Lord ♪"
+  },
+  {
+    "start": 1772.0,
+    "end": 1789.6,
+    "text": " May the Lord bless you and keep you this week. Go in peace."
+  }
+]

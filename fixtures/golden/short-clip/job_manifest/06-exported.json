@@ -1,0 +1,368 @@
+{
+  "id": "job_300699b0808241d392359716956c6bda",
+  "source_path": "/tmp/ss-capture-golden/short-clip/media/short-clip.wav",
+  "source_identity": {
+    "path": "/tmp/ss-capture-golden/short-clip/media/short-clip.wav",
+    "size": 96044,
+    "mtime_ns": 1767268800125000000
+  },
+  "folder": "/tmp/ss-capture-golden/short-clip/projects/short-clip_wav",
+  "stage": "completed",
+  "error_message": null,
+  "resume_stage": null,
+  "service_analysis_complete": true,
+  "duration": 6.0,
+  "service_audio_file": "full_service.mp3",
+  "service_transcript_file": "service_timestamps.txt",
+  "service_segments": [
+    {
+      "start": 0.5,
+      "end": 2.1,
+      "text": " Testing, one, two, three."
+    },
+    {
+      "start": 3.0,
+      "end": 5.1,
+      "text": " John 3:16 is a verse many people know."
+    }
+  ],
+  "peaks_file": "waveform_peaks.npy",
+  "proposals": [],
+  "cuts": [
+    {
+      "id": "cut_1",
+      "name": "Sermon",
+      "start": 0.0,
+      "end": 6.0,
+      "approved": true,
+      "audio_file": "sermon.mp3",
+      "segments": [
+        {
+          "start": 0.5,
+          "end": 2.1,
+          "text": " Testing, one, two, three."
+        },
+        {
+          "start": 3.0,
+          "end": 5.1,
+          "text": " John 3:16 is a verse many people know."
+        }
+      ],
+      "paragraphs": [
+        {
+          "text": "Testing, one, two, three. John 3:16 is a verse many people know.",
+          "start": 0.5,
+          "kind": "paragraph"
+        }
+      ],
+      "replacements": [],
+      "raw_text": "Testing, one, two, three. John 3:16 is a verse many people know.",
+      "human_edited": false,
+      "transcription_complete": true,
+      "exported": true,
+      "audio_bounds": [
+        0.0,
+        6.0
+      ],
+      "transcript_state": {
+        "source": [
+          {
+            "start": 0.5,
+            "end": 2.1,
+            "text": " Testing, one, two, three."
+          },
+          {
+            "start": 3.0,
+            "end": 5.1,
+            "text": " John 3:16 is a verse many people know."
+          }
+        ],
+        "source_provenance": "recognized",
+        "alignment_changes": [],
+        "versions": [],
+        "passage_review": {}
+      },
+      "transcript_file": "transcript.txt",
+      "timestamped_file": "transcript_timestamped.txt",
+      "subtitles_file": "sermon.srt",
+      "manifest_file": "manifest.json"
+    }
+  ],
+  "created_at": 1767268800.125,
+  "updated_at": 1767268800.125,
+  "metadata": {
+    "title": "Sound check",
+    "church": "",
+    "preacher": "",
+    "service_date": "",
+    "passage": "John 3",
+    "series": "",
+    "topics": ""
+  },
+  "revision": 23,
+  "processing_records": {
+    "service/audio": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "f9e88abcfbbb7f4f34e962d90f82a0fdba58e5078e87a8b2cfdd34915d21026c",
+      "inputs": {
+        "algorithm": "review-mp3-mono-16k-64k-v1",
+        "source_identity": {
+          "path": "/tmp/ss-capture-golden/short-clip/media/short-clip.wav",
+          "size": 96044,
+          "mtime_ns": 1767268800125000000
+        },
+        "source_sha256": "c10e95fbf5d7bfd00320b9512d6b7d52b760d1ed22e5f3feb2db52b10b36a661"
+      },
+      "artifacts": [
+        {
+          "path": "full_service.mp3",
+          "size": 49005,
+          "mtime_ns": 0,
+          "sha256": "2683a12bf182b2cdca803c3b8437241c4c69326bd991d1e54b9bd790efd0daaf"
+        }
+      ],
+      "data_fingerprint": null
+    },
+    "service/waveform": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "0f47359225cad2fac1575ef0a565779cba44987cc0bd8ee5956af6120a6dcd2e",
+      "inputs": {
+        "algorithm": "peaks-16k-10bins-v1",
+        "audio_sha256": "2683a12bf182b2cdca803c3b8437241c4c69326bd991d1e54b9bd790efd0daaf"
+      },
+      "artifacts": [
+        {
+          "path": "waveform_peaks.npy",
+          "size": 368,
+          "mtime_ns": 0,
+          "sha256": "a6f7d2cd40c2d675f98a86b042b5ecc637fd682df63b02ad4a2fce1ae2b980f6"
+        }
+      ],
+      "data_fingerprint": null
+    },
+    "service/chunks": {
+      "status": "completed",
+      "identity": "4e8e8dd7920c708068acc4932b5f0cfd7b22c5ed908afb1a7ca444aa95d123ec",
+      "input_fingerprint": "4e8e8dd7920c708068acc4932b5f0cfd7b22c5ed908afb1a7ca444aa95d123ec",
+      "chunks": [
+        {
+          "start": 0,
+          "end": 6.0,
+          "segments": [
+            {
+              "start": 0.5,
+              "end": 2.1,
+              "text": " Testing, one, two, three."
+            },
+            {
+              "start": 3.0,
+              "end": 5.1,
+              "text": " John 3:16 is a verse many people know."
+            }
+          ],
+          "digest": "b232a37100a9d33cc3cf881bc82d3cd11487be851bb6837d082d170c27aab717"
+        }
+      ]
+    },
+    "service/transcript": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "d2451f0be05a4284fdeb6637da8ba9f266f733ee8567e5869636b775bd47e635",
+      "inputs": {
+        "audio_sha256": "2683a12bf182b2cdca803c3b8437241c4c69326bd991d1e54b9bd790efd0daaf",
+        "recognition": {
+          "algorithm": "recognition-v1",
+          "settings": {
+            "model": "small",
+            "device": "cpu",
+            "compute_type": "int8",
+            "language": "en",
+            "beam_size": 5,
+            "vad_filter": true,
+            "cpu_threads": 0,
+            "extra": {}
+          },
+          "model_assets": {},
+          "engines": {
+            "faster-whisper": "1.2.1",
+            "ctranslate2": "4.8.4"
+          }
+        }
+      },
+      "artifacts": [
+        {
+          "path": "service_timestamps.txt",
+          "size": 87,
+          "mtime_ns": 0,
+          "sha256": "c7cf849ceca39a788928c03589eab9e931fee09d4a0659c1a9e4b93ffc51c31a"
+        }
+      ],
+      "data_fingerprint": "b232a37100a9d33cc3cf881bc82d3cd11487be851bb6837d082d170c27aab717"
+    },
+    "service/proposals": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "6d4e9fe59396dd3f097600f52da231efe9bce0baf984fd1017866b1a9d1a0473",
+      "inputs": {
+        "algorithm": "boundary-cues-v1",
+        "segments": "b232a37100a9d33cc3cf881bc82d3cd11487be851bb6837d082d170c27aab717",
+        "duration": 6.0
+      },
+      "artifacts": [],
+      "data_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "cut_1/audio": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "c1b46d9a38644c207a0fa0281c44993c1a7417e41fc65eaadeb073fb9a0d5619",
+      "inputs": {
+        "algorithm": "cut-mp3-96k-v1",
+        "service_sha256": "2683a12bf182b2cdca803c3b8437241c4c69326bd991d1e54b9bd790efd0daaf",
+        "start": 0.0,
+        "end": 6.0
+      },
+      "artifacts": [
+        {
+          "path": "sermon.mp3",
+          "size": 73485,
+          "mtime_ns": 0,
+          "sha256": "db2184abf0506a95441f80ac918cdc09ea7d69ffc267abc7b31f882c33e7e5ac"
+        }
+      ],
+      "data_fingerprint": null
+    },
+    "cut_1/chunks": {
+      "status": "completed",
+      "identity": "8bcb8279ec2080f0ac98282ae1f337143c890d6590ee2bb3af41110764a67bdf",
+      "input_fingerprint": "8bcb8279ec2080f0ac98282ae1f337143c890d6590ee2bb3af41110764a67bdf",
+      "chunks": [
+        {
+          "start": 0,
+          "end": 6.0,
+          "segments": [
+            {
+              "start": 0.5,
+              "end": 2.1,
+              "text": " Testing, one, two, three."
+            },
+            {
+              "start": 3.0,
+              "end": 5.1,
+              "text": " John 3:16 is a verse many people know."
+            }
+          ],
+          "digest": "b232a37100a9d33cc3cf881bc82d3cd11487be851bb6837d082d170c27aab717"
+        }
+      ]
+    },
+    "cut_1/transcript": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "b92108a6ffb4f1f1691c3fe9bbf53e4274706cc187e1d4ab5596825fb8622ca8",
+      "inputs": {
+        "audio_sha256": "db2184abf0506a95441f80ac918cdc09ea7d69ffc267abc7b31f882c33e7e5ac",
+        "recognition": {
+          "algorithm": "recognition-v1",
+          "settings": {
+            "model": "small",
+            "device": "cpu",
+            "compute_type": "int8",
+            "language": "en",
+            "beam_size": 5,
+            "vad_filter": true,
+            "cpu_threads": 0,
+            "extra": {}
+          },
+          "model_assets": {},
+          "engines": {
+            "faster-whisper": "1.2.1",
+            "ctranslate2": "4.8.4"
+          }
+        }
+      },
+      "artifacts": [
+        {
+          "path": "sermon.mp3",
+          "size": 73485,
+          "mtime_ns": 0,
+          "sha256": "db2184abf0506a95441f80ac918cdc09ea7d69ffc267abc7b31f882c33e7e5ac"
+        }
+      ],
+      "data_fingerprint": "b232a37100a9d33cc3cf881bc82d3cd11487be851bb6837d082d170c27aab717"
+    },
+    "cut_1/export": {
+      "status": "completed",
+      "provenance": "verified",
+      "input_fingerprint": "d4c5bf94db3a6ff5261b26d870d1f3d439d450ea3bf79dc66a4ee7d7fb19e175",
+      "inputs": {
+        "algorithm": "sermon-package-v1",
+        "metadata": {
+          "title": "Sound check",
+          "church": "",
+          "preacher": "",
+          "service_date": "",
+          "passage": "John 3",
+          "series": "",
+          "topics": ""
+        },
+        "text": "8352a3d10f2c3dae9a16c9b844b00b851f0cf621b45d98bdd0af2d0fdbf424bd",
+        "readable": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "segments": "b232a37100a9d33cc3cf881bc82d3cd11487be851bb6837d082d170c27aab717",
+        "metadata_evidence": "37f0cf83643727a0a956d7a25935ec94ef1ca85c7316c217b43b4429f9273638",
+        "passage_review": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "artifacts": [
+        {
+          "path": "sermon.mp3",
+          "size": 73485,
+          "mtime_ns": 0,
+          "sha256": "db2184abf0506a95441f80ac918cdc09ea7d69ffc267abc7b31f882c33e7e5ac"
+        },
+        {
+          "path": "transcript.txt",
+          "size": 64,
+          "mtime_ns": 0,
+          "sha256": "e3c68509e8af40f5d338f9bc91532cdca5a20ce3942d25eddd94838ffcf4d944"
+        },
+        {
+          "path": "transcript_timestamped.txt",
+          "size": 87,
+          "mtime_ns": 0,
+          "sha256": "c7cf849ceca39a788928c03589eab9e931fee09d4a0659c1a9e4b93ffc51c31a"
+        },
+        {
+          "path": "sermon.srt",
+          "size": 131,
+          "mtime_ns": 0,
+          "sha256": "9d55100487379c5374f3abf451bdfe7f6d88d3cef3ef15e53238e01be18162ca"
+        },
+        {
+          "path": "manifest.json",
+          "size": 1456,
+          "mtime_ns": 0,
+          "sha256": "9342435dd895beacac9e2edd83c8708a28b5c7a3566d091c195abbd902fee4e3"
+        }
+      ],
+      "data_fingerprint": null
+    }
+  },
+  "metrics": {},
+  "speakers": {},
+  "vocabulary": {},
+  "metadata_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "Sound check",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "manual",
+      "value": "John 3",
+      "at": 1767268800.125
+    }
+  },
+  "local_ai": {},
+  "publication": {}
+}

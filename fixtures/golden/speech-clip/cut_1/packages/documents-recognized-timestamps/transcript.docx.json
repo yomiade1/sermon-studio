@@ -1,0 +1,48 @@
+{
+  "parts": [
+    "[Content_Types].xml",
+    "_rels/.rels",
+    "word/_rels/document.xml.rels",
+    "word/document.xml",
+    "word/styles.xml",
+    "word/footer1.xml"
+  ],
+  "paragraphs": [
+    {
+      "style": "Title",
+      "text": "Spoken sample"
+    },
+    {
+      "style": "Metadata",
+      "text": "Church: Example Chapel"
+    },
+    {
+      "style": "Metadata",
+      "text": "Section: Sermon"
+    },
+    {
+      "style": "Metadata",
+      "text": "Transcript: Word for word, as heard"
+    },
+    {
+      "style": "Metadata",
+      "text": "Source provenance: recognized"
+    },
+    {
+      "style": "Metadata",
+      "text": "Timestamps: Relative to the start of this sermon section"
+    },
+    {
+      "style": "Normal",
+      "text": ""
+    },
+    {
+      "style": "Normal",
+      "text": "[00:00:00.500]  Please open your Bibles to John chapter three, verse sixteen."
+    },
+    {
+      "style": "Normal",
+      "text": "[00:00:05.030]  Let us pray together."
+    }
+  ]
+}

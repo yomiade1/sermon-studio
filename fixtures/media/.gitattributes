@@ -1,0 +1,2 @@
+# Fixture inputs are hashed: never convert line endings.
+* -text
