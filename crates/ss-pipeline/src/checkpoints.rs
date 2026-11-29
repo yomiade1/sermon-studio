@@ -197,7 +197,7 @@ pub fn guard_output(dest: &Path, source: &Path) -> Result<(), PipelineError> {
 }
 
 /// `path` relative to `folder`, with `/` between parts, if it is inside.
-fn relative_inside(folder: &Path, path: &Path) -> Option<String> {
+pub(crate) fn relative_inside(folder: &Path, path: &Path) -> Option<String> {
     let folder = folder.canonicalize().ok()?;
     let path = path.canonicalize().ok()?;
     let relative = path.strip_prefix(&folder).ok()?;

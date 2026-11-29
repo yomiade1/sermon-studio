@@ -24,7 +24,8 @@ use std::time::Duration;
 
 use ss_core::Millis;
 use ss_core::json::{self, JsonError, Object, Value};
-use ss_media::{Cancel, Ffmpeg, MediaError};
+use ss_media::decode::{Artifact, PEAKS_ALGORITHM, REVIEW_AUDIO_ALGORITHM};
+use ss_media::{Cancel, Ffmpeg, MediaError, WorkingAudio};
 use ss_speech::models::PinnedModel;
 use ss_speech::{CancelFlag, Recognizer, SAMPLE_RATE, Segment, SpeechError, TranscribeOptions};
 
@@ -225,6 +226,103 @@ pub struct ServiceAudio {
     pub duration: Millis,
     /// Peaks at 10 a second, for cutting chunks at silences.
     pub peaks: Vec<f32>,
+}
+
+impl ServiceAudio {
+    /// What later stages need from the working audio: its SHA-256, its
+    /// length from its sample count, and its peaks.
+    #[must_use]
+    pub fn from_working(working: &WorkingAudio) -> Self {
+        Self {
+            sha256: working.audio.sha256.clone(),
+            duration: working.duration(),
+            peaks: working.peaks.legacy().to_vec(),
+        }
+    }
+}
+
+/// The `service/audio` and `service/waveform` receipts for working audio
+/// `ss_media` just made (1.1.1 `core/pipeline.py:255-312`).
+/// `source_identity` is the project's 1.1.1 `source_identity`
+/// (`{path, size, mtime_ns}`).
+///
+/// # Errors
+///
+/// A file is outside the project folder, or the store could not be written.
+pub fn record_working_audio(
+    store: &mut dyn CheckpointStore,
+    files: &ProjectFiles,
+    working: &WorkingAudio,
+    source_identity: &Value,
+) -> Result<(), PipelineError> {
+    let mut audio_inputs = Object::new();
+    audio_inputs.insert("algorithm", REVIEW_AUDIO_ALGORITHM);
+    audio_inputs.insert("source_identity", source_identity.clone());
+    audio_inputs.insert("source_sha256", working.source.sha256.as_str());
+    let audio = known_artifact(files, &working.audio)?;
+    let record = stage_record(&Value::Object(audio_inputs), vec![audio], None, false)?;
+    store.save(keys::SERVICE_AUDIO, &record)?;
+
+    let mut peaks_inputs = Object::new();
+    peaks_inputs.insert("algorithm", PEAKS_ALGORITHM);
+    peaks_inputs.insert("audio_sha256", working.audio.sha256.as_str());
+    let peaks = known_artifact(files, &working.peaks_file)?;
+    let record = stage_record(&Value::Object(peaks_inputs), vec![peaks], None, false)?;
+    store.save(keys::SERVICE_WAVEFORM, &record)
+}
+
+/// The receipt of a file whose size and SHA-256 are already known.
+fn known_artifact(files: &ProjectFiles, artifact: &Artifact) -> Result<Value, PipelineError> {
+    crate::checkpoints::guard_output(&artifact.path, &files.source)?;
+    let relative = crate::checkpoints::relative_inside(&files.folder, &artifact.path)
+        .ok_or(PipelineError::OutsideProject)?;
+    let identity = ss_media::hash::identity(&artifact.path)?;
+    let mut receipt = Object::new();
+    receipt.insert("path", relative);
+    receipt.insert("size", artifact.size);
+    receipt.insert("mtime_ns", identity.mtime_ns);
+    receipt.insert("sha256", artifact.sha256.as_str());
+    Ok(Value::Object(receipt))
+}
+
+/// Whether the working audio on disk is the one the receipts describe,
+/// made from an original with `source_sha256`: then it is not made again.
+///
+/// # Errors
+///
+/// The store could not be read.
+pub fn working_audio_valid(
+    store: &dyn CheckpointStore,
+    files: &ProjectFiles,
+    source_sha256: &str,
+) -> Result<bool, PipelineError> {
+    let cancel = Cancel::new();
+    let audio = store.record(keys::SERVICE_AUDIO)?;
+    let made_from = audio
+        .as_ref()
+        .and_then(|r| r.get("inputs"))
+        .and_then(|i| i.get("source_sha256"))
+        .and_then(Value::as_str);
+    if made_from != Some(source_sha256)
+        || !stage_valid(audio.as_ref(), &files.folder, None, None, true, &cancel)?
+    {
+        return Ok(false);
+    }
+    let Some(audio_sha) = audio.as_ref().and_then(first_artifact_sha256) else {
+        return Ok(false);
+    };
+    let waveform = store.record(keys::SERVICE_WAVEFORM)?;
+    let mut inputs = Object::new();
+    inputs.insert("algorithm", PEAKS_ALGORITHM);
+    inputs.insert("audio_sha256", audio_sha);
+    Ok(stage_valid(
+        waveform.as_ref(),
+        &files.folder,
+        Some(&Value::Object(inputs)),
+        None,
+        true,
+        &cancel,
+    )?)
 }
 
 /// A loaded recognizer, its settings, and what identifies them in receipts.
