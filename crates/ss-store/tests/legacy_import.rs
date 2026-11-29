@@ -184,10 +184,32 @@ fn clean_library() {
         imported.report.kept
     );
     assert!(!imported.report.needs_review());
-    // Revisions are kept as they were: six saves of each project.
+    // Only the newest three of the six saves of each project stay in the store.
     let reader = imported.store.reader().unwrap();
     for id in expected_from_rows(&imported.legacy).keys() {
-        assert_eq!(reader.legacy_revisions(id).unwrap().len(), 6);
+        let kept: Vec<i64> = reader
+            .legacy_revisions(id)
+            .unwrap()
+            .into_iter()
+            .map(|(r, _)| r)
+            .collect();
+        assert_eq!(kept, vec![4, 5, 6]);
+    }
+    // Every save is still in the backup made before the import.
+    let old = rusqlite::Connection::open_with_flags(
+        imported.report.backup_folder.join("library.sqlite3"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    for id in expected_from_rows(&imported.legacy).keys() {
+        let n: i64 = old
+            .query_row(
+                "SELECT COUNT(*) FROM project_revisions WHERE job_id = ?1",
+                [id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 6);
     }
     // The cue text and the words as first recognised are both there.
     let service = reader

@@ -32,6 +32,10 @@ use crate::read::file_name;
 use crate::schema::{self, now_ms};
 use crate::store::Store;
 
+/// How many 1.1.1 saves of each project the store keeps after an import.
+/// The import backup keeps all of them.
+pub const KEPT_LEGACY_REVISIONS: i64 = 3;
+
 /// Where a 1.1.1 library is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LegacySource {
@@ -1196,6 +1200,14 @@ fn write(conn: &mut Connection, store_path: &Path, g: Gathered) -> Result<Import
             ])?;
         }
     }
+    // Only the newest saves stay in the store (owner, 2026-11-29); every save
+    // is still in the dated backup made before the import.
+    tx.prepare_cached(
+        "DELETE FROM legacy_revisions AS r
+         WHERE (SELECT COUNT(*) FROM legacy_revisions AS n
+                WHERE n.project = r.project AND n.revision > r.revision) >= ?1",
+    )?
+    .execute(params![KEPT_LEGACY_REVISIONS])?;
     if let Some(settings) = &g.settings {
         let kept_settings = settings.insert(&tx)?;
         if kept_settings > 0 {
