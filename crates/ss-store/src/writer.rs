@@ -18,6 +18,7 @@ use ss_core::{SermonMetadata, Stage};
 use crate::error::{Result, StoreError};
 use crate::legacy::shape::Shape;
 use crate::schema::{self, now_ms};
+use crate::sources::{self, NewProject};
 
 /// Most change requests committed in one transaction.
 const MAX_BATCH: usize = 256;
@@ -73,6 +74,9 @@ pub enum Change {
     /// Drops a project's oldest change-log entries beyond `keep`, except
     /// any a named version points at.
     CompactChanges { project: String, keep: i64 },
+    /// Adds a project for a new recording, queued and not yet processed.
+    /// Refused when the id or folder is taken or the details are not valid.
+    AddProject { project: NewProject },
 }
 
 /// What a request did: for each change, the change-log position it was
@@ -522,6 +526,10 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
                    AND seq NOT IN (SELECT change_seq FROM versions WHERE project = ?1)",
             )?
             .execute(params![project, (*keep).max(0)])?;
+            Ok(None)
+        }
+        Change::AddProject { project } => {
+            sources::add_project(conn, project, now)?;
             Ok(None)
         }
     }
