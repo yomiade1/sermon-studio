@@ -3,9 +3,11 @@
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;
+use std::time::Instant;
 
 fn main() -> ExitCode {
-    match ss_app::run() {
+    let started = Instant::now();
+    match ss_app::run(started) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!(%error, "app stopped");
