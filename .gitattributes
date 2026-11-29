@@ -1,0 +1,4 @@
+# Keep LF everywhere so formatters and the bindings check agree on Windows runners.
+* text=auto eol=lf
+*.png binary
+*.ico binary
