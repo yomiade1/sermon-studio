@@ -62,3 +62,23 @@ Exported manifests and settings have no differences: each fixture library in `fi
 - **Rebuild:** unknown members are kept and written back on export.
 - **Why:** nothing written by a newer or patched 1.1.x is lost.
 - **Stored data:** an export can contain members 1.1.1 would have dropped; 1.1.1 ignores them when reading.
+
+## P2-04 Text analysis
+
+Bible references, cues, section labels and proposals have no other differences. All four fixtures give `service_cues.json`, `section_labels.json`, `proposals.json` and `bible_references.json` byte for byte, all 44 references in `common/bibleref_cases.json` match, and so does every case in `common/text_analysis_cases.json` except those named below. Python's `re` classes (`\w`, `\d`, `\s`, case folding) are reproduced exactly, from tables checked against `common/python_text_classes.json`, and the arithmetic (floor division, `round(x, 2)`, `:.0f` and `:.3f`, sort ties) follows Python's.
+
+### 1. A proposal never ends after the recording: PROPOSED
+
+- **1.1.1** (`core/detector.py` `propose`) replaces the recording's length with the last line's end when that is later, and measures windows, cue searches and the end of each proposal against it. A line the recogniser times past the end of the recording (or a line that starts after it) gives a proposal, and the first cut, that ends after the recording; `SermonCut.validate_bounds` and `approve_boundaries` then refuse it with no reason shown (`core/pipeline.py:269`, `application/controller.py:420`; review item "A sermon that runs to the end of the recording cannot be approved"). Rounding the end to 0.01 s can also carry it past a length that is not a whole hundredth.
+- **Rebuild** (`ss_pipeline::detector::propose`) takes the recording's length as the one authority: windows and cue searches use it, the run end is clamped to it, and the end is rounded and then clamped, so `end <= duration` always holds. A candidate that would not start before the end is dropped, and with no known length (zero, negative, not a number) nothing is proposed. Lines whose times are not numbers are left out (1.1.1's results with such lines depend on how its sort treats NaN).
+- **Golden cases that differ (3 of 33 services in `common/text_analysis_cases.json`):** "last line ends after the recording" (1.1.1 ends at 1357.2 in a 1354.2 s recording; the rebuild at 1354.2), "float drift, ties and unsorted lines" (1.1.1 ends at 1395.84 in a 1395.835714… s recording; the rebuild at the length), and "a line starts after the recording ends" (1.1.1 ends at 1358.2 and takes "Go in peace.", heard after the end, as its end cue; the rebuild ends at 1354.2 and its last cue inside the recording is "Amen."). Pinned in `crates/ss-pipeline/tests/golden_text_analysis.rs`.
+- **Why:** a suggestion the person cannot approve, with no reason given, is the bug the plan asks P2-04 to fix (PLAN, phase 2).
+- **Stored data:** none rewritten. Proposals 1.1.1 stored stay as they are; only new proposals differ, and only for recordings whose lines run past their end.
+
+### 2. Spellings that stop 1.1.1 name the book: PROPOSED
+
+- **1.1.1** (`core/bibleref.py`) matches "Pſalm 23", "İsaiah 40" and "Phılippians 4:13" (Python's IGNORECASE folds `ſ`, `İ` and `ı` to ASCII letters), then looks the book up by `str.lower()`, finds nothing and raises `StopIteration`. The error stops `find_cues`, `propose` and the whole service analysis for that recording.
+- **Rebuild** (`ss_pipeline::bibleref::find_references`) names the book the pattern matched ("Psalm 23", "Isaiah 40", "Philippians 4:13").
+- **Golden cases that differ (24 of 499 references and 7 of 573 cue lines in `common/text_analysis_cases.json`):** every case that holds an error: references with one of those spellings, and the cue lines that contain them (each case says `"error": "StopIteration"`). The test checks that each holds `ſ`, `İ` or `ı`.
+- **Why:** one unusual letter in a transcript should not stop a recording from being processed.
+- **Stored data:** none. 1.1.1 could not store a result for such a recording.
