@@ -2,7 +2,7 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** Phase 1; wave A nearly done (P1-02 running), P1-07 from wave B in review (started 2026-11-28).
+**Current phase:** Phase 1; wave A in review, P1-07 from wave B in review, P1-04 next (started 2026-11-28).
 
 **Branching (owner, 2026-11-28):** all Phase 1 work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
@@ -11,7 +11,7 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
 | P1-01 Workspace and CI | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | CI green on Windows and Linux. Tauri 2.13, tauri-specta rc.29, Rust 1.100.1. No checklist lines (infrastructure) |
-| P1-02 Golden files from the legacy app | in progress | [#2](https://github.com/yomiade1/sermon-studio/pull/2) (to join) | Needs `yomiade1/sermon-project` attached |
+| P1-02 Golden files from the legacy app | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 343 golden files from legacy `d2fc856`, 4 synthetic fixtures; reruns with no diff. Gaps: captured with FFmpeg 6.1.1, not the bundled 8.1; PDF bytes volatile; no real-recognition golden; Windows-only branches not captured |
 | P1-03 Design system | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 17 components, 321 unit and 18 browser tests, contrast test passes. Light `--border-strong` darkened to reach 3:1. Checklist appearance lines wait for P1-08 |
 | P1-04 Core types and canonical JSON | not started | | After P1-01 |
 | P1-05 Store and legacy import | not started | | After P1-04 |
@@ -53,6 +53,10 @@ Not started. Packages P5-01 to P5-08.
 1. Which ten real services can be used for the speech benchmark, and where will they be kept (not in this repository)?
 2. Who buys and holds the code-signing certificate? It gates Phase 4.
 3. Are MP3 export, chapters and language choice confirmed for the first release?
+
+## Findings from Phase 1
+
+- P1-02: in 1.1.1, the first reopen of an edited cut strips the leading space from every cue (`synchronize_cut_text`). This drops "kept as heard" review marks and can make publishing fail with "Polished presentation changed or its source is stale". The rebuild must not copy this. Recorded for the owner.
 
 ## Deferred until after release
 
