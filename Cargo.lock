@@ -3520,6 +3520,13 @@ version = "0.1.0"
 [[package]]
 name = "ss-pipeline"
 version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "ss-core",
+ "tracing",
+]
 
 [[package]]
 name = "ss-publish"
