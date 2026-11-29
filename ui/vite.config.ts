@@ -1,6 +1,7 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { svelteTesting } from '@testing-library/svelte/vite';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	plugins: [
@@ -12,6 +13,15 @@ export default defineConfig({
 			},
 
 			adapter: adapter({ fallback: 'index.html' })
-		})
-	]
+		}),
+		// Browser resolve condition and automatic cleanup for component tests.
+		svelteTesting()
+	],
+	test: {
+		environment: 'jsdom',
+		include: ['src/**/*.test.ts'],
+		// The token test reads the stylesheet as text.
+		css: { include: [/tokens\.css/] },
+		setupFiles: ['src/lib/components/test-setup.ts']
+	}
 });

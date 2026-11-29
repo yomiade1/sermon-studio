@@ -1,0 +1,244 @@
+/*
+ * Studio design tokens. The typed mirror is tokens.ts; tokens.test.ts keeps the two in step.
+ *
+ * Themes are chosen on <html>:
+ *   data-theme="light" | "dark"   (absent: follow Windows)
+ *   data-contrast="more"          higher contrast on top of either theme
+ *   data-motion="less"            reduced motion, as well as the system setting
+ * Under forced-colors (Windows contrast themes) the colours become system colours.
+ *
+ * Blue (--accent) is the one action to press. Amber (--now) only means "you are here".
+ */
+
+:root {
+	--bg: #F4F5F8;
+	--surface: #FFFFFF;
+	--surface-2: #F8F9FB;
+	--sunken: #ECEEF2;
+	--sidebar: #E9ECF1;
+	--text: #16181D;
+	--muted: #4D5361;
+	--subtle: #626977;
+	--border: #DCDFE6;
+	--border-strong: #7A8191;
+	--accent: #1D4FD7;
+	--accent-hover: #163FB0;
+	--on-accent: #FFFFFF;
+	--accent-soft: #E6EDFF;
+	--accent-ink: #163A9E;
+	--now: #D9982F;
+	--now-soft: #FBEBC8;
+	--on-now: #1D1915;
+	--ok: #1A6E36;
+	--ok-soft: #E3F3E7;
+	--warn: #7A5000;
+	--warn-soft: #FBF0D0;
+	--danger: #B3261E;
+	--danger-soft: #FBE7E5;
+	--focus: #1D4FD7;
+	--inverse: #16181D;
+	--on-inverse: #F4F5F8;
+	--focus-inverse: #86AEFF;
+	--wave: #B9BEC9;
+	--wave-in: #2A2F3A;
+	--s-music: #7D4FA5;
+	--s-scripture: #00687D;
+	--s-prayer: #936F38;
+	--s-preach: #1D4FD7;
+	--s-other: #8A91A0;
+
+	--scrim: rgb(10 12 16 / 0.45);
+	--shadow-1: 0 1px 2px rgb(22 24 29 / 0.06), 0 2px 8px rgb(22 24 29 / 0.05);
+	--shadow-2: 0 12px 40px rgb(22 24 29 / 0.18);
+
+	--font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+	--font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+	--font-read: "Source Serif 4", "Sitka Text", Georgia, serif;
+	--font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+	--fs-xs: 0.78rem;
+	--fs-sm: 0.86rem;
+	--fs-md: 0.92rem;
+	--fs-base: 0.9375rem;
+	--fs-lg: 1.05rem;
+	--fs-xl: 1.2rem;
+	--fs-2xl: 1.7rem;
+
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.25rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+
+	--r-s: 6px;
+	--r-m: 10px;
+	--r-l: 14px;
+	--r-pill: 999px;
+
+	--target-min: 2rem;
+	--target-main: 2.375rem;
+	--ring-width: 2px;
+	--ring-offset: 2px;
+	--icon-md: 1.25rem;
+	--icon-sm: 1rem;
+
+	--dur-fast: 120ms;
+
+	color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #0F1115;
+		--surface: #181B21;
+		--surface-2: #1E222A;
+		--sunken: #0B0D10;
+		--sidebar: #14171C;
+		--text: #F1F3F7;
+		--muted: #B4BAC6;
+		--subtle: #969DAA;
+		--border: #2B303A;
+		--border-strong: #6C7381;
+		--accent: #86AEFF;
+		--accent-hover: #A7C4FF;
+		--on-accent: #0A1A3F;
+		--accent-soft: #1B2A4D;
+		--accent-ink: #C5D7FF;
+		--now: #F0B95A;
+		--now-soft: #4A3716;
+		--on-now: #1A0D06;
+		--ok: #7CC48C;
+		--ok-soft: #14301C;
+		--warn: #E9B44C;
+		--warn-soft: #3A2C0C;
+		--danger: #FF8A80;
+		--danger-soft: #40191A;
+		--focus: #86AEFF;
+		--inverse: #F1F3F7;
+		--on-inverse: #0F1115;
+		--focus-inverse: #1D4FD7;
+		--wave: #4A505C;
+		--wave-in: #E8EBF1;
+		--s-music: #B48FE0;
+		--s-scripture: #3FC4D9;
+		--s-prayer: #D6A75F;
+		--s-preach: #86AEFF;
+		--s-other: #7A8190;
+		--shadow-1: 0 1px 2px rgb(0 0 0 / 0.5);
+		--shadow-2: 0 12px 40px rgb(0 0 0 / 0.6);
+		color-scheme: dark;
+	}
+}
+
+:root[data-theme="dark"] {
+	--bg: #0F1115;
+	--surface: #181B21;
+	--surface-2: #1E222A;
+	--sunken: #0B0D10;
+	--sidebar: #14171C;
+	--text: #F1F3F7;
+	--muted: #B4BAC6;
+	--subtle: #969DAA;
+	--border: #2B303A;
+	--border-strong: #6C7381;
+	--accent: #86AEFF;
+	--accent-hover: #A7C4FF;
+	--on-accent: #0A1A3F;
+	--accent-soft: #1B2A4D;
+	--accent-ink: #C5D7FF;
+	--now: #F0B95A;
+	--now-soft: #4A3716;
+	--on-now: #1A0D06;
+	--ok: #7CC48C;
+	--ok-soft: #14301C;
+	--warn: #E9B44C;
+	--warn-soft: #3A2C0C;
+	--danger: #FF8A80;
+	--danger-soft: #40191A;
+	--focus: #86AEFF;
+	--inverse: #F1F3F7;
+	--on-inverse: #0F1115;
+	--focus-inverse: #1D4FD7;
+	--wave: #4A505C;
+	--wave-in: #E8EBF1;
+	--s-music: #B48FE0;
+	--s-scripture: #3FC4D9;
+	--s-prayer: #D6A75F;
+	--s-preach: #86AEFF;
+	--s-other: #7A8190;
+	--shadow-1: 0 1px 2px rgb(0 0 0 / 0.5);
+	--shadow-2: 0 12px 40px rgb(0 0 0 / 0.6);
+	color-scheme: dark;
+}
+
+/* Higher contrast: darker secondary text and stronger borders, on light or dark. */
+:root[data-contrast="more"] {
+	--muted: var(--text);
+	--subtle: var(--text);
+	--border: var(--border-strong);
+	--border-strong: var(--text);
+}
+
+/* Windows contrast themes. System colours only; the person's theme decides. */
+@media (forced-colors: active) {
+	:root {
+		--bg: Canvas;
+		--surface: Canvas;
+		--surface-2: Canvas;
+		--sunken: Canvas;
+		--sidebar: Canvas;
+		--text: CanvasText;
+		--muted: CanvasText;
+		--subtle: CanvasText;
+		--border: CanvasText;
+		--border-strong: ButtonBorder;
+		--accent: Highlight;
+		--accent-hover: Highlight;
+		--on-accent: HighlightText;
+		--accent-soft: Canvas;
+		--accent-ink: LinkText;
+		--now: Highlight;
+		--now-soft: Mark;
+		--on-now: HighlightText;
+		--ok: CanvasText;
+		--ok-soft: Canvas;
+		--warn: CanvasText;
+		--warn-soft: Canvas;
+		--danger: CanvasText;
+		--danger-soft: Canvas;
+		--focus: Highlight;
+		--inverse: CanvasText;
+		--on-inverse: Canvas;
+		--focus-inverse: Highlight;
+		--shadow-1: none;
+		--shadow-2: none;
+	}
+}
+
+/* Reduced motion: the system setting, or the in-app switch. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--dur-fast: 0ms;
+	}
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+:root[data-motion="less"] {
+	--dur-fast: 0ms;
+}
+
+:root[data-motion="less"] *,
+:root[data-motion="less"] *::before,
+:root[data-motion="less"] *::after {
+	animation: none !important;
+	transition: none !important;
+	scroll-behavior: auto !important;
+}
