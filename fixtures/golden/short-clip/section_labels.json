@@ -1,0 +1,22 @@
+[
+  {
+    "start": 0.0,
+    "end": 6.0,
+    "labels": [
+      "speech",
+      "Scripture"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 4 of 6 seconds; longest stretch 4 seconds",
+      "Bible reference at 3.000s: John 3:16 is a verse many people know.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  }
+]

@@ -1,0 +1,86 @@
+{
+  "service_passage": "James 5:7",
+  "cues": [
+    {
+      "cue": 0,
+      "text": "Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+      "tags": [
+        [
+          "James 5:7",
+          43,
+          true
+        ]
+      ]
+    },
+    {
+      "cue": 6,
+      "text": "If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+      "tags": [
+        [
+          "James 5:7",
+          41,
+          true
+        ]
+      ]
+    },
+    {
+      "cue": 13,
+      "text": "Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up.",
+      "tags": [
+        [
+          "Galatians 6:9",
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "cue": 25,
+      "text": "Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once.",
+      "tags": [
+        [
+          "Psalm 27:14",
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "cue": 30,
+      "text": "That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope.",
+      "tags": [
+        [
+          "Romans 5:3",
+          13,
+          false
+        ]
+      ]
+    },
+    {
+      "cue": 33,
+      "text": "It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up.",
+      "tags": [
+        [
+          "Luke 18:1",
+          69,
+          false
+        ]
+      ]
+    },
+    {
+      "cue": 36,
+      "text": "Hebrews 10:36 says you need endurance so that, having done the will of God, you may receive the promise.",
+      "tags": [
+        [
+          "Hebrews 10:36",
+          0,
+          false
+        ]
+      ]
+    }
+  ],
+  "progress": [
+    1,
+    9
+  ]
+}

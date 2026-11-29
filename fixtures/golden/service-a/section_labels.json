@@ -1,0 +1,1385 @@
+[
+  {
+    "start": 0.0,
+    "end": 30.0,
+    "labels": [
+      "unknown"
+    ],
+    "alternatives": [
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Nothing recognised here. That does not mean it was silent",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 30.0,
+    "end": 60.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 45.000s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 48.900s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 52.800s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 57.760s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 60.0,
+    "end": 90.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 57.760s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 62.720s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 66.620s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 70.520s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 75.480s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 80.440s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 84.340s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 88.240s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 90.0,
+    "end": 120.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 88.240s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 93.200s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 98.160s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 102.060s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 105.960s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 110.920s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 115.880s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 119.780s: ♪ Every valley waking, every field is still ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 120.0,
+    "end": 150.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 119.780s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 123.680s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 128.640s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 133.600s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 137.500s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 141.400s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 146.360s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 150.0,
+    "end": 180.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 146.360s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 151.320s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 155.220s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 159.120s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 164.080s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 169.040s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 172.940s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 176.840s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 180.0,
+    "end": 210.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 176.840s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 181.800s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 186.760s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 190.660s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 194.560s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 199.520s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 204.480s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 208.380s: ♪ Every valley waking, every field is still ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 210.0,
+    "end": 240.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 208.380s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 212.280s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 217.240s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 222.200s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 226.100s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 230.000s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 234.960s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 239.920s: ♪ Morning light is breaking over every hill ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 240.0,
+    "end": 270.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 239.920s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 243.820s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 247.720s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Music or singing at 252.680s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 257.640s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 261.540s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 265.440s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 270.0,
+    "end": 300.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 270.400s: ♪ Sing it out, sing it out, the day has come ♪",
+      "Music or singing at 275.360s: ♪ Morning light is breaking over every hill ♪",
+      "Music or singing at 279.260s: ♪ Every valley waking, every field is still ♪",
+      "Music or singing at 283.160s: ♪ Sing it out, sing it out, the night is gone ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 300.0,
+    "end": 330.0,
+    "labels": [
+      "speech",
+      "announcements"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 30 seconds",
+      "Announcements at 324.560s: A few announcements before we go on. This week we have the youth group on Wednesday evening at seven in the fellowship hall.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 330.0,
+    "end": 360.0,
+    "labels": [
+      "speech",
+      "announcements"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 59 seconds",
+      "Announcements at 324.560s: A few announcements before we go on. This week we have the youth group on Wednesday evening at seven in the fellowship hall.",
+      "Announcements at 346.330s: There is a sign-up sheet at the back for the community meal next Sunday. Please write your name down if you can bring a dish to share.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 360.0,
+    "end": 390.0,
+    "labels": [
+      "speech",
+      "announcements"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 89 seconds",
+      "Announcements at 346.330s: There is a sign-up sheet at the back for the community meal next Sunday. Please write your name down if you can bring a dish to share.",
+      "Announcements at 371.810s: The bulletin has the details for the gardening morning on Saturday. We will meet at nine and finish by noon, and gloves will be provided.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 390.0,
+    "end": 420.0,
+    "labels": [
+      "speech",
+      "announcements"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 118 seconds",
+      "Announcements at 371.810s: The bulletin has the details for the gardening morning on Saturday. We will meet at nine and finish by noon, and gloves will be provided.",
+      "Announcements at 395.440s: If you would like to give, the offering boxes are by the doors as you leave, and there is information about giving online in the bulletin.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 420.0,
+    "end": 450.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 425.000s: ♪ Slow and steady grows the seed ♪",
+      "Music or singing at 428.900s: ♪ Rain and sun are all it needs ♪",
+      "Music or singing at 432.800s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 437.760s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 442.720s: ♪ Slow and steady grows the seed ♪",
+      "Music or singing at 446.620s: ♪ Rain and sun are all it needs ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 450.0,
+    "end": 480.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 446.620s: ♪ Rain and sun are all it needs ♪",
+      "Music or singing at 450.520s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 455.480s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 460.440s: ♪ Slow and steady grows the seed ♪",
+      "Music or singing at 464.340s: ♪ Rain and sun are all it needs ♪",
+      "Music or singing at 468.240s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 473.200s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 478.160s: ♪ Slow and steady grows the seed ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 480.0,
+    "end": 510.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 478.160s: ♪ Slow and steady grows the seed ♪",
+      "Music or singing at 482.060s: ♪ Rain and sun are all it needs ♪",
+      "Music or singing at 485.960s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 490.920s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 495.880s: ♪ Slow and steady grows the seed ♪",
+      "Music or singing at 499.780s: ♪ Rain and sun are all it needs ♪",
+      "Music or singing at 503.680s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 508.640s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 510.0,
+    "end": 540.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 508.640s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 513.600s: ♪ Slow and steady grows the seed ♪",
+      "Music or singing at 517.500s: ♪ Rain and sun are all it needs ♪",
+      "Music or singing at 521.400s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 526.360s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 531.320s: ♪ Slow and steady grows the seed ♪",
+      "Music or singing at 535.220s: ♪ Rain and sun are all it needs ♪",
+      "Music or singing at 539.120s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 540.0,
+    "end": 570.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 539.120s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 544.080s: ♪ Wait and see, wait and see, what love can grow ♪",
+      "Music or singing at 549.040s: ♪ Slow and steady grows the seed ♪",
+      "Music or singing at 552.940s: ♪ Rain and sun are all it needs ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 570.0,
+    "end": 600.0,
+    "labels": [
+      "speech",
+      "Scripture"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 30 seconds",
+      "Scripture reading at 570.000s: Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+      "Bible reference at 570.000s: Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 600.0,
+    "end": 630.0,
+    "labels": [
+      "speech",
+      "Scripture"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 59 seconds",
+      "Scripture reading at 628.200s: This is the word of the Lord. Thanks be to God.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 630.0,
+    "end": 660.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "prayer"
+    ],
+    "alternatives": [
+      "unknown",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 25 of 30 seconds; longest stretch 84 seconds",
+      "Scripture reading at 628.200s: This is the word of the Lord. Thanks be to God.",
+      "Prayer at 644.000s: Let us pray. Heavenly Father, open our ears and our hearts to your word this morning.",
+      "Amen / end of prayer at 654.000s: Help us to listen well and to live out what we hear. In Jesus' name, amen.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 660.0,
+    "end": 690.0,
+    "labels": [
+      "speech",
+      "preaching",
+      "Scripture"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 26 of 30 seconds; longest stretch 110 seconds",
+      "Amen / end of prayer at 654.000s: Help us to listen well and to live out what we hear. In Jesus' name, amen.",
+      "Bible opening at 668.000s: If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+      "Bible reference at 668.000s: If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 690.0,
+    "end": 720.0,
+    "labels": [
+      "speech",
+      "preaching",
+      "Scripture"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 139 seconds",
+      "Bible opening at 668.000s: If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+      "Bible reference at 668.000s: If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 720.0,
+    "end": 750.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 168 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 750.0,
+    "end": 780.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 198 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 780.0,
+    "end": 810.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 228 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 810.0,
+    "end": 840.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 257 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 840.0,
+    "end": 870.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 287 seconds",
+      "Bible reference at 849.580s: Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 870.0,
+    "end": 900.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 316 seconds",
+      "Bible reference at 849.580s: Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 900.0,
+    "end": 930.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 346 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 930.0,
+    "end": 960.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 375 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 960.0,
+    "end": 990.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 404 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 990.0,
+    "end": 1020.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 434 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1020.0,
+    "end": 1050.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 464 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1050.0,
+    "end": 1080.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 493 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1080.0,
+    "end": 1110.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 522 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1110.0,
+    "end": 1140.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 552 seconds",
+      "Bible reference at 1119.520s: Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1140.0,
+    "end": 1170.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 582 seconds",
+      "Bible reference at 1119.520s: Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1170.0,
+    "end": 1200.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 611 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1200.0,
+    "end": 1230.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 640 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1230.0,
+    "end": 1260.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 670 seconds",
+      "Bible reference at 1245.020s: That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1260.0,
+    "end": 1290.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 699 seconds",
+      "Bible reference at 1245.020s: That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1290.0,
+    "end": 1320.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 729 seconds",
+      "Bible reference at 1307.540s: It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1320.0,
+    "end": 1350.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "invitation",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 758 seconds",
+      "Bible reference at 1307.540s: It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up.",
+      "Invitation at 1348.070s: It might look like planting something small, a kind word, an invitation, a phone call, and trusting that it is not wasted.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1350.0,
+    "end": 1380.0,
+    "labels": [
+      "speech",
+      "invitation",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 788 seconds",
+      "Invitation at 1348.070s: It might look like planting something small, a kind word, an invitation, a phone call, and trusting that it is not wasted.",
+      "Bible reference at 1367.470s: Hebrews 10:36 says you need endurance so that, having done the will of God, you may receive the promise.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1380.0,
+    "end": 1410.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 817 seconds",
+      "Bible reference at 1367.470s: Hebrews 10:36 says you need endurance so that, having done the will of God, you may receive the promise.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1410.0,
+    "end": 1440.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 846 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1440.0,
+    "end": 1470.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 876 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1470.0,
+    "end": 1500.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 906 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1500.0,
+    "end": 1530.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 935 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1530.0,
+    "end": 1560.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 964 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1560.0,
+    "end": 1590.0,
+    "labels": [
+      "speech",
+      "announcements",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 994 seconds",
+      "Announcements at 1569.710s: Write it on the card in your bulletin if that helps, and keep the card somewhere you will see it on Thursday, when the week gets long.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1590.0,
+    "end": 1620.0,
+    "labels": [
+      "speech",
+      "announcements",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 1023 seconds",
+      "Announcements at 1569.710s: Write it on the card in your bulletin if that helps, and keep the card somewhere you will see it on Thursday, when the week gets long.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1620.0,
+    "end": 1650.0,
+    "labels": [
+      "speech",
+      "prayer",
+      "dismissal",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 27 of 30 seconds; longest stretch 1050 seconds",
+      "Prayer at 1642.000s: As we close, let us pray together.",
+      "Closing / song / benediction at 1642.000s: As we close, let us pray together.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1650.0,
+    "end": 1680.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 1080 seconds",
+      "Amen / end of prayer at 1670.390s: Strengthen our hearts this week and keep us faithful in the small things. In Jesus' name. Amen.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1680.0,
+    "end": 1710.0,
+    "labels": [
+      "speech",
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 5 of 30 seconds; longest stretch 0 seconds",
+      "Amen / end of prayer at 1670.390s: Strengthen our hearts this week and keep us faithful in the small things. In Jesus' name. Amen.",
+      "Music or singing at 1690.000s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1693.900s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1697.800s: ♪ Our strength renewed, our hearts restored ♪",
+      "Music or singing at 1701.700s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1705.600s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1709.500s: ♪ We will wait upon the Lord ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1710.0,
+    "end": 1740.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 1709.500s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1713.400s: ♪ Our strength renewed, our hearts restored ♪",
+      "Music or singing at 1717.300s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1721.200s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1725.100s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1729.000s: ♪ Our strength renewed, our hearts restored ♪",
+      "Music or singing at 1732.900s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1736.800s: ♪ We will wait upon the Lord ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1740.0,
+    "end": 1770.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 1736.800s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1740.700s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1744.600s: ♪ Our strength renewed, our hearts restored ♪",
+      "Music or singing at 1748.500s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1752.400s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1756.300s: ♪ We will wait upon the Lord ♪",
+      "Music or singing at 1760.200s: ♪ Our strength renewed, our hearts restored ♪",
+      "Music or singing at 1764.100s: ♪ We will wait upon the Lord ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1770.0,
+    "end": 1800.0,
+    "labels": [
+      "speech",
+      "dismissal"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 18 of 30 seconds; longest stretch 18 seconds",
+      "Closing / song / benediction at 1772.000s: May the Lord bless you and keep you this week. Go in peace.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  }
+]

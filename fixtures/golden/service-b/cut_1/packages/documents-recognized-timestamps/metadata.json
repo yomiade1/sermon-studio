@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "metadata": {
+    "title": "Building on the Rock — Part 2",
+    "church": "Example Chapel",
+    "preacher": "Renée Example",
+    "service_date": "2026-10-04",
+    "passage": "Proverbs 24:3",
+    "series": "Habits That Hold",
+    "topics": "foundations; “hearing and doing”"
+  },
+  "approved_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "Building on the Rock — Part 2",
+      "at": 1767268800.125
+    },
+    "church": {
+      "status": "manual",
+      "value": "Example Chapel",
+      "at": 1767268800.125
+    },
+    "preacher": {
+      "status": "manual",
+      "value": "Renée Example",
+      "at": 1767268800.125
+    },
+    "service_date": {
+      "status": "manual",
+      "value": "2026-10-04",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "approved inference",
+      "value": "Proverbs 24:3",
+      "candidate": {
+        "field": "passage",
+        "value": "Proverbs 24:3",
+        "start": 271.47,
+        "end": 301.12,
+        "evidence": " Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way.",
+        "status": "inferred; unconfirmed",
+        "method": "spoken-cue heuristic"
+      },
+      "at": 1767268800.125
+    },
+    "series": {
+      "status": "manual",
+      "value": "Habits That Hold",
+      "at": 1767268800.125
+    },
+    "topics": {
+      "status": "manual",
+      "value": "foundations; “hearing and doing”",
+      "at": 1767268800.125
+    }
+  },
+  "rights": {
+    "sermon": "",
+    "music": "",
+    "bible_translation": "References only; no translation quoted."
+  }
+}

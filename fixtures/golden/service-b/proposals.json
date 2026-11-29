@@ -1,0 +1,663 @@
+[
+  {
+    "start": 1018.0,
+    "end": 2100.0,
+    "confidence": 0.7,
+    "level": "Medium",
+    "reasons": [
+      "About 18 minutes of talking, which is a typical sermon length.",
+      "It starts with: bible opening.",
+      "Music or singing comes just before the start.",
+      "It ends with: closing / song / benediction. Any closing prayer or invitation is included.",
+      "Another long stretch of talking looks similar. Check this is the sermon."
+    ],
+    "evidence": [
+      {
+        "time": 1030.0,
+        "label": "Bible opening",
+        "kind": "start",
+        "text": "Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders."
+      },
+      {
+        "time": 1244.89,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "James says something similar. Be doers of the word, and not only hearers, fooling yourselves. That is James 1:22."
+      },
+      {
+        "time": 1362.41,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Romans chapter eight, verse twenty-eight reminds us that all things work together for good for those who love God."
+      },
+      {
+        "time": 1421.17,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Paul writes in 1 Corinthians 3:11 that no one can lay any other foundation than the one that has been laid, which is Jesus Christ."
+      },
+      {
+        "time": 1730.3899999999999,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Psalm 46 says God is our refuge and strength, a very present help in trouble. Therefore we won’t be afraid, though the earth changes."
+      },
+      {
+        "time": 1762.4,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Second Timothy chapter three verse sixteen tells us every Scripture is profitable for teaching and for instruction. It is a tool for building."
+      },
+      {
+        "time": 1793.1,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "So here is the practice for this week. Read Matthew 7 again, and ask one question. What have I heard that I have not yet done?"
+      },
+      {
+        "time": 2074.48,
+        "label": "Closing / song / benediction",
+        "kind": "end",
+        "text": "As we close, may the Lord bless you and keep you. Go in peace, and we will see you next week."
+      }
+    ],
+    "start_alternatives": [
+      {
+        "time": 905.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 908.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 912.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 916.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 920.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 924.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 928.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 932.3,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 936.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 940.1,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 944.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 947.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 951.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 955.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 959.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 963.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 967.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 971.3,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 975.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 979.1,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 983.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 986.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 990.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 994.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 998.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 1002.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 1006.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 1010.3,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 1014.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 1030.0,
+        "label": "Bible opening",
+        "kind": "start",
+        "text": "Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders."
+      },
+      {
+        "time": 1030.0,
+        "label": "Sermon text announced",
+        "kind": "start",
+        "text": "Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders."
+      },
+      {
+        "time": 1030.0,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders."
+      },
+      {
+        "time": 1244.89,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "James says something similar. Be doers of the word, and not only hearers, fooling yourselves. That is James 1:22."
+      }
+    ],
+    "end_alternatives": [
+      {
+        "time": 2042.0,
+        "label": "Prayer",
+        "kind": "prayer",
+        "text": "Let’s pray. Dear Lord, thank you for being the rock under our feet. Help us to hear your words and to put them into practice."
+      },
+      {
+        "time": 2060.4,
+        "label": "Amen / end of prayer",
+        "kind": "amen",
+        "text": "Hold us steady in every storm this week, and help us to build on you. In Jesus’ name, amen."
+      },
+      {
+        "time": 2074.48,
+        "label": "Closing / song / benediction",
+        "kind": "end",
+        "text": "As we close, may the Lord bless you and keep you. Go in peace, and we will see you next week."
+      }
+    ],
+    "run_start": 1020.0,
+    "run_end": 2100.0
+  },
+  {
+    "start": 118.0,
+    "end": 902.0,
+    "confidence": 0.4,
+    "level": "Low",
+    "reasons": [
+      "About 13 minutes of talking, which is unusual for a sermon.",
+      "It starts with: bible reference.",
+      "Music or singing comes just before the start.",
+      "There is no clear end. Listen to check it.",
+      "Music or singing follows the end.",
+      "Another long stretch of talking looks similar. Check this is the sermon."
+    ],
+    "evidence": [
+      {
+        "time": 271.47,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way."
+      },
+      {
+        "time": 271.47,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way."
+      },
+      {
+        "time": 301.52,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Let us look at three habits from the early church. They are described in Acts 2:42, and they are worth reading slowly."
+      }
+    ],
+    "start_alternatives": [
+      {
+        "time": 0.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 3.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 8.86,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ When the rain comes down, it will stand ♫"
+      },
+      {
+        "time": 13.06,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 18.02,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "(singing)"
+      },
+      {
+        "time": 21.92,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 25.82,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 30.78,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ When the rain comes down, it will stand ♫"
+      },
+      {
+        "time": 34.98,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 39.94,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "(singing)"
+      },
+      {
+        "time": 43.84,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 47.74,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 52.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ When the rain comes down, it will stand ♫"
+      },
+      {
+        "time": 56.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 61.86,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "(singing)"
+      },
+      {
+        "time": 65.76,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 69.66,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 74.62,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ When the rain comes down, it will stand ♫"
+      },
+      {
+        "time": 78.82,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 83.78,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "(singing)"
+      },
+      {
+        "time": 87.68,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 91.58,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 96.54,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ When the rain comes down, it will stand ♫"
+      },
+      {
+        "time": 100.74,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♫ Build it on the rock, build it on the rock ♫"
+      },
+      {
+        "time": 105.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "(singing)"
+      },
+      {
+        "time": 271.47,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way."
+      },
+      {
+        "time": 301.52,
+        "label": "Bible reference",
+        "kind": "scripture",
+        "text": "Let us look at three habits from the early church. They are described in Acts 2:42, and they are worth reading slowly."
+      }
+    ],
+    "end_alternatives": [
+      {
+        "time": 905.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 908.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 912.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 916.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 920.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 924.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 928.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 932.3,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 936.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 940.1,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 944.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 947.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 951.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 955.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 959.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 963.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 967.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 971.3,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 975.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 979.1,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 983.0,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 986.9,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 990.8,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 994.7,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 998.6,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[singing]"
+      },
+      {
+        "time": 1002.5,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "[Music]"
+      },
+      {
+        "time": 1006.4,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      },
+      {
+        "time": 1010.3,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the love that knows us ♪"
+      },
+      {
+        "time": 1014.2,
+        "label": "Music or singing",
+        "kind": "music",
+        "text": "♪ Steady is the hand that holds us ♪"
+      }
+    ],
+    "run_start": 120.0,
+    "run_end": 900.0
+  }
+]

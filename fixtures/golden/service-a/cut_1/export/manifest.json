@@ -1,0 +1,202 @@
+{
+  "cut_id": "cut_1",
+  "cut_name": "Main Sermon",
+  "metadata": {
+    "title": "The Patient Farmer",
+    "church": "Example Chapel",
+    "preacher": "Pat Example",
+    "service_date": "2026-03-15",
+    "passage": "James 5:7",
+    "series": "Letters to the Scattered",
+    "topics": "patience, hope"
+  },
+  "metadata_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "The Patient Farmer",
+      "at": 1767268800.125
+    },
+    "church": {
+      "status": "manual",
+      "value": "Example Chapel",
+      "at": 1767268800.125
+    },
+    "preacher": {
+      "status": "manual",
+      "value": "Pat Example",
+      "at": 1767268800.125
+    },
+    "service_date": {
+      "status": "manual",
+      "value": "2026-03-15",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "approved inference",
+      "value": "James 5:7",
+      "candidate": {
+        "field": "passage",
+        "value": "James 5:7",
+        "start": 570.0,
+        "end": 584.51,
+        "evidence": " Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+        "status": "inferred; unconfirmed",
+        "method": "spoken-cue heuristic"
+      },
+      "at": 1767268800.125
+    },
+    "series": {
+      "status": "manual",
+      "value": "Letters to the Scattered",
+      "at": 1767268800.125
+    },
+    "topics": {
+      "status": "manual",
+      "value": "patience, hope",
+      "at": 1767268800.125
+    }
+  },
+  "passage_review": [
+    {
+      "id": "585e52adf263f8784b86ec9b17a5155bc96de58c5acc36be340208e85186a32d",
+      "kind": "Scripture",
+      "label": "James 5:7",
+      "start": 2.0,
+      "end": 16.51,
+      "evidence": "Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "39b55da3bd1cc6603a8109a2cbe08d38a1a75e87b6c18457d31a52b1d8fdb3df",
+      "kind": "Scripture",
+      "label": "James 5:7",
+      "start": 100.0,
+      "end": 127.64,
+      "evidence": "If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "2391aebc9e21c9a785bf4968c1f65e48fbc37c3930f83ad8bd76fb0c931fe0e9",
+      "kind": "Scripture",
+      "label": "Galatians 6:9",
+      "start": 281.58,
+      "end": 304.89,
+      "evidence": "Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "1774ed1395ad0fc026d37996f8a2ed914d9def3eb1f4769e81b3ee1b9d2a02dd",
+      "kind": "Scripture",
+      "label": "Psalm 27:14",
+      "start": 551.52,
+      "end": 580.02,
+      "evidence": "Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "54b2d06b56ff6ead6e3af6e64baef12670e25a89d9394eec7abe48c6a380a83a",
+      "kind": "Scripture",
+      "label": "Romans 5:3",
+      "start": 677.02,
+      "end": 692.5699999999999,
+      "evidence": "That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "ea134093a6800486fa5d56de67cf4ec83dca219753e4ed46d0431297e522e497",
+      "kind": "Scripture",
+      "label": "Luke 18:1",
+      "start": 739.54,
+      "end": 761.99,
+      "evidence": "It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up.",
+      "confirmed": false,
+      "note": ""
+    },
+    {
+      "id": "9f245fad9343b36f50b423cefaad59ccaa97daf8d9a81ba4f3e7567c78efaee7",
+      "kind": "Scripture",
+      "label": "Hebrews 10:36",
+      "start": 799.47,
+      "end": 815.88,
+      "evidence": "Hebrews 10:36 says you need endurance so that, having done the will of God, you may receive the promise.",
+      "confirmed": false,
+      "note": ""
+    }
+  ],
+  "source_file": "/tmp/ss-capture-golden/service-a/media/service-a.flac",
+  "service_duration_seconds": 1800.0,
+  "sermon_start_seconds": 568.0,
+  "sermon_end_seconds": 1791.6,
+  "sermon_duration_seconds": 1223.6,
+  "sermon_duration_human": "20 min",
+  "exported_at": "2026-01-01 12:00:00",
+  "word_count": 1427,
+  "character_count": 7328,
+  "bible_references_detected": [
+    "James 5:7",
+    "James 5:7",
+    "Galatians 6:9",
+    "Psalm 27:14",
+    "Romans 5:3",
+    "Luke 18:1",
+    "Hebrews 10:36"
+  ],
+  "human_edited": true,
+  "transcript_provenance": "recognized",
+  "transcript_versions": [
+    "Checked once"
+  ],
+  "readable_polishing": [
+    {
+      "id": "9f1d2cf602be4004914a5028aaccacfe",
+      "cue": 15,
+      "before": "Let me suggest three things the patient farmer does, and then we will think about how they look in our own week.",
+      "after": "Let me suggest three things the patient farmer does. Then we will think about how they look in our own week.",
+      "source_digest": "af9004e05a6f17a2bfa1e6a77158c5801c4d089952d41e1d95e01bc0e9e2a253",
+      "protected": [
+        "God",
+        "Jesus",
+        "Christ",
+        "Holy Spirit",
+        "Trinity",
+        "salvation",
+        "resurrection",
+        "not",
+        "never",
+        "no",
+        "faith",
+        "grace",
+        "sin",
+        "atonement",
+        "justification",
+        "sanctification",
+        "Father",
+        "Son",
+        "Spirit",
+        "eternal",
+        "heaven",
+        "hell",
+        "only",
+        "alone"
+      ],
+      "blocked_terms": [],
+      "status": "approved",
+      "benchmark": {},
+      "at": 1767268800.125,
+      "faithfulness_confirmed": true,
+      "approved_at": 1767268800.125,
+      "approval_digest": "c646b12f57af24cf3239b501ae9e01c8b8b92a000940e0f036e2980ef78ce269"
+    }
+  ],
+  "files": {
+    "audio": "sermon.mp3",
+    "transcript_readable": "transcript.txt",
+    "transcript_timestamped": "transcript_timestamped.txt",
+    "subtitles_srt": "sermon.srt"
+  }
+}

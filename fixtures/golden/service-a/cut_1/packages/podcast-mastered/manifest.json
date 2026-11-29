@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "state": "ready",
+  "created_at": "2026-01-01T12:00:00.125000+00:00",
+  "project_id": "job_ab8e81d755a8455fadd372ae5c8f54e2",
+  "project_revision": 33,
+  "cut_id": "cut_1",
+  "cut_start": 568.0,
+  "cut_end": 1791.6,
+  "subtitle_time_origin": "cut start",
+  "source_sha256": "cb4de2b43488bb2041e4164166b14f6e7835f8f704e66d289d2a77865ff308f0",
+  "files": [
+    "sermon.wav",
+    "untreated.wav",
+    "transcript.txt",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "audio": {
+    "sermon.wav": {
+      "integrated_lufs": -16.46,
+      "true_peak_dbtp": -3.67,
+      "loudness_range_lu": 14.0,
+      "threshold_lufs": -27.25,
+      "duration_seconds": 1223.6,
+      "sample_rate": 44100,
+      "channels": 1,
+      "codec": "pcm_s24le",
+      "filters": [
+        "loudnorm=I=-18.0:TP=-2.0:LRA=11:measured_I=-22.86:measured_TP=-12.04:measured_LRA=11.8:measured_thresh=-33.35:linear=true"
+      ],
+      "conditioned_input": {
+        "integrated_lufs": -22.86,
+        "true_peak_dbtp": -12.04,
+        "loudness_range_lu": 11.8,
+        "threshold_lufs": -33.35
+      },
+      "origin": "original recording; cut-relative time starts at zero"
+    },
+    "untreated.wav": {
+      "integrated_lufs": -22.86,
+      "true_peak_dbtp": -12.04,
+      "loudness_range_lu": 11.8,
+      "threshold_lufs": -33.35,
+      "duration_seconds": 1223.6,
+      "sample_rate": 44100,
+      "channels": 1,
+      "codec": "pcm_s24le",
+      "filters": [],
+      "conditioned_input": null,
+      "origin": "original recording; cut-relative time starts at zero"
+    }
+  },
+  "metadata": "metadata.json",
+  "preset": "preset.json",
+  "documents": null,
+  "recognized_provenance": "recognized"
+}

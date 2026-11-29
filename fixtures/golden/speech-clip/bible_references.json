@@ -1,0 +1,17 @@
+[
+  {
+    "start": 0.5,
+    "text": " Please open your Bibles to John chapter three, verse sixteen.",
+    "references": [
+      {
+        "start": 28,
+        "end": 57,
+        "text": "John chapter three, verse six",
+        "book": "John",
+        "chapter": 3,
+        "verse": 6,
+        "label": "John 3:6"
+      }
+    ]
+  }
+]

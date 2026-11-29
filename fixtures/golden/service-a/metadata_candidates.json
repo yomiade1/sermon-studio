@@ -1,0 +1,65 @@
+[
+  {
+    "field": "passage",
+    "value": "James 5:7",
+    "start": 570.0,
+    "end": 584.51,
+    "evidence": " Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  },
+  {
+    "field": "passage",
+    "value": "James 5:7",
+    "start": 668.0,
+    "end": 695.64,
+    "evidence": " If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  },
+  {
+    "field": "passage",
+    "value": "Galatians 6:9",
+    "start": 849.58,
+    "end": 872.89,
+    "evidence": " Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  },
+  {
+    "field": "passage",
+    "value": "Psalm 27:14",
+    "start": 1119.52,
+    "end": 1148.02,
+    "evidence": " Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  },
+  {
+    "field": "passage",
+    "value": "Romans 5:3",
+    "start": 1245.02,
+    "end": 1260.57,
+    "evidence": " That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  },
+  {
+    "field": "passage",
+    "value": "Luke 18:1",
+    "start": 1307.54,
+    "end": 1329.99,
+    "evidence": " It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  },
+  {
+    "field": "passage",
+    "value": "Hebrews 10:36",
+    "start": 1367.47,
+    "end": 1383.88,
+    "evidence": " Hebrews 10:36 says you need endurance so that, having done the will of God, you may receive the promise.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  }
+]

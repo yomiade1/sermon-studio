@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "algorithm": "SHA-256",
+  "sha256": {
+    "preset.json": "98239988e6c53f1a5e0ae482098957b3642a9b1f5c7bc0e5797e44ddcca63147",
+    "transcript.pdf": "VOLATILE",
+    "transcript.txt": "4694e9fc8c7b5024814161edb8137a3d64f189c3765ac9c6e689ae91847e749a",
+    "transcript.docx": "3199cb42e0b23d6f3f0dfb24e396be8bd22f1fe29291eac5d1b5780570073cb7",
+    "manifest.json": "e85c040348431023c30d69efe629555416875ad1a559b825c65f5dedb01d87d8",
+    "metadata.json": "39282e3a2ed78435cf68bdfa306519729a7a402dc0206816309653cab6e7549f"
+  }
+}

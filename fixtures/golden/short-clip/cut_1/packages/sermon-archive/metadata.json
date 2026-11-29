@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "metadata": {
+    "title": "Sound check",
+    "church": "",
+    "preacher": "",
+    "service_date": "",
+    "passage": "John 3",
+    "series": "",
+    "topics": ""
+  },
+  "approved_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "Sound check",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "manual",
+      "value": "John 3",
+      "at": 1767268800.125
+    }
+  },
+  "rights": {
+    "sermon": "",
+    "music": "",
+    "bible_translation": ""
+  }
+}

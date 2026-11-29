@@ -1,0 +1,61 @@
+{
+  "reference": "VOLATILE",
+  "folder_name": "Spoken sample-cut_1",
+  "plan_files": [
+    "recognized.txt",
+    "transcript.docx",
+    "transcript.pdf",
+    "metadata.json",
+    "preset.json",
+    "manifest.json",
+    "checksums.json"
+  ],
+  "sizes": {
+    "checksums.json": 597,
+    "manifest.json": 761,
+    "metadata.json": 949,
+    "preset.json": 636,
+    "recognized.txt": 85,
+    "transcript.docx": 2460,
+    "transcript.pdf": "VOLATILE"
+  },
+  "options": {
+    "schema": 1,
+    "preset": "Church Website",
+    "formats": [
+      "recognized",
+      "docx",
+      "pdf"
+    ],
+    "destination": "/tmp/ss-capture-golden/speech-clip/publications/cut_1/documents-recognized-timestamps",
+    "name": "Spoken sample-cut_1",
+    "mastering": {
+      "enabled": false,
+      "target_lufs": -18.0,
+      "peak_dbtp": -2.0,
+      "noise_reduction": false,
+      "balance": false,
+      "sample_rate": 48000,
+      "channels": 2
+    },
+    "rights": {
+      "sermon": "",
+      "music": "",
+      "bible_translation": ""
+    },
+    "documents": {
+      "form": "recognized",
+      "timestamps": true,
+      "page_size": "Letter",
+      "font_size": 11
+    }
+  },
+  "payload_names": [
+    "recognized.txt",
+    "sermon.srt",
+    "sermon.vtt",
+    "transcript.txt",
+    "transcript_timestamped.txt",
+    "verbatim.txt"
+  ]
+}

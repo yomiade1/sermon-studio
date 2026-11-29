@@ -1,0 +1,31 @@
+{
+  "service_passage": "",
+  "cues": [
+    {
+      "cue": 5,
+      "text": " Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way.",
+      "tags": [
+        [
+          "Proverbs 24:3",
+          1,
+          false
+        ]
+      ]
+    },
+    {
+      "cue": 6,
+      "text": " Let us look at three habits from the early church. They are described in Acts 2:42, and they are worth reading slowly.",
+      "tags": [
+        [
+          "Acts 2:42",
+          74,
+          false
+        ]
+      ]
+    }
+  ],
+  "progress": [
+    0,
+    2
+  ]
+}

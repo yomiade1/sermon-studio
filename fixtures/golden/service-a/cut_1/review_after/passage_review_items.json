@@ -1,0 +1,72 @@
+[
+  {
+    "id": "585e52adf263f8784b86ec9b17a5155bc96de58c5acc36be340208e85186a32d",
+    "kind": "Scripture",
+    "label": "James 5:7",
+    "start": 2.0,
+    "end": 16.51,
+    "evidence": "Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+    "confirmed": false,
+    "note": ""
+  },
+  {
+    "id": "39b55da3bd1cc6603a8109a2cbe08d38a1a75e87b6c18457d31a52b1d8fdb3df",
+    "kind": "Scripture",
+    "label": "James 5:7",
+    "start": 100.0,
+    "end": 127.64,
+    "evidence": "If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+    "confirmed": false,
+    "note": ""
+  },
+  {
+    "id": "2391aebc9e21c9a785bf4968c1f65e48fbc37c3930f83ad8bd76fb0c931fe0e9",
+    "kind": "Scripture",
+    "label": "Galatians 6:9",
+    "start": 281.58,
+    "end": 304.89,
+    "evidence": "Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up.",
+    "confirmed": false,
+    "note": ""
+  },
+  {
+    "id": "1774ed1395ad0fc026d37996f8a2ed914d9def3eb1f4769e81b3ee1b9d2a02dd",
+    "kind": "Scripture",
+    "label": "Psalm 27:14",
+    "start": 551.52,
+    "end": 580.02,
+    "evidence": "Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once.",
+    "confirmed": false,
+    "note": ""
+  },
+  {
+    "id": "54b2d06b56ff6ead6e3af6e64baef12670e25a89d9394eec7abe48c6a380a83a",
+    "kind": "Scripture",
+    "label": "Romans 5:3",
+    "start": 677.02,
+    "end": 692.5699999999999,
+    "evidence": "That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope.",
+    "confirmed": false,
+    "note": ""
+  },
+  {
+    "id": "ea134093a6800486fa5d56de67cf4ec83dca219753e4ed46d0431297e522e497",
+    "kind": "Scripture",
+    "label": "Luke 18:1",
+    "start": 739.54,
+    "end": 761.99,
+    "evidence": "It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up.",
+    "confirmed": false,
+    "note": ""
+  },
+  {
+    "id": "9f245fad9343b36f50b423cefaad59ccaa97daf8d9a81ba4f3e7567c78efaee7",
+    "kind": "Scripture",
+    "label": "Hebrews 10:36",
+    "start": 799.47,
+    "end": 815.88,
+    "evidence": "Hebrews 10:36 says you need endurance so that, having done the will of God, you may receive the promise.",
+    "confirmed": false,
+    "note": ""
+  }
+]

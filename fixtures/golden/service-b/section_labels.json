@@ -1,0 +1,1538 @@
+[
+  {
+    "start": 0.0,
+    "end": 30.0,
+    "labels": [
+      "speech",
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 4 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 0.000s: [Music]",
+      "Music or singing at 3.900s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 8.860s: ♫ When the rain comes down, it will stand ♫",
+      "Music or singing at 13.060s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 18.020s: (singing)",
+      "Music or singing at 21.920s: [Music]",
+      "Music or singing at 25.820s: ♫ Build it on the rock, build it on the rock ♫",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 30.0,
+    "end": 60.0,
+    "labels": [
+      "speech",
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 4 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 25.820s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 30.780s: ♫ When the rain comes down, it will stand ♫",
+      "Music or singing at 34.980s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 39.940s: (singing)",
+      "Music or singing at 43.840s: [Music]",
+      "Music or singing at 47.740s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 52.700s: ♫ When the rain comes down, it will stand ♫",
+      "Music or singing at 56.900s: ♫ Build it on the rock, build it on the rock ♫",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 60.0,
+    "end": 90.0,
+    "labels": [
+      "speech",
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 7 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 56.900s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 61.860s: (singing)",
+      "Music or singing at 65.760s: [Music]",
+      "Music or singing at 69.660s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 74.620s: ♫ When the rain comes down, it will stand ♫",
+      "Music or singing at 78.820s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 83.780s: (singing)",
+      "Music or singing at 87.680s: [Music]",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 90.0,
+    "end": 120.0,
+    "labels": [
+      "speech",
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 4 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 87.680s: [Music]",
+      "Music or singing at 91.580s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 96.540s: ♫ When the rain comes down, it will stand ♫",
+      "Music or singing at 100.740s: ♫ Build it on the rock, build it on the rock ♫",
+      "Music or singing at 105.700s: (singing)",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 120.0,
+    "end": 150.0,
+    "labels": [
+      "speech"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 30 seconds",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 150.0,
+    "end": 180.0,
+    "labels": [
+      "speech"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 59 seconds",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 180.0,
+    "end": 210.0,
+    "labels": [
+      "speech"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 89 seconds",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 210.0,
+    "end": 240.0,
+    "labels": [
+      "speech"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 119 seconds",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 240.0,
+    "end": 270.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 148 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 270.0,
+    "end": 300.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 178 seconds",
+      "Bible reference at 271.470s: Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 300.0,
+    "end": 330.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 207 seconds",
+      "Bible reference at 271.470s: Proverbs 24:3 says that through wisdom a house is built, and by understanding it is established. A community is built in a similar way.",
+      "Bible reference at 301.520s: Let us look at three habits from the early church. They are described in Acts 2:42, and they are worth reading slowly.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 330.0,
+    "end": 360.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 237 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 360.0,
+    "end": 390.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 266 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 390.0,
+    "end": 420.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 296 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 420.0,
+    "end": 450.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 326 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 450.0,
+    "end": 480.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 355 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 480.0,
+    "end": 510.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 385 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 510.0,
+    "end": 540.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 414 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 540.0,
+    "end": 570.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 444 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 570.0,
+    "end": 600.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 474 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 600.0,
+    "end": 630.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 503 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 630.0,
+    "end": 660.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 533 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 660.0,
+    "end": 690.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 562 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 690.0,
+    "end": 720.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 592 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 720.0,
+    "end": 750.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 622 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 750.0,
+    "end": 780.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 651 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 780.0,
+    "end": 810.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 681 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 810.0,
+    "end": 840.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 710 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 840.0,
+    "end": 870.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 740 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 870.0,
+    "end": 900.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 770 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 900.0,
+    "end": 930.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 905.000s: [Music]",
+      "Music or singing at 908.900s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 912.800s: ♪ Steady is the love that knows us ♪",
+      "Music or singing at 916.700s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 920.600s: [singing]",
+      "Music or singing at 924.500s: [Music]",
+      "Music or singing at 928.400s: ♪ Steady is the hand that holds us ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 930.0,
+    "end": 960.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 928.400s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 932.300s: ♪ Steady is the love that knows us ♪",
+      "Music or singing at 936.200s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 940.100s: [singing]",
+      "Music or singing at 944.000s: [Music]",
+      "Music or singing at 947.900s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 951.800s: ♪ Steady is the love that knows us ♪",
+      "Music or singing at 955.700s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 959.600s: [singing]",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 960.0,
+    "end": 990.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 959.600s: [singing]",
+      "Music or singing at 963.500s: [Music]",
+      "Music or singing at 967.400s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 971.300s: ♪ Steady is the love that knows us ♪",
+      "Music or singing at 975.200s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 979.100s: [singing]",
+      "Music or singing at 983.000s: [Music]",
+      "Music or singing at 986.900s: ♪ Steady is the hand that holds us ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 990.0,
+    "end": 1020.0,
+    "labels": [
+      "music"
+    ],
+    "alternatives": [
+      "unknown",
+      "speech",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 0 of 30 seconds; longest stretch 0 seconds",
+      "Music or singing at 986.900s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 990.800s: ♪ Steady is the love that knows us ♪",
+      "Music or singing at 994.700s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 998.600s: [singing]",
+      "Music or singing at 1002.500s: [Music]",
+      "Music or singing at 1006.400s: ♪ Steady is the hand that holds us ♪",
+      "Music or singing at 1010.300s: ♪ Steady is the love that knows us ♪",
+      "Music or singing at 1014.200s: ♪ Steady is the hand that holds us ♪",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1020.0,
+    "end": 1050.0,
+    "labels": [
+      "speech",
+      "preaching",
+      "Scripture"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 20 of 30 seconds; longest stretch 20 seconds",
+      "Bible opening at 1030.000s: Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders.",
+      "Sermon text announced at 1030.000s: Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders.",
+      "Bible reference at 1030.000s: Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1050.0,
+    "end": 1080.0,
+    "labels": [
+      "speech",
+      "preaching",
+      "Scripture"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 50 seconds",
+      "Bible opening at 1030.000s: Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders.",
+      "Sermon text announced at 1030.000s: Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders.",
+      "Bible reference at 1030.000s: Please open your Bibles to Matthew chapter seven. Our passage this evening is Matthew 7:24-27, the story of the two builders.",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1080.0,
+    "end": 1110.0,
+    "labels": [
+      "speech"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 79 seconds",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1110.0,
+    "end": 1140.0,
+    "labels": [
+      "speech"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 109 seconds",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1140.0,
+    "end": 1170.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 138 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1170.0,
+    "end": 1200.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 168 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1200.0,
+    "end": 1230.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 198 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1230.0,
+    "end": 1260.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 227 seconds",
+      "Bible reference at 1244.890s: James says something similar. Be doers of the word, and not only hearers, fooling yourselves. That is James 1:22.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1260.0,
+    "end": 1290.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 257 seconds",
+      "Bible reference at 1244.890s: James says something similar. Be doers of the word, and not only hearers, fooling yourselves. That is James 1:22.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1290.0,
+    "end": 1320.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 286 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1320.0,
+    "end": 1350.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 316 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1350.0,
+    "end": 1380.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 346 seconds",
+      "Bible reference at 1362.410s: Romans chapter eight, verse twenty-eight reminds us that all things work together for good for those who love God.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1380.0,
+    "end": 1410.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 375 seconds",
+      "Bible reference at 1362.410s: Romans chapter eight, verse twenty-eight reminds us that all things work together for good for those who love God.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1410.0,
+    "end": 1440.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 405 seconds",
+      "Bible reference at 1421.170s: Paul writes in 1 Corinthians 3:11 that no one can lay any other foundation than the one that has been laid, which is Jesus Christ.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1440.0,
+    "end": 1470.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 434 seconds",
+      "Bible reference at 1421.170s: Paul writes in 1 Corinthians 3:11 that no one can lay any other foundation than the one that has been laid, which is Jesus Christ.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1470.0,
+    "end": 1500.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 464 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1500.0,
+    "end": 1530.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 494 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1530.0,
+    "end": 1560.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 523 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1560.0,
+    "end": 1590.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 553 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1590.0,
+    "end": 1620.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 583 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1620.0,
+    "end": 1650.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 612 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1650.0,
+    "end": 1680.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 642 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1680.0,
+    "end": 1710.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 672 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1710.0,
+    "end": 1740.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 701 seconds",
+      "Bible reference at 1730.390s: Psalm 46 says God is our refuge and strength, a very present help in trouble. Therefore we won’t be afraid, though the earth changes.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1740.0,
+    "end": 1770.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 731 seconds",
+      "Bible reference at 1730.390s: Psalm 46 says God is our refuge and strength, a very present help in trouble. Therefore we won’t be afraid, though the earth changes.",
+      "Bible reference at 1762.400s: Second Timothy chapter three verse sixteen tells us every Scripture is profitable for teaching and for instruction. It is a tool for building.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1770.0,
+    "end": 1800.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 760 seconds",
+      "Bible reference at 1762.400s: Second Timothy chapter three verse sixteen tells us every Scripture is profitable for teaching and for instruction. It is a tool for building.",
+      "Bible reference at 1793.100s: So here is the practice for this week. Read Matthew 7 again, and ask one question. What have I heard that I have not yet done?",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1800.0,
+    "end": 1830.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 790 seconds",
+      "Bible reference at 1793.100s: So here is the practice for this week. Read Matthew 7 again, and ask one question. What have I heard that I have not yet done?",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1830.0,
+    "end": 1860.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 820 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1860.0,
+    "end": 1890.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 849 seconds",
+      "Bible reference at 1886.510s: Song of Songs 2:4 talks about a banner of love over us. Whatever you build this week, you build under that banner, not under fear.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1890.0,
+    "end": 1920.0,
+    "labels": [
+      "speech",
+      "Scripture",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 879 seconds",
+      "Bible reference at 1886.510s: Song of Songs 2:4 talks about a banner of love over us. Whatever you build this week, you build under that banner, not under fear.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1920.0,
+    "end": 1950.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 908 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1950.0,
+    "end": 1980.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 938 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 1980.0,
+    "end": 2010.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 30 of 30 seconds; longest stretch 968 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 2010.0,
+    "end": 2040.0,
+    "labels": [
+      "speech",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 29 of 30 seconds; longest stretch 997 seconds",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 2040.0,
+    "end": 2070.0,
+    "labels": [
+      "speech",
+      "prayer",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 28 of 30 seconds; longest stretch 1025 seconds",
+      "Prayer at 2042.000s: Let’s pray. Dear Lord, thank you for being the rock under our feet. Help us to hear your words and to put them into practice.",
+      "Amen / end of prayer at 2060.400s: Hold us steady in every storm this week, and help us to build on you. In Jesus’ name, amen.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  },
+  {
+    "start": 2070.0,
+    "end": 2100.0,
+    "labels": [
+      "speech",
+      "dismissal",
+      "preaching"
+    ],
+    "alternatives": [
+      "unknown",
+      "prayer",
+      "Scripture",
+      "announcements"
+    ],
+    "evidence": [
+      "Speech heard for 19 of 30 seconds; longest stretch 1044 seconds",
+      "Amen / end of prayer at 2060.400s: Hold us steady in every storm this week, and help us to build on you. In Jesus’ name, amen.",
+      "Closing / song / benediction at 2074.480s: As we close, may the Lord bless you and keep you. Go in peace, and we will see you next week.",
+      "Long speech like this is often preaching, but could be something else",
+      "Who is speaking is not known"
+    ],
+    "uncertain": true,
+    "confidence_basis": "heuristic; uncalibrated"
+  }
+]

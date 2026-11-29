@@ -1,0 +1,122 @@
+[
+  {
+    "id": "585e52adf263f8784b86ec9b17a5155bc96de58c5acc36be340208e85186a32d",
+    "source": "passage",
+    "kind": "Bible reference",
+    "label": "James 5:7",
+    "cue": 0,
+    "start": 2.0,
+    "end": 16.51,
+    "text": "Our Scripture reading this morning is from James chapter five, verses seven through eleven.",
+    "suggestion": null,
+    "resolved": false,
+    "blocked": []
+  },
+  {
+    "id": "39b55da3bd1cc6603a8109a2cbe08d38a1a75e87b6c18457d31a52b1d8fdb3df",
+    "source": "passage",
+    "kind": "Bible reference",
+    "label": "James 5:7",
+    "cue": 6,
+    "start": 100.0,
+    "end": 127.64,
+    "text": "If you have your Bibles, turn with me to James 5:7. We are going to spend our time this morning with one picture from that passage, the picture of a farmer waiting.",
+    "suggestion": null,
+    "resolved": false,
+    "blocked": []
+  },
+  {
+    "id": "2391aebc9e21c9a785bf4968c1f65e48fbc37c3930f83ad8bd76fb0c931fe0e9",
+    "source": "passage",
+    "kind": "Bible reference",
+    "label": "Galatians 6:9",
+    "cue": 13,
+    "start": 281.58,
+    "end": 304.89,
+    "text": "Galatians 6:9 puts it this way. Let us not be weary in doing good, for we will reap in due season, if we do not give up.",
+    "suggestion": null,
+    "resolved": false,
+    "blocked": []
+  },
+  {
+    "id": "9f1d2cf602be4004914a5028aaccacfe",
+    "source": "wording",
+    "kind": "Wording suggestion",
+    "label": "Tidier wording",
+    "cue": 15,
+    "start": 330.74,
+    "end": 349.74,
+    "text": "Let me suggest three things the patient farmer does, and then we will think about how they look in our own week.",
+    "suggestion": "Let me suggest three things the patient farmer does. Then we will think about how they look in our own week.",
+    "resolved": true,
+    "blocked": []
+  },
+  {
+    "id": "1774ed1395ad0fc026d37996f8a2ed914d9def3eb1f4769e81b3ee1b9d2a02dd",
+    "source": "passage",
+    "kind": "Bible reference",
+    "label": "Psalm 27:14",
+    "cue": 25,
+    "start": 551.52,
+    "end": 580.02,
+    "text": "Psalm 27:14 says, wait for the Lord, be strong, and let your heart take courage. The psalmist says it twice, as if he knows we will need to hear it more than once.",
+    "suggestion": null,
+    "resolved": false,
+    "blocked": []
+  },
+  {
+    "id": "54b2d06b56ff6ead6e3af6e64baef12670e25a89d9394eec7abe48c6a380a83a",
+    "source": "passage",
+    "kind": "Bible reference",
+    "label": "Romans 5:3",
+    "cue": 30,
+    "start": 677.02,
+    "end": 692.5699999999999,
+    "text": "That is what Romans 5:3-4 describes. Trouble works endurance, endurance works proven character, and proven character works hope.",
+    "suggestion": null,
+    "resolved": false,
+    "blocked": []
+  },
+  {
+    "id": "ea134093a6800486fa5d56de67cf4ec83dca219753e4ed46d0431297e522e497",
+    "source": "passage",
+    "kind": "Bible reference",
+    "label": "Luke 18:1",
+    "cue": 33,
+    "start": 739.54,
+    "end": 761.99,
+    "text": "It might look like praying the same prayer again, without giving up. Luke 18:1 tells us that we ought always to pray and not give up.",
+    "suggestion": null,
+    "resolved": false,
+    "blocked": []
+  },
+  {
+    "id": "9f245fad9343b36f50b423cefaad59ccaa97daf8d9a81ba4f3e7567c78efaee7",
+    "source": "passage",
+    "kind": "Bible reference",
+    "label": "Hebrews 10:36",
+    "cue": 36,
+    "start": 799.47,
+    "end": 815.88,
+    "text": "Hebrews 10:36 says you need endurance so that, having done the will of God, you may receive the promise.",
+    "suggestion": null,
+    "resolved": false,
+    "blocked": []
+  },
+  {
+    "id": "9bcce432597449f09f4fd1044b238d13",
+    "source": "wording",
+    "kind": "Wording suggestion",
+    "label": "Tidier wording",
+    "cue": 42,
+    "start": 934.87,
+    "end": 957.33,
+    "text": "You also be patient, and strengthen your hearts. That is the word for us this morning. Be patient, and stand firm, and do not give up.",
+    "suggestion": "You also be patient, and strengthen your hearts. That is the word for us this morning. Be patient, stand firm, keep going.",
+    "resolved": false,
+    "blocked": [
+      "not",
+      "no"
+    ]
+  }
+]

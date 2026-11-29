@@ -1,0 +1,11 @@
+[
+  {
+    "field": "passage",
+    "value": "John 3:6",
+    "start": 0.5,
+    "end": 4.43,
+    "evidence": " Please open your Bibles to John chapter three, verse sixteen.",
+    "status": "inferred; unconfirmed",
+    "method": "spoken-cue heuristic"
+  }
+]

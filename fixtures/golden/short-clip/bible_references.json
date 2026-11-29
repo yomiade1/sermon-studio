@@ -1,0 +1,17 @@
+[
+  {
+    "start": 3.0,
+    "text": " John 3:16 is a verse many people know.",
+    "references": [
+      {
+        "start": 1,
+        "end": 10,
+        "text": "John 3:16",
+        "book": "John",
+        "chapter": 3,
+        "verse": 16,
+        "label": "John 3:16"
+      }
+    ]
+  }
+]

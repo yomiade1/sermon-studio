@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "metadata": {
+    "title": "Spoken sample",
+    "church": "Example Chapel",
+    "preacher": "",
+    "service_date": "",
+    "passage": "John 3:6",
+    "series": "",
+    "topics": ""
+  },
+  "approved_evidence": {
+    "title": {
+      "status": "manual",
+      "value": "Spoken sample",
+      "at": 1767268800.125
+    },
+    "church": {
+      "status": "manual",
+      "value": "Example Chapel",
+      "at": 1767268800.125
+    },
+    "passage": {
+      "status": "approved inference",
+      "value": "John 3:6",
+      "candidate": {
+        "field": "passage",
+        "value": "John 3:6",
+        "start": 0.5,
+        "end": 4.43,
+        "evidence": " Please open your Bibles to John chapter three, verse sixteen.",
+        "status": "inferred; unconfirmed",
+        "method": "spoken-cue heuristic"
+      },
+      "at": 1767268800.125
+    }
+  },
+  "rights": {
+    "sermon": "",
+    "music": "",
+    "bible_translation": ""
+  }
+}
