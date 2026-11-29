@@ -31,4 +31,8 @@ pub enum SpeechError {
     RangeOutOfBounds,
     #[error("Recognition was cancelled.")]
     Cancelled,
+    #[error("This speech model cannot recognise that language. Choose another language or model.")]
+    LanguageNotSupported(String),
+    #[error("This computer's processor is too old for the speech engine.")]
+    ProcessorNotSupported,
 }

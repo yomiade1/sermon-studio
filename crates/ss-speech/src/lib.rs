@@ -8,6 +8,8 @@
 //!   times and probabilities, cancel, report the device.
 //! - [`models`]: the model files the app accepts, pinned by SHA-256 and
 //!   checked before every load.
+//! - [`hints`]: the language option and vocabulary hints.
+//! - [`threads`]: at most `cores − 1` threads, below normal priority.
 //! - [`WhisperRecognizer`] (feature `whisper`): whisper.cpp through
 //!   `whisper-rs`.
 //!
@@ -16,9 +18,11 @@
 #![forbid(unsafe_code)]
 
 mod error;
+pub mod hints;
 pub mod models;
 mod recognizer;
 pub mod speech_map;
+pub mod threads;
 #[cfg(feature = "whisper")]
 mod whisper;
 pub mod words;
