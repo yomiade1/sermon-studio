@@ -1,0 +1,2 @@
+# Legacy libraries are read byte for byte (and some are damaged on purpose): never convert line endings.
+* -text

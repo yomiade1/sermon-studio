@@ -1,0 +1,28 @@
+{
+  "output_dir": "/tmp/ss-legacy-fixtures/damaged/output",
+  "models_dir": "/tmp/ss-legacy-fixtures/damaged/models",
+  "ffmpeg_path": "",
+  "library_path": "/tmp/ss-legacy-fixtures/damaged/app/library.sqlite3",
+  "model_name": "small",
+  "device": "cpu",
+  "compute_type": "int8",
+  "language": "en",
+  "beam_size": 5,
+  "vad_filter": true,
+  "cpu_threads": 0,
+  "theme": "system",
+  "font_size_pt": 11,
+  "high_contrast": false,
+  "reduced_motion": false,
+  "preview_boundary_seconds": 10,
+  "first_run_completed": false,
+  "updates_network_enabled": false,
+  "advanced_workspace": false,
+  "tool_disclosures": {},
+  "panel_sizes": {},
+  "window_size": [
+    1100,
+    800
+  ],
+  "folder_rules": []
+}
