@@ -1,6 +1,7 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { svelteTesting } from '@testing-library/svelte/vite';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	plugins: [
@@ -12,7 +13,9 @@ export default defineConfig({
 			},
 
 			adapter: adapter({ fallback: 'index.html' })
-		})
+		}),
+		// Browser resolve condition and automatic cleanup for component tests.
+		svelteTesting()
 	],
 	// `pnpm tauri dev` loads this server; the port must match `devUrl` in
 	// src-tauri/tauri.conf.json, so fail rather than move to another port.
@@ -21,5 +24,12 @@ export default defineConfig({
 		host: 'localhost',
 		port: 5173,
 		strictPort: true
+	},
+	test: {
+		environment: 'jsdom',
+		include: ['src/**/*.test.ts'],
+		// The token test reads the stylesheet as text.
+		css: { include: [/tokens\.css/] },
+		setupFiles: ['src/lib/components/test-setup.ts']
 	}
 });

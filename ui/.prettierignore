@@ -10,3 +10,6 @@ bun.lockb
 
 # Generated from Rust; see src-tauri/src/bridge.rs.
 /src/lib/bindings.ts
+
+# Hand-kept token file; tokens.test.ts compares it with tokens.ts verbatim.
+src/lib/tokens/tokens.css

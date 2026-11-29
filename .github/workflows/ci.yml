@@ -76,6 +76,12 @@ jobs:
       - name: Interface tests
         run: pnpm --dir ui test
 
+      - name: Install the browser for gallery tests
+        run: pnpm --dir ui exec playwright install --with-deps chromium
+
+      - name: Gallery tests in a browser (themes, forced colours, axe)
+        run: pnpm --dir ui test:e2e
+
   # The full set on Windows, where the app ships.
   windows:
     name: Windows (full workspace and app build)
