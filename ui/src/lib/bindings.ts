@@ -10,6 +10,47 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/**  The interface has drawn: show the window, and note how long it took. */
 	appReady: (mark: ReadyMark, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", { mark }, options),
+	/**  Closes an import without adding anything, and stops checking it. */
+	importCancel: (batch: number, options?: InvokeOptions) => __TAURI_INVOKE<void>("import_cancel", { batch }, options),
+	/**
+	 *  Reads each recording of an import not yet checked: its kind, the FFmpeg
+	 *  probe and its content, and whether the library has it already.
+	 *  [`ImportProgress`] reports each one. Gives the whole import when done.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the import has closed or the library cannot be read.
+	 */
+	importCheck: (batch: number, options?: InvokeOptions) => typedError<ImportBatch_Serialize, LibraryError>(__TAURI_INVOKE("import_check", { batch }, options)),
+	/**
+	 *  Opens the Windows picker for recordings or a folder of them. Nothing
+	 *  when the person cancels.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the picker stopped.
+	 */
+	importChoose: (source: ImportSource, options?: InvokeOptions) => typedError<ImportBatch_Serialize | null, LibraryError>(__TAURI_INVOKE("import_choose", { source }, options)),
+	/**
+	 *  The preacher and church given last time, the languages, and the usual
+	 *  language and speed, for a new import.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be opened or read.
+	 */
+	importDefaults: (options?: InvokeOptions) => typedError<ImportDefaults, LibraryError>(__TAURI_INVOKE("import_defaults", undefined, options)),
+	/**
+	 *  Adds the chosen recordings as new sermons, with their details, then
+	 *  starts processing them or leaves them waiting. All are added, or none.
+	 *  A recording the library already has is left out.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] for a missing title or date, a recording that cannot be
+	 *  added, or a library that cannot be saved.
+	 */
+	importStart: (request: ImportRequest, options?: InvokeOptions) => typedError<ImportDone, LibraryError>(__TAURI_INVOKE("import_start", { request }, options)),
 	/**
 	 *  How many sermons each sidebar filter holds.
 	 * 
@@ -81,6 +122,9 @@ export const commands = {
 /** Events */
 export const events = {
 	appFailed: makeEvent<AppFailed, AppFailed>("app-failed"),
+	importDragging: makeEvent<ImportDragging, ImportDragging>("import-dragging"),
+	importOffered: makeEvent<ImportOffered_Serialize, ImportOffered_Deserialize>("import-offered"),
+	importProgress: makeEvent<ImportProgress_Serialize, ImportProgress_Deserialize>("import-progress"),
 	libraryChanged: makeEvent<LibraryChanged, LibraryChanged>("library-changed"),
 	settingsChanged: makeEvent<SettingsChanged, SettingsChanged>("settings-changed"),
 };
@@ -104,6 +148,203 @@ export type Appearance = {
 	reducedMotion: boolean,
 };
 
+/**  The recordings one import holds. */
+export type ImportBatch = ImportBatch_Serialize | ImportBatch_Deserialize;
+
+/**  The recordings one import holds. */
+export type ImportBatch_Deserialize = {
+	id: number,
+	items: ImportItem_Deserialize[],
+	/**  The folder's name, when a folder was chosen or dropped. */
+	folder?: string | null,
+	/**  Files left out because they are not recordings. */
+	skipped: number,
+	/**  More recordings were there than one import holds. */
+	more: boolean,
+};
+
+/**  The recordings one import holds. */
+export type ImportBatch_Serialize = {
+	id: number,
+	items: ImportItem_Serialize[],
+	/**  The folder's name, when a folder was chosen or dropped. */
+	folder: string | null,
+	/**  Files left out because they are not recordings. */
+	skipped: number,
+	/**  More recordings were there than one import holds. */
+	more: boolean,
+};
+
+/**  The details the person gave one recording. */
+export type ImportChoice = {
+	/**  The item's id in the batch. */
+	id: number,
+	title: string,
+	/**  `YYYY-MM-DD`. */
+	serviceDate: string,
+	passage: string,
+};
+
+/**  What the sheet starts with. */
+export type ImportDefaults = {
+	/**  The preacher given last time. */
+	preacher: string,
+	/**  The church given last time. */
+	church: string,
+	/**  The usual language's code. */
+	language: string,
+	languages: Language[],
+	speed: Speed,
+};
+
+/**  What an import did. */
+export type ImportDone = {
+	/**  The new sermons' ids, in the order asked for. */
+	added: string[],
+	/**  Recordings left out because the library had them by then. */
+	alreadyThere: number,
+	/**  Whether they were handed on for processing. */
+	processing: boolean,
+	/**  The `libraryChanged` event sent for it. */
+	sequence: number,
+};
+
+/**  Something is being dragged over the window (`over`), or not any more. */
+export type ImportDragging = {
+	sequence: number,
+	over: boolean,
+};
+
+/**  One recording in the import sheet. */
+export type ImportItem = ImportItem_Serialize | ImportItem_Deserialize;
+
+/**  One recording in the import sheet. */
+export type ImportItem_Deserialize = {
+	/**  Its number in this import. */
+	id: number,
+	/**  The file name. */
+	name: string,
+	/**
+	 *  Size, length and kind once checked: "1.8 GB · 1 hr 28 min · video
+	 *  with stereo sound".
+	 */
+	about: string,
+	state: ImportState,
+	/**  Why it cannot be added, in plain words. Empty when it can. */
+	message: string,
+	/**  The title guessed from the file name. */
+	title: string,
+	/**  The service date found in the file name, as `YYYY-MM-DD`. */
+	date?: string | null,
+	/**
+	 *  When the file was last changed, in milliseconds since 1970, for the
+	 *  interface to turn into a local date when the name has none.
+	 */
+	modifiedMs?: number | null,
+};
+
+/**  One recording in the import sheet. */
+export type ImportItem_Serialize = {
+	/**  Its number in this import. */
+	id: number,
+	/**  The file name. */
+	name: string,
+	/**
+	 *  Size, length and kind once checked: "1.8 GB · 1 hr 28 min · video
+	 *  with stereo sound".
+	 */
+	about: string,
+	state: ImportState,
+	/**  Why it cannot be added, in plain words. Empty when it can. */
+	message: string,
+	/**  The title guessed from the file name. */
+	title: string,
+	/**  The service date found in the file name, as `YYYY-MM-DD`. */
+	date: string | null,
+	/**
+	 *  When the file was last changed, in milliseconds since 1970, for the
+	 *  interface to turn into a local date when the name has none.
+	 */
+	modifiedMs: number | null,
+};
+
+/**  Recordings were dropped on the window. Open the import sheet for them. */
+export type ImportOffered = ImportOffered_Serialize | ImportOffered_Deserialize;
+
+/**  Recordings were dropped on the window. Open the import sheet for them. */
+export type ImportOffered_Deserialize = {
+	sequence: number,
+	batch: ImportBatch_Deserialize,
+};
+
+/**  Recordings were dropped on the window. Open the import sheet for them. */
+export type ImportOffered_Serialize = {
+	sequence: number,
+	batch: ImportBatch_Serialize,
+};
+
+/**  One recording in an import has been checked. */
+export type ImportProgress = ImportProgress_Serialize | ImportProgress_Deserialize;
+
+/**  One recording in an import has been checked. */
+export type ImportProgress_Deserialize = {
+	sequence: number,
+	batch: number,
+	item: ImportItem_Deserialize,
+	/**  How many are checked so far. */
+	done: number,
+	total: number,
+};
+
+/**  One recording in an import has been checked. */
+export type ImportProgress_Serialize = {
+	sequence: number,
+	batch: number,
+	item: ImportItem_Serialize,
+	/**  How many are checked so far. */
+	done: number,
+	total: number,
+};
+
+/**  What to add, and how. */
+export type ImportRequest = {
+	batch: number,
+	/**  The recordings to add, with their details. */
+	items: ImportChoice[],
+	preacher: string,
+	church: string,
+	recognition: Recognition,
+	/**  Start processing (true), or add without processing (false). */
+	process: boolean,
+};
+
+/**  What to open the picker for. */
+export type ImportSource = 
+/**  One or more recordings. */
+"files" | 
+/**  Every recording in one folder. */
+"folder";
+
+/**
+ *  How far a recording in the sheet has been checked, and whether it can
+ *  be added.
+ */
+export type ImportState = 
+/**  Not read yet. */
+"checking" | 
+/**  Can be added. */
+"ready" | 
+/**  The library already has it, or it was chosen twice. */
+"alreadyThere" | 
+/**  Not a kind of file Sermon Studio reads. */
+"unsupported" | 
+/**  Damaged, or has no sound. */
+"damaged" | 
+/**  Gone, or cannot be opened. */
+"missing" | 
+/**  Something else stopped the check; the message says what. */
+"problem";
+
 /**
  *  Something went wrong in the interface. Only the kind of error and where
  *  in the interface's code it happened are sent, never the words on screen.
@@ -113,6 +354,13 @@ export type InterfaceProblem = {
 	kind: string,
 	/**  The file and line in the interface's code, such as `app.js:12`. */
 	location: string,
+};
+
+/**  A language the speech engine can listen for. */
+export type Language = {
+	/**  An ISO 639-1 code, or `auto` to let the engine work it out. */
+	code: string,
+	name: string,
 };
 
 /**  Something in the Library changed. Read the list and the counts again. */
@@ -321,6 +569,13 @@ export type ReadyMark =
 /**  The first page of the Library list is on screen. */
 "libraryShown";
 
+/**  How to recognise the recordings. */
+export type Recognition = {
+	/**  A code from [`ImportDefaults::languages`]. */
+	language: string,
+	speed: Speed,
+};
+
 /**  Every setting the interface uses. */
 export type Settings = {
 	appearance: Appearance,
@@ -331,6 +586,9 @@ export type SettingsChanged = {
 	sequence: number,
 	settings: Settings,
 };
+
+/**  Speed or accuracy, as in the recognition settings. */
+export type Speed = "faster" | "balanced" | "mostAccurate";
 
 /**  How a status reads at a glance. Always shown with its words and an icon. */
 export type StatusTone = 

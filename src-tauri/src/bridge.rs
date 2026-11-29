@@ -32,6 +32,11 @@ const BINDINGS_HEADER: &str = "// Generated from src-tauri/src/bridge.rs. Regene
 /// a test checks the two lists and the capability file agree.
 pub const COMMANDS: &[&str] = &[
     "app_ready",
+    "import_cancel",
+    "import_check",
+    "import_choose",
+    "import_defaults",
+    "import_start",
     "library_count",
     "library_list",
     "library_next_up",
@@ -50,6 +55,11 @@ macro_rules! bridge_builder {
             .error_handling(ErrorHandlingMode::Result)
             .commands(tauri_specta::collect_commands![
                 app_ready::<$runtime>,
+                crate::import::import_cancel,
+                crate::import::import_check::<$runtime>,
+                crate::import::import_choose,
+                crate::import::import_defaults,
+                crate::import::import_start::<$runtime>,
                 library_count,
                 library_list,
                 crate::library_actions::library_next_up,
@@ -61,6 +71,9 @@ macro_rules! bridge_builder {
             ])
             .events(tauri_specta::collect_events![
                 AppFailed,
+                crate::import::ImportDragging,
+                crate::import::ImportOffered,
+                crate::import::ImportProgress,
                 LibraryChanged,
                 SettingsChanged
             ])
@@ -590,6 +603,12 @@ mod tests {
             "projectRestore: (",
             "export type LibraryLine",
             "export type LibrarySort",
+            "importChoose: (",
+            "importCheck: (",
+            "importStart: (",
+            "importOffered",
+            "importProgress",
+            "export type ImportBatch",
         ] {
             assert!(bindings.contains(needle), "{needle} missing:\n{bindings}");
         }

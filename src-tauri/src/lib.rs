@@ -7,12 +7,14 @@
 //! Start-up, in order: one copy of the app per person
 //! ([`tauri_plugin_single_instance`]: a second launch focuses the first window
 //! and exits); the log; the library opens in the background, guarded by an
-//! exclusive lock file beside it ([`library::LibraryLock`]); the panic hook;
+//! exclusive lock file beside it ([`library::LibraryLock`]); the file picker
+//! and drag and drop for [`import`]; the panic hook;
 //! the window stays hidden until the interface has drawn ([`startup`]).
 #![forbid(unsafe_code)]
 
 pub mod bridge;
 mod error;
+pub mod import;
 pub mod library;
 pub mod library_actions;
 pub mod logging;
@@ -47,7 +49,13 @@ pub struct Options {
     pub library: Option<PathBuf>,
     /// Write the log to the app's log folder.
     pub log: bool,
+    /// Where new projects' folders go when the settings name no output
+    /// folder. `None` uses [`OUTPUT_FOLDER`] in the Documents folder.
+    pub output: Option<PathBuf>,
 }
+
+/// The output folder in the Documents folder, as 1.1.1 has it.
+pub const OUTPUT_FOLDER: &str = "SermonStudio/output";
 
 /// Keeps the log writing until the app exits.
 struct LogGuard(Mutex<Option<tracing_appender::non_blocking::WorkerGuard>>);
@@ -86,6 +94,10 @@ pub fn build<R: Bridged>(
         .manage(EventSequence::default())
         .manage(Activity::default())
         .manage(Startup::new(options.started))
+        .manage(import::Picker::default())
+        .manage(import::Inspector::default())
+        .manage(import::Queue::default())
+        .on_window_event(import::on_window_event::<R>)
         .invoke_handler(bridge.invoke_handler())
         .build(context)
         .map_err(AppError::Run)?;
@@ -102,6 +114,18 @@ pub fn build<R: Bridged>(
             .join(LIBRARY_FILE),
     };
     app.manage(Library::new(path));
+    let output = match options.output {
+        Some(output) => output,
+        None => match app.path().document_dir() {
+            Ok(documents) => documents.join(OUTPUT_FOLDER),
+            Err(_) => app
+                .path()
+                .app_data_dir()
+                .map_err(AppError::Run)?
+                .join("output"),
+        },
+    };
+    app.manage(import::Imports::new(output));
     // Open the library now, while the web view loads.
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
@@ -154,6 +178,8 @@ pub fn run(started: Instant) -> Result<(), AppError> {
         focus_main(app);
     }));
     let builder = builder.plugin(navigation::plugin());
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_dialog::init());
     let app = build(
         builder,
         tauri::generate_context!(),
@@ -161,8 +187,12 @@ pub fn run(started: Instant) -> Result<(), AppError> {
             started,
             library: library_override(),
             log: true,
+            output: None,
         },
     )?;
+    #[cfg(windows)]
+    app.state::<import::Picker>()
+        .set(import::dialog_picker(app.handle().clone()));
     panic::install(app.handle().clone());
 
     // If the interface never says it has drawn, show the window anyway.
@@ -215,6 +245,7 @@ pub(crate) mod tests {
                 started: Instant::now(),
                 library: Some(dir.path().join(LIBRARY_FILE)),
                 log: false,
+                output: Some(dir.path().join("output")),
             },
         )
         .unwrap()
