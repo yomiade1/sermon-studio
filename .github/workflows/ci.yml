@@ -16,6 +16,12 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # Build whisper.cpp for any x86-64 processor, not the one compiling it. A native
+  # build restored from the cache onto a runner without the same instructions
+  # (AVX-512, AMX) dies with SIGILL. The shipped build must be portable too
+  # (docs/reference/ENGINE_DECISION.md). whisper-rs-sys passes GGML_* to CMake but
+  # does not rebuild when it changes, so it is also part of the cache key below.
+  GGML_NATIVE: "OFF"
 
 jobs:
   # Fast checks on Linux: every crate except the Windows app, and the interface.
@@ -32,6 +38,8 @@ jobs:
         run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          env-vars: GGML_NATIVE
 
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
@@ -114,6 +122,8 @@ jobs:
         run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          env-vars: GGML_NATIVE
 
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
