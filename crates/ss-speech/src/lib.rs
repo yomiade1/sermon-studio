@@ -12,6 +12,7 @@
 //!   recognition job.
 //! - [`DeviceFallback`]: the graphics card when there is one, the processor
 //!   when it cannot start or fails mid-run.
+//! - [`pack`]: signed model packs, installed without going online.
 //! - [`hints`]: the language option and vocabulary hints.
 //! - [`threads`]: at most `cores − 1` threads, below normal priority.
 //! - [`WhisperRecognizer`] (feature `whisper`): whisper.cpp through
@@ -26,6 +27,7 @@ mod device;
 mod error;
 pub mod hints;
 pub mod models;
+pub mod pack;
 mod recognizer;
 pub mod speech_map;
 pub mod threads;
