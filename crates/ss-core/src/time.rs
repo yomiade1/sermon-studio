@@ -559,6 +559,27 @@ mod tests {
         assert_eq!(Millis::from_secs(360_000).timestamp(), "100:00:00");
     }
 
+    /// The two cases in fixtures/golden/DIFFERENCES.md, entry 5.
+    #[test]
+    fn rounding_to_millis_can_move_a_display_by_one() {
+        let near_three = 2.9999999999999996;
+        assert_eq!(legacy::timestamp(near_three).unwrap(), "00:00:02");
+        assert_eq!(
+            Millis::from_secs_f64(near_three).unwrap().timestamp(),
+            "00:00:03"
+        );
+        assert_eq!(legacy::human_duration(Some(3.4996)).unwrap(), "3 sec");
+        assert_eq!(
+            Millis::from_secs_f64(3.4996).unwrap().human_duration(),
+            "4 sec"
+        );
+        // SRT times never differ.
+        assert_eq!(
+            legacy::srt_timestamp(near_three).unwrap(),
+            Millis::from_secs_f64(near_three).unwrap().srt_timestamp()
+        );
+    }
+
     #[test]
     fn digit_table_is_sorted() {
         assert!(DIGIT_ZEROS.windows(2).all(|w| w[0] + 10 <= w[1]));
