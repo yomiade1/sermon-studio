@@ -10,8 +10,19 @@ Everything here is synthetic: tones, digital silence, offline synthesised speech
 Run on Linux (the capture was made on Ubuntu 24.04, x86-64). The legacy pins Python 3.11; that is what was used.
 
 ```bash
-# System tools: FFmpeg (and ffprobe) and the DejaVu fonts. espeak-ng is only needed to remake the media.
-sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
+# System tools: the DejaVu fonts. espeak-ng (and a system FFmpeg) are only needed to remake the media.
+sudo apt-get install -y fonts-dejavu-core espeak-ng
+
+# FFmpeg 8.1: BtbN's Linux x64 LGPL static build from a dated release (see "The FFmpeg build" below).
+# Check the archive against the checksum file published with the same release. Never commit it.
+mkdir -p /path/to/ffmpeg-8.1 && cd /path/to/ffmpeg-8.1
+base=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45
+curl -LO $base/checksums.sha256
+curl -LO $base/ffmpeg-n8.1.3-1004-g8524289d26-linux64-lgpl-8.1.tar.xz
+sha256sum -c --ignore-missing checksums.sha256   # 675c01f8...6d9b6 OK
+tar -xJf ffmpeg-n8.1.3-1004-g8524289d26-linux64-lgpl-8.1.tar.xz
+cd -
+FFMPEG=/path/to/ffmpeg-8.1/ffmpeg-n8.1.3-1004-g8524289d26-linux64-lgpl-8.1/bin/ffmpeg
 
 # A clean checkout of the legacy app, read-only. Record its commit.
 git clone https://github.com/yomiade1/sermon-project /path/to/sermon-project
@@ -23,13 +34,15 @@ grep -v '^#' /path/to/sermon-project/requirements.txt | grep -v '^$' > /tmp/lega
 VIRTUAL_ENV=$PWD/.venv-golden uv pip install -r /tmp/legacy-requirements.txt
 
 # Capture (about five minutes; most of it is rendering and hashing package audio).
-.venv-golden/bin/python tools/capture-golden/capture_golden.py --legacy /path/to/sermon-project
+PYTHONDONTWRITEBYTECODE=1 .venv-golden/bin/python tools/capture-golden/capture_golden.py \
+    --legacy /path/to/sermon-project --ffmpeg "$FFMPEG"
 
 # Prove nothing changed: capture again into a temporary folder and compare.
-.venv-golden/bin/python tools/capture-golden/capture_golden.py --legacy /path/to/sermon-project --check
+PYTHONDONTWRITEBYTECODE=1 .venv-golden/bin/python tools/capture-golden/capture_golden.py \
+    --legacy /path/to/sermon-project --ffmpeg "$FFMPEG" --check
 ```
 
-`--legacy` can be replaced by the `SS_LEGACY_REPO` environment variable. `--only service-a` captures one fixture. `--ffmpeg PATH` uses another FFmpeg (for example the 8.1 build the Windows installer bundles); that changes every audio hash. The script refuses to run if the installed `faster-whisper`, `ctranslate2`, `PySide6` or `numpy` differ from the legacy pins, because their versions reach golden values.
+`--legacy` can be replaced by the `SS_LEGACY_REPO` environment variable. `--only service-a` captures one fixture. `--ffmpeg PATH` picks the FFmpeg; its `ffprobe` is the one beside it, as in the legacy app. Leave it out and the legacy search (then `PATH`) decides, which is not what these goldens used: another FFmpeg changes every audio hash and can change probed durations. `SOURCE.json` records the `ffmpeg -version` and `ffprobe -version` lines of the build used. The script refuses to run if the installed `faster-whisper`, `ctranslate2`, `PySide6` or `numpy` differ from the legacy pins, because their versions reach golden values.
 
 Nothing from `requirements.txt` was skipped: PySide6 6.12 installs headless and renders the PDF with `QT_QPA_PLATFORM=offscreen`. `faster-whisper` and `ctranslate2` are installed only because their version strings go into the recognition receipts; no model is loaded. `uv` warns that `av==18.1.0` is yanked; it is not used here.
 
@@ -41,7 +54,8 @@ The recordings and their stored segments are made by `tools/capture-golden/make_
 - legacy_worktree_clean: `True`
 - python: `3.11.18`
 - platform: `Linux x86_64`
-- ffmpeg: `ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers`
+- ffmpeg: `ffmpeg version n8.1.3-1004-g8524289d26-20261128 Copyright (c) 2000-2026 the FFmpeg developers`
+- ffprobe: `ffprobe version n8.1.3-1004-g8524289d26-20261128 Copyright (c) 2007-2026 the FFmpeg developers`
 - qt: `6.12.0`
 - fixed_clock_epoch: `1767268800.125`
 - work_folder: `/tmp/ss-capture-golden`
@@ -50,6 +64,23 @@ The recordings and their stored segments are made by `tools/capture-golden/make_
 - packages ctranslate2: `4.8.4`
 - packages PySide6: `6.12.0`
 - packages numpy: `2.4.6`
+
+### The FFmpeg build
+
+The 1.1.1 installer bundles BtbN's Windows x64 LGPL shared build `n8.1.3-24-g92611900bb-20261027` (FFmpeg source revision `92611900bb`, from the floating `latest` release on 2026-10-27; see `vendor/README.md` in the legacy repository). These goldens use the nearest build that could be fetched and checked:
+
+| | |
+| --- | --- |
+| Provider | [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) |
+| Release tag | `autobuild-2026-11-28-13-45` |
+| Archive | `ffmpeg-n8.1.3-1004-g8524289d26-linux64-lgpl-8.1.tar.xz` |
+| URL | `https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n8.1.3-1004-g8524289d26-linux64-lgpl-8.1.tar.xz` |
+| SHA-256 | `675c01f8ecb1bd656f4c9b0772f5bd7cebc565fab34594e06d3a63677fb6d9b6` (matches the release's `checksums.sha256`) |
+| Version | `n8.1.3-1004-g8524289d26-20261128` (FFmpeg source revision `8524289d26`) |
+
+It differs from the bundled build in three ways: a later revision of the 8.1 line (`8524289d26`, not `92611900bb`), Linux rather than Windows, and static rather than shared libraries. No dated release holding `g92611900bb` could be found from this session: the release listing was not reachable, and the dated tags tried around 2026-10-26 and 2026-10-27 did not exist. The encoders and filters the legacy app uses (`libmp3lame`, PCM, `aresample`, `afftdn`, `dynaudnorm`, `loudnorm`) come from the same 8.1 line, but a capture with the exact bundled revision is still worth comparing once one can be fetched.
+
+The recordings in `fixtures/media/` were made earlier with FFmpeg 6.1.1 and are inputs of record; they were not remade.
 
 ## What the script does
 
@@ -91,7 +122,7 @@ Run twice, the script gives identical files. That needs these fixes, all applied
 
 ## Gaps: what is not captured here
 
-- **FFmpeg version.** These goldens use the system FFmpeg (see above), not the 8.1 build the 1.1.1 installer bundles on Windows. MP3 and WAV bytes, peaks, probed durations and loudness figures depend on it. Treat audio hashes as exact only against the same FFmpeg; the Rust tests should compare decoded properties (duration, sample rate, channels, loudness within tolerance) and the logic goldens exactly.
+- **FFmpeg revision and platform.** These goldens use FFmpeg 8.1 on Linux (revision `8524289d26`), not the exact Windows build 1.1.1 bundles (`92611900bb`; see "The FFmpeg build" above). MP3 and WAV bytes, peaks, probed durations and loudness figures depend on the FFmpeg build. Treat audio hashes as exact only against the same build; the Rust tests should compare decoded properties (duration, sample rate, channels, loudness within tolerance) and the logic goldens exactly.
 - **Windows-only behaviour.** Segoe UI layout (PDF line breaks and page count differ on Windows), `os.name == "nt"` branches (no directory fsync, `CREATE_NO_WINDOW`, WinGet FFmpeg discovery), Windows path strings in manifests. `common/fileutil_cases.json` gives `job_folder_name` with both Windows and POSIX path semantics.
 - **Real recognition.** Stored segments stand in for the speech model, so word choice, segment splitting and timing are not goldens. P1-06 measures the engine.
 - **Library database, recovery drafts, legacy folders.** Those belong to P1-05 (`fixtures/legacy/`). The projects here are standalone (no `library.sqlite3`), so every checkpoint goes straight to `job_manifest.json`.
@@ -103,7 +134,7 @@ Found while capturing. These are 1.1.1 behaviour, kept as is in the goldens:
 
 - **Opening an edited cut changes every cue's text.** Recognised lines start with a space. `synchronize_cut_text` only cleans cue text once `human_edited` is set, and the editor calls it on every open. So the first reopen after any edit strips the space from every cue.
 - **That orphans review marks and approvals.** Passage-review ids hash the exact cue text, so a "kept as heard" mark made before that reopen no longer matches its line (see `service-a/cut_1/review_after/review_items.json`: the first James 5:7 item is unresolved again). A wording suggestion approved before that reopen makes `text_payloads` refuse to publish ("Polished presentation changed or its source is stale"). The `service-a` scenario reopens the cut before approving its suggestion so that the packages can be written.
-- **Package audio comes from the original recording,** not from `sermon.mp3`, and its duration is checked to 25 ms against the cut length; `sermon.mp3` itself is about 76 ms longer than the cut (encoder padding, see `probe.json`).
+- **Package audio comes from the original recording,** not from `sermon.mp3`, and its duration is checked to 25 ms against the cut length; with FFmpeg 8.1, `ffprobe` reports `sermon.mp3` and `full_service.mp3` at the cut and recording lengths, to the millisecond (see `probe.json`). FFmpeg 6.1.1 reported them 72 to 97 ms longer: the encoder padding.
 - **Proposals are wide on purpose.** In `service-a` the end runs to the benediction after the closing song, because the last end cue within five minutes of the talking run wins.
 - **A range only records its first verse.** "James chapter five, verses seven through eleven" is labelled `James 5:7`.
 
@@ -114,7 +145,7 @@ Found while capturing. These are 1.1.1 behaviour, kept as is in the goldens:
 | `.gitattributes` | Marks every file here as binary for git, so line endings are never converted and byte comparisons hold on Windows. |
 | `DIFFERENCES.md` | Deliberate differences between the rebuild and 1.1.1 output (kept by hand, not generated). |
 | `README.md` | This file (generated). |
-| `SOURCE.json` | Legacy commit, Python, FFmpeg, Qt and package versions, fixed clock and work folder used for this capture. |
+| `SOURCE.json` | Legacy commit, Python, FFmpeg and ffprobe version strings, Qt and package versions, fixed clock and work folder used for this capture. |
 | `common/bibleref_cases.json` | find_references and bible_tags cases beyond those in the fixtures. |
 | `common/canonical_json_cases.json` | Canonical JSON and fingerprint cases: key order, non-ASCII, integral floats, big ints, errors. |
 | `common/fileutil_cases.json` | safe_name (with max lengths), job_folder_name, is_supported and unique_folder cases. |

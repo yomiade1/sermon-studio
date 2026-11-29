@@ -82,7 +82,7 @@
           "path": "full_service.mp3",
           "size": 49005,
           "mtime_ns": 0,
-          "sha256": "2683a12bf182b2cdca803c3b8437241c4c69326bd991d1e54b9bd790efd0daaf"
+          "sha256": "4b0db58e9ffc86ccab0b156125424577ed1bee97032df69ab1fa0ae176d7a718"
         }
       ],
       "data_fingerprint": null
@@ -90,25 +90,25 @@
     "service/waveform": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "0f47359225cad2fac1575ef0a565779cba44987cc0bd8ee5956af6120a6dcd2e",
+      "input_fingerprint": "8087f71820424a15dd567c435770382cdd5b2d18549a78c2085f75dba3409855",
       "inputs": {
         "algorithm": "peaks-16k-10bins-v1",
-        "audio_sha256": "2683a12bf182b2cdca803c3b8437241c4c69326bd991d1e54b9bd790efd0daaf"
+        "audio_sha256": "4b0db58e9ffc86ccab0b156125424577ed1bee97032df69ab1fa0ae176d7a718"
       },
       "artifacts": [
         {
           "path": "waveform_peaks.npy",
           "size": 368,
           "mtime_ns": 0,
-          "sha256": "a6f7d2cd40c2d675f98a86b042b5ecc637fd682df63b02ad4a2fce1ae2b980f6"
+          "sha256": "dc28f1cf0377ad8b514a38ad67f6d75445d54133970ff5b36f483f4723eae522"
         }
       ],
       "data_fingerprint": null
     },
     "service/chunks": {
       "status": "completed",
-      "identity": "4e8e8dd7920c708068acc4932b5f0cfd7b22c5ed908afb1a7ca444aa95d123ec",
-      "input_fingerprint": "4e8e8dd7920c708068acc4932b5f0cfd7b22c5ed908afb1a7ca444aa95d123ec",
+      "identity": "81cd3934515c0b351db608ce60596b5c3ff36f8fb3fb4dceddebae69caedc322",
+      "input_fingerprint": "81cd3934515c0b351db608ce60596b5c3ff36f8fb3fb4dceddebae69caedc322",
       "chunks": [
         {
           "start": 0,
@@ -132,9 +132,9 @@
     "service/transcript": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "d2451f0be05a4284fdeb6637da8ba9f266f733ee8567e5869636b775bd47e635",
+      "input_fingerprint": "ddfc87b4f30295067cb8afb8203d823cd1ac7f20e5e249e215a43d2e5c96b588",
       "inputs": {
-        "audio_sha256": "2683a12bf182b2cdca803c3b8437241c4c69326bd991d1e54b9bd790efd0daaf",
+        "audio_sha256": "4b0db58e9ffc86ccab0b156125424577ed1bee97032df69ab1fa0ae176d7a718",
         "recognition": {
           "algorithm": "recognition-v1",
           "settings": {

@@ -2,7 +2,7 @@
   "dtype": "float32",
   "count": 70,
   "bins_per_second": 10,
-  "max": 0.671600341796875,
+  "max": 0.67120361328125,
   "nonzero_bins": 56,
-  "sha256": "cafbde91772c8bfeb6a34df68c7fbd4a123226f1bfafea977ce7d0cbe9d9b8a7"
+  "sha256": "c670b3ce59c37f93f635c1cb5d2adac83d7d47b588ba399af925d075bd187bde"
 }
