@@ -188,6 +188,7 @@ pub async fn library_list(
                 sort,
                 after: after.as_ref(),
                 limit,
+                now_ms: library::now_ms(),
             };
             library::list(reader, &request, &live, at)
         })

@@ -54,10 +54,16 @@ export const SORT_OPTIONS: readonly { value: LibrarySort; label: string }[] = [
 	{ value: 'title', label: 'Title, A to Z' }
 ];
 
-/** Orders that put rows under month headings. */
-export function groupsByMonth(sort: LibrarySort): boolean {
-	return sort === 'newest' || sort === 'oldest';
+/**
+ * Whether rows sit under month headings: in the date orders, except in
+ * Recently removed, which is always most recently removed first.
+ */
+export function groupsByMonth(sort: LibrarySort, filter: LibraryFilter = 'all'): boolean {
+	return filter !== 'removed' && (sort === 'newest' || sort === 'oldest');
 }
+
+/** What Recently removed says in place of the order. */
+export const REMOVED_ORDER = 'Most recently removed first';
 
 /** The commands the list uses; tests pass their own. */
 export interface LibrarySource {
@@ -84,6 +90,8 @@ export class LibraryView {
 	sort: LibrarySort = $state('newest');
 	/** The order the rows were read in. */
 	shownSort: LibrarySort = $state('newest');
+	/** The part of the Library the rows were read for. */
+	shownFilter: LibraryFilter = $state('all');
 	items: Row[] = $state.raw([]);
 	/** How many rows the whole list has. */
 	total = $state(0);
@@ -156,6 +164,7 @@ export class LibraryView {
 		this.linesSkipped = first.data.linesSkipped;
 		this.shownQuery = query;
 		this.shownSort = sort;
+		this.shownFilter = filter;
 		this.loaded = true;
 		this.#seen(first.data.sequence);
 		this.complete = first.data.next === null;

@@ -17,6 +17,7 @@
 	import LibraryList from './LibraryList.svelte';
 	import {
 		FILTER_TITLES,
+		REMOVED_ORDER,
 		SORT_OPTIONS,
 		describeError,
 		groupsByMonth,
@@ -85,14 +86,19 @@
 		/>
 	</div>
 	<div class="tools">
-		<Select
-			label="Order"
-			hideLabel
-			size="sm"
-			options={SORT_OPTIONS}
-			bind:value={sort}
-			onchange={() => void library.setSort(sort)}
-		/>
+		{#if removedView}
+			<!-- Recently removed has one order: the sermon removed last comes first. -->
+			<p class="order">{REMOVED_ORDER}</p>
+		{:else}
+			<Select
+				label="Order"
+				hideLabel
+				size="sm"
+				options={SORT_OPTIONS}
+				bind:value={sort}
+				onchange={() => void library.setSort(sort)}
+			/>
+		{/if}
 		<Button
 			size="sm"
 			icon="check"
@@ -176,7 +182,7 @@
 	<LibraryList
 		items={library.items}
 		label="Sermons"
-		grouped={groupsByMonth(library.shownSort)}
+		grouped={groupsByMonth(library.shownSort, library.shownFilter)}
 		removed={removedView}
 		selecting={library.selecting}
 		selected={library.selected}
@@ -227,7 +233,8 @@
 		gap: var(--space-2);
 	}
 	.summary,
-	.hint {
+	.hint,
+	.order {
 		margin: 0;
 		color: var(--muted);
 		font-size: var(--fs-sm);

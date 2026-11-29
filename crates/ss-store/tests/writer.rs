@@ -164,6 +164,54 @@ fn batched_changes_commit_independently() {
 }
 
 #[test]
+fn removing_records_when_and_putting_back_clears_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store_with_projects(dir.path());
+    let (id, _, _) = service_a(&store);
+    let hide = |hidden: bool| {
+        store
+            .apply(
+                vec![Change::SetHidden {
+                    project: id.clone(),
+                    hidden,
+                }],
+                Durability::Normal,
+            )
+            .unwrap();
+        store.reader().unwrap().project(&id).unwrap().unwrap()
+    };
+    let now = || {
+        i64::try_from(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis(),
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        store
+            .reader()
+            .unwrap()
+            .project(&id)
+            .unwrap()
+            .unwrap()
+            .removed_at_ms,
+        None
+    );
+    let before = now();
+    let removed = hide(true);
+    let at = removed.removed_at_ms.unwrap();
+    assert!(removed.hidden && (before..=now()).contains(&at));
+    // Removing again keeps the first time.
+    std::thread::sleep(Duration::from_millis(5));
+    assert_eq!(hide(true).removed_at_ms, Some(at));
+    let back = hide(false);
+    assert!(!back.hidden);
+    assert_eq!(back.removed_at_ms, None);
+}
+
+#[test]
 fn details_stage_hidden_settings_and_times() {
     let dir = tempfile::tempdir().unwrap();
     let store = store_with_projects(dir.path());

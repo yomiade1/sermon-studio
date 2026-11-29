@@ -326,6 +326,10 @@
 	tabindex="-1"
 	data-testid="library-viewport"
 >
+	{#if !grouped}
+		<!-- With no month headings, the row titles still sit under a heading. -->
+		<h2 class="offscreen">{label}</h2>
+	{/if}
 	<div class="track" style:height="{total + 2}px">
 		<div class="window" style:transform="translateY({top}px)">
 			<List {label}>
