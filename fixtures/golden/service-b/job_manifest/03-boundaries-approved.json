@@ -1330,7 +1330,7 @@
           "path": "full_service.mp3",
           "size": 16801101,
           "mtime_ns": 0,
-          "sha256": "0157683e88fe05f0a1013c9c7243c6819037fe0c779cb3d561fc79fbd4dbbe97"
+          "sha256": "4441195bfd552fb98624a54c08a79df17d773425565c9fe7245462cb86403ad2"
         }
       ],
       "data_fingerprint": null
@@ -1338,25 +1338,25 @@
     "service/waveform": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "210aed725f2382980960fbf2ff0dc3243a40542f58943f6af3e110b31991d2d0",
+      "input_fingerprint": "21ee86019bd250aa3200f8c2eb1059ac32bce0138b3b9b7a512764233899d9d3",
       "inputs": {
         "algorithm": "peaks-16k-10bins-v1",
-        "audio_sha256": "0157683e88fe05f0a1013c9c7243c6819037fe0c779cb3d561fc79fbd4dbbe97"
+        "audio_sha256": "4441195bfd552fb98624a54c08a79df17d773425565c9fe7245462cb86403ad2"
       },
       "artifacts": [
         {
           "path": "waveform_peaks.npy",
           "size": 84128,
           "mtime_ns": 0,
-          "sha256": "59e4bf0baea3f7eedef682666c3f67bfd269cde418f841331b09100f336b77a6"
+          "sha256": "41c9e0905301a254e72e0e2db9dab32ef2384dac4ea027c5bd372ebc0ba95313"
         }
       ],
       "data_fingerprint": null
     },
     "service/chunks": {
       "status": "completed",
-      "identity": "bfff11b43d3abfd836f1cfec597dd7194e29a8869b0a877819b3f5bf38fc1e8e",
-      "input_fingerprint": "bfff11b43d3abfd836f1cfec597dd7194e29a8869b0a877819b3f5bf38fc1e8e",
+      "identity": "8d6788cda26a6a613f1bd2d66edd8df5fabac9893aebb3b00f69746c86586059",
+      "input_fingerprint": "8d6788cda26a6a613f1bd2d66edd8df5fabac9893aebb3b00f69746c86586059",
       "chunks": [
         {
           "start": 0,
@@ -2007,9 +2007,9 @@
     "service/transcript": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "ab149409f4cd33ce59b8b9d6341d03f60867063bb531256d40313009d42005bc",
+      "input_fingerprint": "9fb83b2b58c1964794097c718e47c7f94f791fef779fbe435620ea66bdf43bed",
       "inputs": {
-        "audio_sha256": "0157683e88fe05f0a1013c9c7243c6819037fe0c779cb3d561fc79fbd4dbbe97",
+        "audio_sha256": "4441195bfd552fb98624a54c08a79df17d773425565c9fe7245462cb86403ad2",
         "recognition": {
           "algorithm": "recognition-v1",
           "settings": {

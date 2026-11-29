@@ -3,7 +3,7 @@
   "algorithm": "SHA-256",
   "sha256": {
     "preset.json": "77ee98bdbab63317b6d38c35fba428b7ae67ea0d2ae1768dfd4e593c00fd55fe",
-    "sermon.wav": "54773a9f8ae1566b2bc57c4cf7d6975f7f67f3c6d6139cc19e8463783c35a947",
+    "sermon.wav": "34e9f0c9f5f80d6a9df37782b7f485b9c8dd244753b5a4a58495db31946d8729",
     "transcript.txt": "de2523ec4b537e819efd2ee3f13e18f63f7c3009be11f55bcd47f78396b3b840",
     "manifest.json": "a59e1b9fb47cd2c888848269ef5ae0bf2a9c1ac55d6b05f47cf27fa9995d6ec0",
     "metadata.json": "a0be8ad6eb0c029742999d53109eecafed3785a167c133a821eac73869aa88b1"

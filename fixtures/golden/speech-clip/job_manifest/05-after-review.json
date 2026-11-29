@@ -119,7 +119,7 @@
           "path": "full_service.mp3",
           "size": 57069,
           "mtime_ns": 0,
-          "sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4"
+          "sha256": "445676a891cbe881d069484085cd8b55203b79c55f5cf19161256479df7874ec"
         }
       ],
       "data_fingerprint": null
@@ -127,25 +127,25 @@
     "service/waveform": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "dfe815af5352f27b66d3fdf525b9dba9d0bddd8eb17429233214289ba900bc18",
+      "input_fingerprint": "1bbd0e0fc8aa3d016d90ba362d97125e3d54b398b17fb1bc8fce21eba277e0e7",
       "inputs": {
         "algorithm": "peaks-16k-10bins-v1",
-        "audio_sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4"
+        "audio_sha256": "445676a891cbe881d069484085cd8b55203b79c55f5cf19161256479df7874ec"
       },
       "artifacts": [
         {
           "path": "waveform_peaks.npy",
           "size": 408,
           "mtime_ns": 0,
-          "sha256": "cafbde91772c8bfeb6a34df68c7fbd4a123226f1bfafea977ce7d0cbe9d9b8a7"
+          "sha256": "c670b3ce59c37f93f635c1cb5d2adac83d7d47b588ba399af925d075bd187bde"
         }
       ],
       "data_fingerprint": null
     },
     "service/chunks": {
       "status": "completed",
-      "identity": "309484bf6e9a166f68afecbcfae3dd28b7937eea13ce027352c4b19095e60ba3",
-      "input_fingerprint": "309484bf6e9a166f68afecbcfae3dd28b7937eea13ce027352c4b19095e60ba3",
+      "identity": "ed43f3ca4733fee94054ceb2a21cdfa9bbf277c850dd15449a396c670ac02b1c",
+      "input_fingerprint": "ed43f3ca4733fee94054ceb2a21cdfa9bbf277c850dd15449a396c670ac02b1c",
       "chunks": [
         {
           "start": 0,
@@ -169,9 +169,9 @@
     "service/transcript": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "a0217cb30f86362279d95d7372710e7399a572662295408a1c2672a117bc6faa",
+      "input_fingerprint": "9a4153c9dab0591a515251b067019835a3b077f8f7833236d72001faa12f245a",
       "inputs": {
-        "audio_sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4",
+        "audio_sha256": "445676a891cbe881d069484085cd8b55203b79c55f5cf19161256479df7874ec",
         "recognition": {
           "algorithm": "recognition-v1",
           "settings": {
@@ -216,10 +216,10 @@
     "cut_1/audio": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "25196b2141997b9ebb59e3dfe91c2d9b70ba1d989ab3fc294959dbf6e1c07c77",
+      "input_fingerprint": "701e61c68d2b5ba82cb05bcba7987e27786a51d56f28f71f8dff0c0c87b7d5d9",
       "inputs": {
         "algorithm": "cut-mp3-96k-v1",
-        "service_sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4",
+        "service_sha256": "445676a891cbe881d069484085cd8b55203b79c55f5cf19161256479df7874ec",
         "start": 0.0,
         "end": 6.995438
       },
@@ -228,15 +228,15 @@
           "path": "sermon.mp3",
           "size": 85581,
           "mtime_ns": 0,
-          "sha256": "736b8c3d954ed28df40dd4757a25d132c58b8bde8acce27921b29ed1171211c6"
+          "sha256": "4eff749625501abb4e350f807609f69c5d8ed835c5637d8a627aa7482a68db5a"
         }
       ],
       "data_fingerprint": null
     },
     "cut_1/chunks": {
       "status": "completed",
-      "identity": "96a2172f278ce54998174af0584a9ca41a0d64f1f83bdbaf065b64a49fdb93a1",
-      "input_fingerprint": "96a2172f278ce54998174af0584a9ca41a0d64f1f83bdbaf065b64a49fdb93a1",
+      "identity": "7da24a94153562af25957abce28909316c372a78c627cac172c1848c5f545be2",
+      "input_fingerprint": "7da24a94153562af25957abce28909316c372a78c627cac172c1848c5f545be2",
       "chunks": [
         {
           "start": 0,
@@ -260,9 +260,9 @@
     "cut_1/transcript": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "3a22802b410878ced0cf167f701de0b08d3a1e358d2ac33f414582a9a63b7ade",
+      "input_fingerprint": "ba94ba13d7d3fe4fdda2faa7746834948f62dda9e21d652fa29f627791be06b1",
       "inputs": {
-        "audio_sha256": "736b8c3d954ed28df40dd4757a25d132c58b8bde8acce27921b29ed1171211c6",
+        "audio_sha256": "4eff749625501abb4e350f807609f69c5d8ed835c5637d8a627aa7482a68db5a",
         "recognition": {
           "algorithm": "recognition-v1",
           "settings": {
@@ -287,7 +287,7 @@
           "path": "sermon.mp3",
           "size": 85581,
           "mtime_ns": 0,
-          "sha256": "736b8c3d954ed28df40dd4757a25d132c58b8bde8acce27921b29ed1171211c6"
+          "sha256": "4eff749625501abb4e350f807609f69c5d8ed835c5637d8a627aa7482a68db5a"
         }
       ],
       "data_fingerprint": "a84c3c26eec3486bbb398040bf188f8a33875edb41efd634ad8e6a713688c1e0"
