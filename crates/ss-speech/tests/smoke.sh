@@ -36,3 +36,9 @@ SS_SPEECH_SMOKE_MODEL="$(native "$dir/ggml-tiny.en-q5_1.bin")" \
 SS_SPEECH_SMOKE_VAD="$(native "$dir/ggml-silero-v6.2.0.bin")" \
 SS_SPEECH_SMOKE_REQUIRED=1 \
   cargo nextest run -p ss-speech --features whisper --locked --no-capture
+
+# The pipeline end to end with the real engine (crates/ss-pipeline/tests/whisper_smoke.rs).
+SS_SPEECH_SMOKE_MODEL="$(native "$dir/ggml-tiny.en-q5_1.bin")" \
+SS_SPEECH_SMOKE_VAD="$(native "$dir/ggml-silero-v6.2.0.bin")" \
+SS_SPEECH_SMOKE_REQUIRED=1 \
+  cargo nextest run -p ss-pipeline --features whisper --test whisper_smoke --locked --no-capture
