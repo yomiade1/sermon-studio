@@ -119,7 +119,7 @@
           "path": "full_service.mp3",
           "size": 57069,
           "mtime_ns": 0,
-          "sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4"
+          "sha256": "445676a891cbe881d069484085cd8b55203b79c55f5cf19161256479df7874ec"
         }
       ],
       "data_fingerprint": null
@@ -127,8 +127,8 @@
     "service/waveform": {
       "status": "completed",
       "provenance": "verified",
-      "input_fingerprint": "dfe815af5352f27b66d3fdf525b9dba9d0bddd8eb17429233214289ba900bc18",
+      "input_fingerprint": "1bbd0e0fc8aa3d016d90ba362d97125e3d54b398b17fb1bc8fce21eba277e0e7",
       "inputs": {
         "algorithm": "peaks-16k-10bins-v1",
-        "audio_sha256": "de7df1bae277e7c3aed6e9e01026f6f17211c58e83d4e04c879990f31154bfd4"
+        "audio_sha256": "445676a891cbe881d069484085cd8b55203b79c55f5cf19161256479df7874ec"
       
