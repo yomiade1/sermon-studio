@@ -44,3 +44,21 @@ Canonical JSON and fingerprints have no differences: all 216 entries in `fingerp
 - **1.1.1** says "Title, church, and preacher must each be 200 characters or fewer." for any of six fields, including passage, series and topics.
 - **Rebuild** says "The passage must be 200 characters or fewer." (with the field that is too long). The date message is unchanged.
 - **Stored data:** none. Message only.
+
+## P1-05 Store and legacy import
+
+Exported manifests and settings have no differences: each fixture library in `fixtures/legacy/` imports and exports back to the same canonical fingerprint. The two entries below are differences in behaviour, not in output.
+
+### 1. Importing writes nothing and does not raise revision numbers: PROPOSED
+
+- **1.1.1:** at start-up, `restore()` repairs mirrors, writes `damaged-*` and `mirror-*` files, re-saves recovered projects with a higher revision and runs `migrate_cut_audio`.
+- **Rebuild:** the importer applies the same recovery rules to copies, writes nothing into the 1.1.1 library or project folders, and keeps the revision numbers it found.
+- **Why:** legacy data is read-only (CLAUDE.md), and the person may still open the library in 1.1.1.
+- **Stored data:** none in 1.1.1's files. If 1.1.1 itself is started again on the same library, it does its own repair as before.
+
+### 2. Unknown fields are kept: PROPOSED
+
+- **1.1.1:** `Job.from_dict` drops members it does not know.
+- **Rebuild:** unknown members are kept and written back on export.
+- **Why:** nothing written by a newer or patched 1.1.x is lost.
+- **Stored data:** an export can contain members 1.1.1 would have dropped; 1.1.1 ignores them when reading.

@@ -140,10 +140,10 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 
 ## Data and safety rules (tested, not just listed)
 
-- [ ] Reads `library.sqlite3` schema version 2 and `job_manifest.json`; refuses newer schemas; backs up before converting
+- [x] Reads `library.sqlite3` schema version 2 and `job_manifest.json`; refuses newer schemas; backs up before converting — **kept** (P1-05)
 - [ ] Canonical JSON and SHA-256 fingerprints reproduced byte for byte
-- [ ] Recovery drafts replayed at first start
-- [ ] Project folder layout, file names and stage receipts honoured
+- [x] Recovery drafts replayed at first start — **kept** (P1-05, at import)
+- [ ] Project folder layout, file names and stage receipts honoured — partly: receipts and folder names are imported as they are (P1-05); honouring them in the pipeline is Phase 2
 - [ ] Text, SRT, VTT, package and backup formats unchanged; old packages still verify
 - [ ] Never writes to the original recording
 - [ ] Never replaces text a person edited

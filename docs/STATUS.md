@@ -2,7 +2,7 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** Phase 1; wave A in review, P1-07 from wave B in review, P1-04 next (started 2026-11-28).
+**Current phase:** Phase 1. Wave A merged in #2. P1-04 and P1-05 in review, P1-08 in progress, P1-06 waits on the owner's recordings.
 
 **Branching (owner, 2026-11-28):** all Phase 1 work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
@@ -10,14 +10,14 @@ Updated by the orchestrator when a package changes state. States: not started, i
 
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
-| P1-01 Workspace and CI | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | CI green on Windows and Linux. Tauri 2.13, tauri-specta rc.29, Rust 1.100.1. No checklist lines (infrastructure) |
-| P1-02 Golden files from the legacy app | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 343 golden files from legacy `d2fc856`, 4 synthetic fixtures; reruns with no diff. Gaps: captured with FFmpeg 6.1.1, not the bundled 8.1; PDF bytes volatile; no real-recognition golden; Windows-only branches not captured |
-| P1-03 Design system | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 17 components, 321 unit and 18 browser tests, contrast test passes. Light `--border-strong` darkened to reach 3:1. Checklist appearance lines wait for P1-08 |
-| P1-04 Core types and canonical JSON | not started | | After P1-01 |
-| P1-05 Store and legacy import | not started | | After P1-04 |
+| P1-01 Workspace and CI | done | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | CI green on Windows and Linux. Tauri 2.13, tauri-specta rc.29, Rust 1.100.1. No checklist lines (infrastructure) |
+| P1-02 Golden files from the legacy app | done | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 343 golden files from legacy `d2fc856`, 4 synthetic fixtures; reruns with no diff. Gaps: captured with FFmpeg 6.1.1, not the bundled 8.1; PDF bytes volatile; no real-recognition golden; Windows-only branches not captured |
+| P1-03 Design system | done | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 17 components, 321 unit and 18 browser tests, contrast test passes. Light `--border-strong` darkened to reach 3:1. Checklist appearance lines wait for P1-08 |
+| P1-04 Core types and canonical JSON | in review | next PR | 216 of 216 golden fingerprints and 8,643 time cases match. Six PROPOSED differences in `fixtures/golden/DIFFERENCES.md`, none affects stored data |
+| P1-05 Store and legacy import | in review | next PR | 4 fixture libraries (clean, hidden and settings, damaged, mid-save) round-trip to equal fingerprints; one-cue save p95 0.5 ms; newer schema refused. Two PROPOSED behaviour differences. Open: how many 1.1.1 revision snapshots to keep in the store |
 | P1-06 Speech engine benchmark and decision | not started | | Needs real services from the owner |
-| P1-07 Editor spike | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | Provisional: CodeMirror 6 (keystroke p95 17 ms vs 16 ms frame floor; fallback stalls 132 ms on jumps at 4× slower CPU). Waits on the owner's Windows pass with NVDA, Narrator, input methods and contrast themes: `docs/reference/EDITOR_DECISION.md` section 6 |
-| P1-08 App shell | not started | | After P1-03 and P1-05 |
+| P1-07 Editor spike | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) (merged) | Provisional: CodeMirror 6 (keystroke p95 17 ms vs 16 ms frame floor; fallback stalls 132 ms on jumps at 4× slower CPU). Waits on the owner's Windows pass with NVDA, Narrator, input methods and contrast themes: `docs/reference/EDITOR_DECISION.md` section 6 |
+| P1-08 App shell | in progress | | |
 
 **Gate:** not checked.
 
@@ -52,7 +52,10 @@ Not started. Packages P5-01 to P5-08.
 
 1. Which ten real services can be used for the speech benchmark, and where will they be kept (not in this repository)?
 2. Who buys and holds the code-signing certificate? It gates Phase 4.
-3. Are MP3 export, chapters and language choice confirmed for the first release?
+3. P1-05: keep all 20 revision snapshots per 1.1.1 project in the store, or only the newest few (the import backup keeps all of them)?
+4. P1-04 and P1-05: approve the PROPOSED entries in `fixtures/golden/DIFFERENCES.md`?
+5. P1-02: recapture the golden files with the bundled FFmpeg 8.1 (they were captured with 6.1.1)?
+6. Are MP3 export, chapters and language choice confirmed for the first release?
 
 ## Findings from Phase 1
 
