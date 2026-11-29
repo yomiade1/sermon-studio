@@ -380,6 +380,11 @@ pub fn open_writer(path: &Path) -> Result<(Connection, Opened)> {
 
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.pragma_update(None, "synchronous", "NORMAL")?;
+    conn.pragma_update(
+        None,
+        "wal_autocheckpoint",
+        crate::writer::AUTOCHECKPOINT_PAGES,
+    )?;
     conn.pragma_update(None, "foreign_keys", true)?;
     Ok((
         conn,

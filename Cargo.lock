@@ -3164,12 +3164,12 @@ name = "ss-store"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "serde",
  "sha2",
  "ss-core",
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
- "uuid",
 ]
 
 [[package]]
