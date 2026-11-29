@@ -5,4 +5,5 @@
 
 mod bignat;
 pub mod json;
+pub mod names;
 pub mod time;
