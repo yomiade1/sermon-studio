@@ -322,6 +322,7 @@ fn service_run<'a>(
         key: keys::SERVICE_CHUNKS,
         inputs: Value::Object(inputs),
         range: Span::new(Millis::ZERO, audio.duration),
+        audible: Span::new(Millis::ZERO, audio.duration),
         planner,
         legacy: legacy_ok.then_some(LegacyChunks {
             origin: Millis::ZERO,
@@ -722,6 +723,7 @@ pub fn sermon_transcript<R: Recognizer>(
             key: &keys::cut(&cut.id, "chunks"),
             inputs: Value::Object(chunk_inputs),
             range: bounds,
+            audible: full,
             planner: &planner,
             legacy: (cut.text_bounds == Some((cut.start, cut.end))).then_some(LegacyChunks {
                 origin: cut.start,

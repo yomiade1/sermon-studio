@@ -577,6 +577,10 @@ pub struct ChunkRun<'a> {
     pub inputs: Value,
     /// The part of the recording to recognise.
     pub range: Span,
+    /// The audio a chunk may hear beyond `range`: the whole recording, so
+    /// a sermon's first and last words are heard with what comes before
+    /// and after them, and then cut by their midpoints.
+    pub audible: Span,
     /// The chunks from a time to the end of `range`.
     pub planner: &'a dyn Fn(Millis) -> Vec<Span>,
     /// Where a 1.1.1 record may be honoured.
@@ -671,7 +675,7 @@ pub fn transcribe_chunks<R: Recognizer>(
             return Err(PipelineError::Cancelled);
         }
         let span = plan[index];
-        let window = span.window(run.range);
+        let window = span.window(run.audible);
         let samples = audio.samples(window.start, window.end)?;
         let range = SampleRange {
             start: 0,
