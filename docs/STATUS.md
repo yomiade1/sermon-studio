@@ -73,6 +73,12 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-29 | Build on CodeMirror 6; the editor's Windows screen-reader check waits until after the phases | Owner |
 | 2026-11-29 | Requiring CI on `main` skipped for now | Owner |
 | 2026-11-29 | Phase 1 gate accepted; start Phase 2 | Owner |
+| 2026-11-29 | Model-pack publisher key decided in Phase 4 | Owner |
+| 2026-11-29 | Speech engine needs AVX2; older processors get a plain message | Owner |
+| 2026-11-29 | Windows FFmpeg re-pinned to BtbN's win64 build of the golden revision (autobuild-2026-11-28-13-45), with a new approval record, since the 1.1.1 archive can no longer be downloaded | Owner |
+| 2026-11-29 | The six P2-01, P2-02 and P2-04 differences approved | Owner |
+| 2026-11-29 | Library search: a word in more than 20,000 transcript lines is skipped with a note; one- and two-letter words match whole words in transcripts | Owner |
+| 2026-11-29 | Removed sermons are never cleared out on their own; record when each was removed and list the newest first | Owner |
 
 ## Open questions for the owner
 

@@ -67,28 +67,28 @@ Exported manifests and settings have no differences: each fixture library in `fi
 
 The working audio has no differences on the golden recordings: with the FFmpeg build the goldens were captured with, `full_service.mp3`, `waveform_peaks.npy`, the source SHA-256 and the probed durations of all four fixtures equal the 1.1.1 receipts and files byte for byte (`crates/ss-media/tests/decode.rs`). The rebuild makes `full_service.mp3` and its peaks in one FFmpeg run, decoding the MP3 as it is written (FFmpeg's loopback decoder), so the peaks are those of the MP3, as in 1.1.1. The entries below change what happens with recordings unlike the fixtures.
 
-### 1. One audio stream for every step: PROPOSED
+### 1. One audio stream for every step: APPROVED by the owner, 2026-11-29
 
 - **1.1.1** made the review audio with FFmpeg's automatic choice of audio stream (`core/ffmpeg.py:223`: a stream marked as the default first, then the one with the most channels), but cut the published audio from the first audio stream, `-map 0:a:0` (`core/mastering.py:76`).
 - **Rebuild:** the probe makes FFmpeg's automatic choice once (default first, then most channels, then the earliest), and every step, the published audio included, maps that stream by its index (`ss_media::ffmpeg::MediaInfo::map`).
 - **Why:** in a video with two audio tracks, 1.1.1 could transcribe one track and publish the other.
 - **Stored data:** none for a recording with one audio stream (every fixture), and the review audio is the one 1.1.1 made. What changes is the published audio of a recording with several tracks where the chosen one is not the first: it now comes from the track the transcript was made from. Existing packages are never rewritten.
 
-### 2. One timeline: late audio is padded with silence: PROPOSED
+### 2. One timeline: late audio is padded with silence: APPROVED by the owner, 2026-11-29
 
 - **1.1.1** started the review audio at the audio stream's first sample, while `-ss` on the original counts from the file's start time, so in a video whose sound starts after its picture, the transcript's times and the published cut disagreed by that gap.
 - **Rebuild:** the review audio is resampled with `aresample=async=1:first_pts=0`: silence is added at the start when the audio begins after the file does, and gaps of more than 0.1 s in the audio's own timestamps are filled with silence (overlaps trimmed), so a sample's position is its time on the clock `-ss` uses.
 - **Why:** boundaries chosen on the waveform must cut the original at the same moment.
 - **Stored data:** none for a recording whose audio starts with the file and has no gaps (every fixture; the MP3 is byte for byte 1.1.1's). Otherwise a new `full_service.mp3` is longer by the padding than 1.1.1's would be; an imported project keeps its existing one.
 
-### 3. Only the 1.1.1 containers are opened, whatever the file is called: PROPOSED
+### 3. Only the 1.1.1 containers are opened, whatever the file is called: APPROVED by the owner, 2026-11-29
 
 - **1.1.1** accepted a file by its extension (`core/fileutil.py` `SUPPORTED`) and then let FFmpeg open it as whatever its content said, through any protocol.
 - **Rebuild:** every FFmpeg and ffprobe input carries `-protocol_whitelist file,pipe` and `-format_whitelist mp3,mov,wav,flac,matroska`, and the probe refuses any other container. A playlist, concat list or other container renamed `.mp4` is refused with "Sermon Studio cannot read this kind of file", and so is, for example, raw AAC renamed `.m4a`.
 - **Why:** PLAN section 5, item 4: a crafted file must not make FFmpeg read other files or the network.
 - **Stored data:** none. A file 1.1.1 accepted only because FFmpeg guessed past its extension now needs converting first.
 
-### 4. A recording with no container length uses its audio stream's length: PROPOSED
+### 4. A recording with no container length uses its audio stream's length: APPROVED by the owner, 2026-11-29
 
 - **1.1.1** (`probe_duration`) asked ffprobe for the container's duration and, failing that, read `Duration:` from FFmpeg's console output.
 - **Rebuild:** uses the container's duration, as 1.1.1 does, and, failing that, the chosen audio stream's duration from the same ffprobe run; FFmpeg's console text is not parsed. After the working audio is made, its sample count gives the length every later step uses (`WorkingAudio::duration`).
@@ -98,7 +98,7 @@ The working audio has no differences on the golden recordings: with the FFmpeg b
 
 Bible references, cues, section labels and proposals have no other differences. All four fixtures give `service_cues.json`, `section_labels.json`, `proposals.json` and `bible_references.json` byte for byte, all 44 references in `common/bibleref_cases.json` match, and so does every case in `common/text_analysis_cases.json` except those named below. Python's `re` classes (`\w`, `\d`, `\s`, case folding) are reproduced exactly, from tables checked against `common/python_text_classes.json`, and the arithmetic (floor division, `round(x, 2)`, `:.0f` and `:.3f`, sort ties) follows Python's.
 
-### 1. A proposal never ends after the recording: PROPOSED
+### 1. A proposal never ends after the recording: APPROVED by the owner, 2026-11-29
 
 - **1.1.1** (`core/detector.py` `propose`) replaces the recording's length with the last line's end when that is later, and measures windows, cue searches and the end of each proposal against it. A line the recogniser times past the end of the recording (or a line that starts after it) gives a proposal, and the first cut, that ends after the recording; `SermonCut.validate_bounds` and `approve_boundaries` then refuse it with no reason shown (`core/pipeline.py:269`, `application/controller.py:420`; review item "A sermon that runs to the end of the recording cannot be approved"). Rounding the end to 0.01 s can also carry it past a length that is not a whole hundredth.
 - **Rebuild** (`ss_pipeline::detector::propose`) takes the recording's length as the one authority: windows and cue searches use it, the run end is clamped to it, and the end is rounded and then clamped, so `end <= duration` always holds. A candidate that would not start before the end is dropped, and with no known length (zero, negative, not a number) nothing is proposed. Lines whose times are not numbers are left out (1.1.1's results with such lines depend on how its sort treats NaN).
@@ -106,7 +106,7 @@ Bible references, cues, section labels and proposals have no other differences. 
 - **Why:** a suggestion the person cannot approve, with no reason given, is the bug the plan asks P2-04 to fix (PLAN, phase 2).
 - **Stored data:** none rewritten. Proposals 1.1.1 stored stay as they are; only new proposals differ, and only for recordings whose lines run past their end.
 
-### 2. Spellings that stop 1.1.1 name the book: PROPOSED
+### 2. Spellings that stop 1.1.1 name the book: APPROVED by the owner, 2026-11-29
 
 - **1.1.1** (`core/bibleref.py`) matches "Pſalm 23", "İsaiah 40" and "Phılippians 4:13" (Python's IGNORECASE folds `ſ`, `İ` and `ı` to ASCII letters), then looks the book up by `str.lower()`, finds nothing and raises `StopIteration`. The error stops `find_cues`, `propose` and the whole service analysis for that recording.
 - **Rebuild** (`ss_pipeline::bibleref::find_references`) names the book the pattern matched ("Psalm 23", "Isaiah 40", "Philippians 4:13").
