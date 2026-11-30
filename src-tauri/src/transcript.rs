@@ -128,6 +128,8 @@ pub enum StepKind {
     GoBack,
     /// Keep, Change or Use the suggestion in Passages to check ("Undo checking").
     Review,
+    /// A change in Speakers ("Undo speaker change").
+    Speakers,
 }
 
 impl From<EditKind> for StepKind {
@@ -138,6 +140,7 @@ impl From<EditKind> for StepKind {
             EditKind::ReplaceAll => Self::Replace,
             EditKind::GoBack => Self::GoBack,
             EditKind::Review => Self::Review,
+            EditKind::Speakers => Self::Speakers,
         }
     }
 }
