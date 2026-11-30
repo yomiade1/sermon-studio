@@ -212,7 +212,11 @@ jobs:
         env:
           SS_FFMPEG_REQUIRED: "1"
         run: |
-          cargo nextest run -p ss-app --locked --no-capture -E 'test(/^jobs::gate::/)'
+          # The budgets are for the shipped (optimised) app; a debug build on a
+          # slow runner measured search at 46 ms a keystroke before processing
+          # even began. The startup profile is release without whole-program
+          # linking.
+          cargo nextest run -p ss-app --cargo-profile startup --locked --no-capture -E 'test(/^jobs::gate::/)'
           cargo nextest run -p ss-pipeline --test process_kill --locked --no-capture
 
       - name: Check the generated bindings are committed
