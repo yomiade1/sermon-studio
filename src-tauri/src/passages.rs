@@ -290,6 +290,7 @@ fn view(
             EditKind::GoBack => "Undo going back",
             EditKind::Review => "Undo checking",
             EditKind::Speakers => "Undo speaker change",
+            EditKind::Corrections => "Undo corrections",
         }
         .to_owned()
     });

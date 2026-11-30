@@ -244,6 +244,8 @@ pub enum EditKind {
     Review,
     /// Who is speaking: speakers, parts, the preacher or a guess.
     Speakers,
+    /// Apply approved corrections (Names and words).
+    Corrections,
 }
 
 impl EditKind {
@@ -257,6 +259,7 @@ impl EditKind {
             Self::GoBack => "restore",
             Self::Review => "review",
             Self::Speakers => "speakers",
+            Self::Corrections => "corrections",
         }
     }
 
@@ -270,6 +273,7 @@ impl EditKind {
             Self::GoBack,
             Self::Review,
             Self::Speakers,
+            Self::Corrections,
         ]
         .into_iter()
         .find(|k| k.as_str() == text)

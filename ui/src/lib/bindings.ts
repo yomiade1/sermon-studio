@@ -375,8 +375,9 @@ export const commands = {
 	 */
 	setupStatus: (options?: InvokeOptions) => typedError<SetupStatus, LibraryError>(__TAURI_INVOKE("setup_status", undefined, options)),
 	/**
-	 *  Add to dictionary: `word` joins this sermon's Church names in Names and
-	 *  words, and the spelling check knows it in every sermon from now on.
+	 *  Add to dictionary: `word` joins Added words, the library's own list in
+	 *  Names and words, and the spelling check knows it in every sermon from
+	 *  now on (owner, 2026-11-30).
 	 * 
 	 *  # Errors
 	 * 
@@ -527,6 +528,118 @@ export const commands = {
 	 *  [`LibraryError`] if the sermon cannot be read.
 	 */
 	transcriptVersions: (cut: number, options?: InvokeOptions) => typedError<VersionItem_Serialize[], LibraryError>(__TAURI_INVOKE("transcript_versions", { cut }, options)),
+	/**
+	 *  Add common Bible names.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if they could not be saved.
+	 */
+	vocabularyAddBibleNames: (cut: number, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_add_bible_names", { cut }, options)),
+	/**
+	 *  Adds a word or name to a list.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: the word is empty or too long, the list is full, or it
+	 *  could not be saved.
+	 */
+	vocabularyAddTerm: (cut: number, list: WordListKind, term: string, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_add_term", { cut, list, term }, options)),
+	/**
+	 *  Apply approved corrections.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: corrections are only suggested, a line changed
+	 *  meanwhile, or it could not be saved.
+	 */
+	vocabularyApply: (cut: number, options?: InvokeOptions) => typedError<CorrectionsOutcome_Serialize, LibraryError>(__TAURI_INVOKE("vocabulary_apply", { cut }, options)),
+	/**
+	 *  Export this list: the person chooses where. Returns the file's name, or
+	 *  `None` when they cancelled.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: the place is refused, or the file could not be saved.
+	 */
+	vocabularyExport: (cut: number, options?: InvokeOptions) => typedError<string | null, LibraryError>(__TAURI_INVOKE("vocabulary_export", { cut }, options)),
+	/**
+	 *  Names and words for the sermon whose section `cut` is open.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be read.
+	 */
+	vocabularyGet: (cut: number, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_get", { cut }, options)),
+	/**
+	 *  Import a list: the person chooses a file; it replaces this sermon's
+	 *  Names and words. `None` when they cancelled.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: the file is too large, not a list, or could not be
+	 *  read or saved.
+	 */
+	vocabularyImport: (cut: number, options?: InvokeOptions) => typedError<ImportedList | null, LibraryError>(__TAURI_INVOKE("vocabulary_import", { cut }, options)),
+	/**
+	 *  Show what would change. With `approvedOnly`, what Apply approved
+	 *  corrections would do.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be read.
+	 */
+	vocabularyPreview: (cut: number, approvedOnly: boolean, options?: InvokeOptions) => typedError<CorrectionPreview[], LibraryError>(__TAURI_INVOKE("vocabulary_preview", { cut, approvedOnly }, options)),
+	/**
+	 *  Removes a correction.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be saved.
+	 */
+	vocabularyRemoveCorrection: (cut: number, id: string, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_remove_correction", { cut, id }, options)),
+	/**
+	 *  Takes a word or name out of a list.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be saved.
+	 */
+	vocabularyRemoveTerm: (cut: number, list: WordListKind, term: string, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_remove_term", { cut, list, term }, options)),
+	/**
+	 *  Adds or changes a correction.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: the words are empty or too long, or it could not be
+	 *  saved.
+	 */
+	vocabularySetCorrection: (cut: number, correction: CorrectionView, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_set_correction", { cut, correction }, options)),
+	/**
+	 *  Switches the speech-model hint, or sets the corrections policy.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be saved.
+	 */
+	vocabularySetOptions: (cut: number, hints: boolean | null, policy: CorrectionPolicy | null, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_set_options", { cut, hints, policy }, options)),
+	/**
+	 *  Undo last corrections.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: later changes are on top, there are none, or it could
+	 *  not be saved.
+	 */
+	vocabularyUndo: (cut: number, options?: InvokeOptions) => typedError<CorrectionsOutcome_Serialize, LibraryError>(__TAURI_INVOKE("vocabulary_undo", { cut }, options)),
+	/**
+	 *  Undo an import: what the sermon had before comes back.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: there is no import to undo, or it could not be saved.
+	 */
+	vocabularyUndoImport: (cut: number, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_undo_import", { cut }, options)),
 	/**
 	 *  The workspace's layout as it was left.
 	 * 
@@ -691,6 +804,46 @@ export type CheckedFile =
 "workingAudio" | 
 /**  `waveform_peaks.npy`, the picture of the sound. */
 "waveform";
+
+/**  Only suggest corrections, or let the person apply the approved ones. */
+export type CorrectionPolicy = "suggest" | "approved";
+
+/**  What one correction would change. */
+export type CorrectionPreview = {
+	correction: CorrectionView,
+	lines: LineChangeView[],
+};
+
+/**  A correction: a row of the corrections table. */
+export type CorrectionView = {
+	/**  Empty for a new correction; the core gives it an id. */
+	id: string,
+	find: string,
+	/**  "Replace with". */
+	replace: string,
+	approved: boolean,
+	/**  Match capitals. */
+	matchCase: boolean,
+	/**  Whole words only. */
+	wholeWord: boolean,
+};
+
+/**  What Apply approved corrections or Undo last corrections did. */
+export type CorrectionsOutcome = CorrectionsOutcome_Serialize | CorrectionsOutcome_Deserialize;
+
+/**  What Apply approved corrections or Undo last corrections did. */
+export type CorrectionsOutcome_Deserialize = {
+	/**  The lines that changed, and the undo history. */
+	outcome: EditOutcome_Deserialize,
+	view: VocabularyView,
+};
+
+/**  What Apply approved corrections or Undo last corrections did. */
+export type CorrectionsOutcome_Serialize = {
+	/**  The lines that changed, and the undo history. */
+	outcome: EditOutcome_Serialize,
+	view: VocabularyView,
+};
 
 /**  One of the recording details. */
 export type DetailField = "title" | "church" | "preacher" | "serviceDate" | "passage" | "series" | "topics";
@@ -1067,6 +1220,13 @@ export type ImportState =
 /**  Something else stopped the check; the message says what. */
 "problem";
 
+/**  What Import a list did. */
+export type ImportedList = {
+	/**  The file's name. */
+	fileName: string,
+	view: VocabularyView,
+};
+
 /**
  *  Something went wrong in the interface. Only the kind of error and where
  *  in the interface's code it happened are sent, never the words on screen.
@@ -1404,6 +1564,19 @@ export type LibraryUpdate = {
 	count: number,
 	/**  The `libraryChanged` event sent for it. */
 	sequence: number,
+};
+
+/**
+ *  A line a correction would change, as shown (no white space at the
+ *  ends).
+ */
+export type LineChangeView = {
+	id: number,
+	/**  The line's time, "12:34", and in words. */
+	time: string,
+	spokenTime: string,
+	before: string,
+	after: string,
 };
 
 /**  A line that differs between a version and now. */
@@ -2140,7 +2313,9 @@ export type StepKind = "typing" | "edit" | "replace" | "goBack" |
 /**  Keep, Change or Use the suggestion in Passages to check ("Undo checking"). */
 "review" | 
 /**  A change in Speakers ("Undo speaker change"). */
-"speakers";
+"speakers" | 
+/**  Apply approved corrections in Names and words ("Undo corrections"). */
+"corrections";
 
 /**  Where a step is. */
 export type StepState = "done" | 
@@ -2283,6 +2458,41 @@ export type VersionItem_Serialize = {
 	 */
 	old: boolean,
 };
+
+/**  Names and words for the sermon open in the Transcript page. */
+export type VocabularyView = {
+	/**  Church names, Preachers, Bible names, Church words, Added words. */
+	lists: WordList[],
+	/**  Help the speech model recognise these words next time. */
+	hints: boolean,
+	policy: CorrectionPolicy,
+	corrections: CorrectionView[],
+	/**  How many approved corrections would change a line now. */
+	ready: number,
+	/**  Undo last corrections would do something now. */
+	canUndo: boolean,
+};
+
+/**  One word list and its terms. */
+export type WordList = {
+	kind: WordListKind,
+	/**  Its name, as 1.1.1's help centre names it. */
+	name: string,
+	terms: string[],
+};
+
+/**  A word list. */
+export type WordListKind = 
+/**  Church names (1.1.1 `church_terms`). */
+"church" | 
+/**  Preachers (`preacher_terms`). */
+"preachers" | 
+/**  Bible names (`biblical_terms`). */
+"bible" | 
+/**  Church words (`theological_terms`): the other words. */
+"other" | 
+/**  Added words: Add to dictionary's list, for every sermon. */
+"added";
 
 /**  A word of a line, with its time when it matches a word heard. */
 export type WordView = WordView_Serialize | WordView_Deserialize;

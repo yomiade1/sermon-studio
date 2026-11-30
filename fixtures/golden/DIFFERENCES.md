@@ -339,3 +339,41 @@ The guess itself has no differences: on the 15 cases in `common/speakers_cases.j
 - **Rebuild** feeds the guess as FFmpeg decodes `full_service.mp3`, keeping only the part being measured (and the last seconds, whose parts depend on the exact length). The service lines' times are whole milliseconds in the rebuild's store, so for a 1.1.1 project whose lines had times like `371.40999999999997` a stretch can start or end up to half a millisecond differently. The guess runs on its own thread, one at a time, and Stop leaves everything as it was.
 - **Why:** the memory budget (under 400 MB with a sermon open).
 - **Stored data:** none.
+
+## P3-08 Names and words
+
+The approved correction of the golden `service-b` sermon (Habakuk → Habakkuk) changes the same two lines, with the same words before and after, as 1.1.1's `transcript_state.applied_rules`, and leaves the lines as `edited/sermon_cues.json` has them (`crates/ss-transcript/tests/vocabulary.rs`). The list file is written byte for byte as 1.1.1's "Export this list…" writes it, and read with every rule of `validate_profile`. The legacy vocabulary tests are ported. The entries below are what differs.
+
+### 1. Add to dictionary goes to a library-wide Added words list: PROPOSED (behaviour decided by the owner, 2026-11-30)
+
+- **1.1.1** has no Add to dictionary (its spelling check only lists the unknown words). P3-05 first put the word in the sermon's Church names.
+- **Rebuild:** the word goes to Added words, one list for the whole library (new table `added_words`), shown as a fifth list in Names and words and known to every sermon's spelling check. The spelling check also knows every term in any sermon's four lists, as P3-05 built it. Added words is not one of the sermon's lists, so it is not part of the speech-model hint, of a list file (Export this list), or of `job_manifest.json`.
+- **Words added before this change:** when a store from an earlier development build opens, the words in Church names of projects the rebuild made (`origin = 'new'`) move to Added words, once, since Add to dictionary was the only way a word reached those lists. In a project imported from 1.1.1 they cannot be told from imported words, so they stay in Church names.
+- **Stored data:** a new table; a 1.1.1 export never carries Added words.
+
+### 2. Names and words saves each change as it is made: PROPOSED
+
+- **1.1.1** (`ui/vocabulary_dialog.py`) edits a copy in a dialog with Save and Cancel; each list is a box of lines, kept as typed (trimmed) with any repeats.
+- **Rebuild:** a side panel beside the transcript. Adding or removing a word, and changing, adding or removing a correction, saves only that row at once; removing offers Undo in a toast. A list keeps each word once, whatever its capitals. Import a list replaces the sermon's lists and corrections at once and offers Undo (1.1.1 replaced the dialog's contents until Save). As in 1.1.1, an imported list's corrections come in not approved, with the policy set to only suggest and the hint off.
+- **Why:** row-level saves; tools open beside the work; every destructive action can be undone (DESIGN principles 4 and 5).
+- **Stored data:** lists imported from 1.1.1 keep their repeats until a word is changed; the manifest is written from the rows.
+
+### 3. Applied corrections are an undo step, not an `applied_rules` batch: PROPOSED
+
+- **1.1.1** (`core/vocabulary.py` `apply_approved`) stores each batch in `transcript_state.applied_rules` with a full copy of the sermon before it, and `reverse_last_batch` puts that copy back while the text's digest is unchanged. Show what would change also lists every past batch.
+- **Rebuild:** Apply approved corrections is one step of the sermon's undo history (kind `corrections`, P3-02 entry 4) that changes only the matched lines and never a time. Undo last corrections reverses it while it is the latest change, and refuses otherwise ("There are later changes…"), which is when 1.1.1's digest would differ; the transcript's own Undo ("Undo corrections") reverses it too. Show what would change lists, for each correction that matches, every line before and after; past batches are in the undo history and Earlier versions instead.
+- **Why:** the change log already keeps every edit for Undo and crash recovery; a second copy of the sermon per batch is not needed (PLAN section 3.4).
+- **Stored data:** a 1.1.1 project's own `applied_rules` stay in its kept `transcript_state` and are written back unchanged, but are not offered for undo. Corrections applied in the rebuild are not written to `applied_rules`.
+
+### 4. A damaged vocabulary does not stop processing; messages are plain: PROPOSED
+
+- **1.1.1** runs `validate_profile` before each recognition (`recognition_options`), so a project whose vocabulary breaks a rule fails to process; its messages are technical ("Vocabulary must be an object").
+- **Rebuild:** a kept policy or hint switch of the wrong kind reads as the default (only suggest, hint off), and processing goes on. An imported list file is checked with every rule of `validate_profile`, with plain messages ("Each list holds up to 1,000 words or names of up to 200 characters.").
+- **Stored data:** none.
+
+### 5. A list is exported only as a `.json` file outside the sermon's and library's folders: PROPOSED
+
+- **1.1.1** writes the list wherever the person chooses.
+- **Rebuild:** the core refuses a name that does not end in `.json`, and a place inside the sermon's folders or the library's folder ("Save the list as a .json file, somewhere other than the sermon's or the library's folder."), as it does for reports.
+- **Why:** 1.1.1 project folders and publication packages are never written to.
+- **Stored data:** none.

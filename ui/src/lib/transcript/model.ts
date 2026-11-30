@@ -33,7 +33,8 @@ const STEP_WORDS: Record<StepKind, string> = {
 	replace: 'Replace all',
 	goBack: 'going back to a version',
 	review: 'checking',
-	speakers: 'speaker change'
+	speakers: 'speaker change',
+	corrections: 'corrections'
 };
 
 /** "Undo typing", "Redo Replace all"; plain "Undo" when there is nothing to undo. */

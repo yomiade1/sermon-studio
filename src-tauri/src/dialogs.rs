@@ -1,6 +1,7 @@
 //! The Windows file and folder pickers the core opens for settings and the
 //! failure view: find a recording, import a model pack, choose the output
-//! folder, and save a report.
+//! folder, and save a report; and for Names and words, import and export a
+//! list.
 //!
 //! As with import ([`crate::import::Picker`]), the interface never opens a
 //! picker or sees a path it did not choose to show: it asks the core, the
@@ -21,6 +22,10 @@ pub enum Ask {
     OutputFolder,
     /// Where to save a support report, starting with this file name.
     SaveReport { file_name: String },
+    /// A Names and words list to import (`.json`).
+    WordListOpen,
+    /// Where to export a Names and words list, starting with this file name.
+    WordListSave { file_name: String },
 }
 
 /// Asks the person: the picker in the app, a stand-in in tests. `None`
@@ -97,6 +102,15 @@ pub fn dialog_chooser<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Arc<AskFn>
                 .set_title("Save a report for support")
                 .set_file_name(file_name)
                 .add_filter("Report", &["json"])
+                .blocking_save_file()?,
+            Ask::WordListOpen => dialog
+                .set_title("Import a list")
+                .add_filter("Word list", &["json"])
+                .blocking_pick_file()?,
+            Ask::WordListSave { file_name } => dialog
+                .set_title("Export this list")
+                .set_file_name(file_name)
+                .add_filter("Word list", &["json"])
                 .blocking_save_file()?,
         };
         chosen.into_path().ok()

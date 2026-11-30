@@ -19,7 +19,8 @@
     session.
 
   `&at=12:34` (a line a search found) opens at that line. The side column is
-  shared: Earlier versions here; P3-06's Passages to check mounts beside it.
+  shared: Earlier versions here; P3-06's Passages to check and P3-08's Names
+  and words (from the toolbar or the command palette) mount beside it.
 -->
 <script module lang="ts">
 	/** Where the person was in each sermon, for coming back in this session. */
@@ -67,6 +68,7 @@
 	import type { SegmentOption } from '#lib/components/types.js';
 	import { PassagesPanel, passages } from '#lib/passages/index.js';
 	import { SpeakersPanel, speakers } from '#lib/speakers/index.js';
+	import { VocabularyPanel, vocabulary, vocabularyRequests } from '#lib/vocabulary/index.js';
 	import { player } from '#lib/player/index.js';
 	import { commands } from '#lib/shell/bridge.js';
 	import { describeError } from '#lib/shell/library.svelte.js';
@@ -155,6 +157,11 @@
 	let versionsOpen = $state(false);
 	let passagesOpen = $state(true);
 	let speakersOpen = $state(false);
+	// Names and words (P3-08): opened from the toolbar or the command palette.
+	let namesOpen = $state(false);
+	let namesFocus = $state(false);
+	// The side column shows when any of its panels is open; they stack in it.
+	let sideOpen = $derived(versionsOpen || passagesOpen || speakersOpen || namesOpen);
 	let versions: VersionItem[] | null = $state.raw(null);
 	let compared: { id: string; lines: LineDiffView[] | null } | null = $state.raw(null);
 	let versionProblem: string | null = $state(null);
@@ -445,6 +452,7 @@
 		// Undoing a check changes Passages to check too.
 		if (kind === 'review' && passagesOpen) void passages.load(id, data.cutId);
 		if (kind === 'speakers' && speakersOpen) void speakers.load(id, data.cutId);
+		if (kind === 'corrections' && namesOpen) void vocabulary.load(data.cut);
 		const label = stepLabel(redo ? 'Redo' : 'Undo', kind).replace(/^(Undo|Redo) /, '');
 		say(
 			`${redo ? 'Redone' : 'Undone'}: ${label}. ${plural(result.data.lines.length, 'line')} changed.`
@@ -636,8 +644,37 @@
 		countSpelling();
 		spellWord = null;
 		corrected.view.focus();
-		toast(`“${word}” was added to Names and words. It is not marked again.`);
+		toast(`“${word}” was added to Added words in Names and words. It is not marked again.`);
+		if (namesOpen) void vocabulary.load(data.cut);
 	}
+
+	// -------------------------------------------------------------------------
+	// Names and words
+	// -------------------------------------------------------------------------
+
+	/** Lines Apply approved corrections or Undo last corrections changed. */
+	function fromNames(outcome: EditOutcome) {
+		history = outcome.history;
+		applyUpdates(outcome.lines, true);
+		paragraphs = null;
+		if (mode === 'readable') void loadReadable();
+	}
+
+	function toggleNames() {
+		namesFocus = false;
+		namesOpen = !namesOpen;
+	}
+
+	$effect(() => {
+		if (vocabularyRequests.pending && data) {
+			vocabularyRequests.take();
+			namesFocus = true;
+			// Already open: its heading takes focus now; else it does as it opens.
+			if (namesOpen)
+				document.querySelector<HTMLElement>('#transcript-side [data-names-heading]')?.focus();
+			namesOpen = true;
+		}
+	});
 
 	function backToWord() {
 		corrected?.view.focus();
@@ -1098,6 +1135,16 @@
 			<Button
 				size="sm"
 				variant="quiet"
+				icon="book"
+				aria-expanded={namesOpen}
+				aria-controls="transcript-side"
+				onclick={toggleNames}
+			>
+				Names and words
+			</Button>
+			<Button
+				size="sm"
+				variant="quiet"
 				icon="list"
 				aria-expanded={versionsOpen}
 				aria-controls="transcript-side"
@@ -1152,7 +1199,7 @@
 			and replaces.
 		</p>
 
-		<div class="tx" class:with-side={versionsOpen || passagesOpen || speakersOpen}>
+		<div class="tx" class:with-side={sideOpen}>
 			<div class="main">
 				<div class="editor" hidden={mode !== 'corrected'} bind:this={correctedHost}></div>
 				{#if heardShown}
@@ -1176,12 +1223,22 @@
 				</p>
 			</div>
 			<!-- The side column: Passages to check (P3-06), Speakers (P3-07) and Earlier versions. -->
-			<aside
-				id="transcript-side"
-				class="side"
-				aria-label="Transcript tools"
-				hidden={!versionsOpen && !passagesOpen && !speakersOpen}
-			>
+			<aside id="transcript-side" class="side" aria-label="Transcript tools" hidden={!sideOpen}>
+				{#if speakersOpen}
+					<SpeakersPanel project={id} cut={data.cutId} />
+				{/if}
+				{#if namesOpen}
+					<VocabularyPanel
+						cut={data.cut}
+						beforechange={() => saver.flush()}
+						onlines={fromNames}
+						onwords={() => void loadSpelling()}
+						onshow={showLine}
+						onclose={() => (namesOpen = false)}
+						focusOnOpen={namesFocus}
+						undoKind={history.undo}
+					/>
+				{/if}
 				{#if versionsOpen}
 					<VersionsPanel
 						{versions}
@@ -1195,9 +1252,6 @@
 						onshow={showLine}
 						onclose={() => (versionsOpen = false)}
 					/>
-				{/if}
-				{#if speakersOpen}
-					<SpeakersPanel project={id} cut={data.cutId} />
 				{/if}
 				{#if passagesOpen}
 					<PassagesPanel
@@ -1294,6 +1348,14 @@
 	}
 	.side[hidden] {
 		display: none;
+	}
+	/* Open panels stack in the side column, in toolbar order, each with a
+	   rule above it and the same inner space. */
+	.side > :global(section) {
+		padding: var(--space-3);
+	}
+	.side > :global(section + section) {
+		border-top: 1px solid var(--border);
 	}
 	.hint {
 		margin: 0;

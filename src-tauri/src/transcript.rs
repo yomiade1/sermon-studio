@@ -39,7 +39,7 @@ use ss_store::{Change, Durability, Store};
 use ss_transcript::versions::DiffPart;
 use ss_transcript::{
     ChangeSet, Cue, EditKind, Editor, Find, OldVersionKind, Speller, TextEdit, TranscriptError,
-    UNDO_STEPS, align, spelling,
+    UNDO_STEPS, align,
 };
 use tauri::State;
 
@@ -131,6 +131,8 @@ pub enum StepKind {
     Review,
     /// A change in Speakers ("Undo speaker change").
     Speakers,
+    /// Apply approved corrections in Names and words ("Undo corrections").
+    Corrections,
 }
 
 impl From<EditKind> for StepKind {
@@ -142,6 +144,7 @@ impl From<EditKind> for StepKind {
             EditKind::GoBack => Self::GoBack,
             EditKind::Review => Self::Review,
             EditKind::Speakers => Self::Speakers,
+            EditKind::Corrections => Self::Corrections,
         }
     }
 }
@@ -454,8 +457,8 @@ impl Transcripts {
         Ok(session)
     }
 
-    /// The spelling check, made with every Names and words term the first
-    /// time. `None` when its dictionaries could not be read.
+    /// The spelling check, made the first time with Added words and every
+    /// Names and words term. `None` when its dictionaries could not be read.
     fn speller(&self, store: &Store) -> Result<Option<Speller>, LibraryError> {
         if let Some(s) = lock(&self.speller).as_ref() {
             return Ok(Some(s.clone()));
@@ -463,11 +466,54 @@ impl Transcripts {
         if !Speller::warm() {
             return Ok(None);
         }
-        let terms = store.reader()?.vocabulary_terms()?;
-        let speller = Speller::new(terms);
+        let speller = known_words(store)?;
         *lock(&self.speller) = Some(speller.clone());
         Ok(Some(speller))
     }
+
+    /// The spelling check learns `term` (a word added to Names and words or
+    /// Added words), if it has been made.
+    pub(crate) fn learn(&self, term: &str) {
+        if let Some(speller) = lock(&self.speller).as_mut() {
+            speller.add(term);
+        }
+    }
+
+    /// Makes the spelling check again from the store, if it has been made:
+    /// after a word was taken out of a list.
+    ///
+    /// # Errors
+    ///
+    /// Store errors.
+    pub(crate) fn relearn(&self, store: &Store) -> Result<(), LibraryError> {
+        if lock(&self.speller).is_some() {
+            let speller = known_words(store)?;
+            *lock(&self.speller) = Some(speller);
+        }
+        Ok(())
+    }
+
+    /// The lines `changed` as they are now in `editor`, with the words the
+    /// spelling check does not know, and the undo history.
+    ///
+    /// # Errors
+    ///
+    /// Store errors.
+    pub(crate) fn outcome_for(
+        &self,
+        editor: &Editor,
+        changed: &[i64],
+    ) -> Result<EditOutcome, LibraryError> {
+        outcome(editor, changed, lock(&self.speller).as_ref())
+    }
+}
+
+/// A spelling check that knows Added words and every Names and words term.
+fn known_words(store: &Store) -> Result<Speller, LibraryError> {
+    let reader = store.reader()?;
+    let mut words = reader.added_words()?;
+    words.extend(reader.vocabulary_terms()?);
+    Ok(Speller::new(words))
 }
 
 fn history(editor: &Editor) -> Result<History, LibraryError> {
@@ -1155,8 +1201,9 @@ pub async fn transcript_suggest(
         .await
 }
 
-/// Add to dictionary: `word` joins this sermon's Church names in Names and
-/// words, and the spelling check knows it in every sermon from now on.
+/// Add to dictionary: `word` joins Added words, the library's own list in
+/// Names and words, and the spelling check knows it in every sermon from
+/// now on (owner, 2026-11-30).
 ///
 /// # Errors
 ///
@@ -1173,18 +1220,13 @@ pub async fn transcript_add_word(
     let transcripts = transcripts.inner().clone();
     library
         .write(move |store| {
-            let project = store.reader()?.cut_project(i64::from(cut))?;
+            // The sermon must still be there; the word is for every sermon.
+            store.reader()?.cut_project(i64::from(cut))?;
             store.apply(
-                vec![Change::AddVocabularyTerm {
-                    project,
-                    list: spelling::DICTIONARY_LIST.to_owned(),
-                    term: word.clone(),
-                }],
+                vec![Change::AddWord { term: word.clone() }],
                 Durability::Normal,
             )?;
-            if let Some(speller) = lock(&transcripts.speller).as_mut() {
-                speller.add(&word);
-            }
+            transcripts.learn(&word);
             Ok(())
         })
         .await

@@ -612,50 +612,6 @@ pub(crate) fn compact(conn: &Connection, project: &str, keep: i64) -> Result<()>
     Ok(())
 }
 
-/// [`crate::Change::AddVocabularyTerm`].
-pub(crate) fn add_vocabulary_term(
-    conn: &Connection,
-    project: &str,
-    list: &str,
-    term: &str,
-) -> Result<()> {
-    if !VOCABULARY_LISTS.contains(&list) {
-        return Err(refused("That is not one of the Names and words lists."));
-    }
-    let term = term.trim();
-    if term.is_empty() || term.chars().count() > MAX_TERM_CHARS {
-        return Err(refused(
-            "A word or name in Names and words has 1 to 200 characters.",
-        ));
-    }
-    let found: Option<i64> = conn
-        .prepare_cached("SELECT 1 FROM projects WHERE id = ?1")?
-        .query_row([project], |r| r.get(0))
-        .optional()?;
-    if found.is_none() {
-        return Err(StoreError::NotFound { what: "recording" });
-    }
-    let terms: Vec<String> = conn
-        .prepare_cached("SELECT term FROM vocabulary WHERE project = ?1 AND list = ?2")?
-        .query_map(params![project, list], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    let lower = term.to_lowercase();
-    if terms.iter().any(|t| t.to_lowercase() == lower) {
-        return Ok(());
-    }
-    if i64::try_from(terms.len()).unwrap_or(i64::MAX) >= MAX_LIST_TERMS {
-        return Err(refused(
-            "This Names and words list is full (1,000 words). Remove some first.",
-        ));
-    }
-    conn.prepare_cached(
-        "INSERT INTO vocabulary (project, list, ord, term)
-         VALUES (?1, ?2, (SELECT COALESCE(MAX(ord), -1) + 1 FROM vocabulary WHERE project = ?1 AND list = ?2), ?3)",
-    )?
-    .execute(params![project, list, term])?;
-    Ok(())
-}
-
 impl Reader {
     /// Where the change log must be kept from so each of a project's cuts
     /// keeps its newest `steps` undo steps: the first log entry of the

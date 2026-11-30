@@ -49,6 +49,7 @@ mod search;
 mod sources;
 mod speakers;
 mod store;
+mod vocabulary;
 mod writer;
 
 pub use cuts::{CutDetail, MAX_CUT_NAME, MIN_CUT_MS, MergeText};
@@ -75,4 +76,5 @@ pub use speakers::{
     MAX_SPEAKER_NAME, SpeakerLabel, SpeakerRows, SpeakerTurn, SpeakerWrite, TurnValues,
 };
 pub use store::Store;
+pub use vocabulary::{CorrectionRow, MAX_ADDED_WORDS, MAX_RULES, POLICIES, VocabularyRows};
 pub use writer::{Applied, Change, Durability, Pending};
