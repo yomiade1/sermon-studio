@@ -23,6 +23,9 @@
  * lines); Lines and timings by `cues/fake.ts` over the Transcript mock's
  * lines, as `__ssMock.cues`.
  *
+ * `?mockFixture=service90` gives every sermon the Phase 3 gate's fixture
+ * (`testing/service90.ts`): a 90-minute service whose sermon has 1,500 lines.
+ *
  * Tests reach it through `window.__ssMock`.
  */
 import { emit } from '@tauri-apps/api/event';
@@ -35,6 +38,7 @@ import { fakePassages } from '../passages/fake';
 import { fakeSpeakers } from '../speakers/fake';
 import { fakeVocabulary, type VocabularyControl } from '../vocabulary/fake';
 import { fakeCues, type CuesFakeControl } from '../cues/fake';
+import { FIXTURE } from '../testing/service90';
 import {
 	boundariesMock,
 	type BoundariesMockControl
@@ -327,6 +331,7 @@ export function install(): void {
 		status: async (id) =>
 			((await sermon.answer('project_view', { id })) as SermonView_Serialize).status,
 		oldWords: params.get('mockOldWords') === '1',
+		fixture: params.get('mockFixture') === FIXTURE,
 		writing: async (id, ready) => {
 			const row = rows.find((r) => r.id === id);
 			if (!row) return;
