@@ -52,7 +52,7 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
 | P3-01 Player | in review | | `ss-media://` protocol (by project and kind, never a path; ranges; traversal refused; main window only; CSP `media-src` only). Shared player store and transport bar: play, pause, ±10 s, 0.75–2×, volume, previews that stop by themselves, Ctrl+Space and Ctrl+Left/Right while typing, media keys. Seek error at most 9.6 ms (budget 20) on WAV; to repeat on Windows with MP3. Player API counts seconds |
-| P3-02 Transcript model | in progress | | |
+| P3-02 Transcript model | in review | | `ss-transcript`: edits are change sets on the affected lines only (word-level Myers diff, capped, linear), never moving times (3 property tests, 400 cases each); undo and redo kept in the change log and surviving a crash (typing within 2 s is one step); named versions with word diff and go back; Readable derived. Replace all on 1,500 lines (93,580 characters): 67 ms with the save, optimised (budget 100). All five golden cuts reproduced, without 1.1.1's reopen defect. Five PROPOSED differences |
 | P3-03 Waveform | in progress | | |
 | P3-10 Workspace shell and Phase 2 carry-overs | in progress | | Added 2026-11-30 |
 | P3-04 Boundaries page | not started | | |
