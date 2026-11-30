@@ -37,7 +37,7 @@ impl Shape {
             && self.nested.is_empty()
     }
 
-    fn to_value(&self) -> Value {
+    pub(crate) fn to_value(&self) -> Value {
         let mut out = Object::new();
         if !self.rest.is_empty() {
             out.insert("rest", Value::Object(self.rest.clone()));
@@ -67,7 +67,7 @@ impl Shape {
         Value::Object(out)
     }
 
-    fn from_value(value: &Value) -> Self {
+    pub(crate) fn from_value(value: &Value) -> Self {
         let Some(object) = value.as_object() else {
             return Self::default();
         };

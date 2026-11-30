@@ -300,3 +300,42 @@ All five cuts' golden review files (`review_before` and `review_after`: `review_
 - **Rebuild** also renames (1 to 200 characters) and deletes sections (never the last one; one with a transcript asks first, one without has Undo). A new section takes the first `cut_<n>`, from the number of sections + 1, that no section, receipt or package of the recording uses, so it never takes a deleted section's files. Every change is logged (`cut.bounds`, `cut.approved`, `cut.add`, `cut.name`, `cut.delete`).
 - **Why:** the package asks for several sections with names, rename and delete; publication packages are never overwritten.
 - **Stored data:** cut rows only. Approving or moving a section puts a recording at Awaiting text review or Completed back to Awaiting cut approval while any section is not approved, as 1.1.1's `refresh_job_stage` does.
+
+## P3-07 Speakers
+
+The guess itself has no differences: on the 15 cases in `common/speakers_cases.json` (made by `tools/capture-golden/speakers_cases.py` with 1.1.1 `core/speakers.py` and numpy 2.4.6), every speaker, every part's exact start and end, and the method are reproduced (`crates/ss-transcript/tests/speakers_golden.rs`), and the three refusals give 1.1.1's message. Fed the same samples in uneven pieces, and told only the range the length is in, the guess is the same.
+
+### 1. Each change is saved at once and can be undone; there is no Save or Cancel: PROPOSED
+
+- **1.1.1** (`ui/speakers_dialog.py`) edits a copy in a dialog and writes it on Save; Cancel discards everything since the dialog opened. Guessing again asks "Guess again?" because it replaces changes not yet saved.
+- **Rebuild** is a side panel. Each change (add or rename a speaker, add, change or remove a part, choose the preacher, a guess) is saved at once, row by row, and is one step on the sermon's undo history, so Undo in the panel or the transcript (Ctrl+Z) reverses it. A guess does not ask first; the panel says that guessing again replaces the speakers and parts and that Undo brings them back, and the message after it says how many speakers were found.
+- **Why:** the package rules: row-level saves, undoable on the sermon's one history; the design's "Undo, not a confirmation".
+- **Stored data:** the same `speakers` and `speaker_turns` rows the importer writes. Each change is logged (`speaker.label`, `speaker.turn`, `speaker.info`) with the row before and after; `speaker.info` holds what the manifest's `speakers` object keeps beside the names and parts (`preacher`, `method`, `experimental`, unknown members), kept in the project's `extra` as before. `overlap` and `verified` stay in each part's `extra`, so a 1.1.1 project writes back to its manifest exactly, and Undo puts it back byte for byte (`crates/ss-store/tests/speakers.rs`). No schema change.
+
+### 2. A new speaker never takes a key in use: PROPOSED
+
+- **1.1.1** (`change_label`) names a new speaker `speaker_<number of speakers + 1>`. After a guess that left a group empty (labels `speaker_1` and `speaker_3`), Add a speaker takes `speaker_3` and renames Speaker 3 instead of adding one.
+- **Rebuild** takes the first free `speaker_<n>` from the number of speakers + 1 (`speaker_4` there).
+- **Why:** adding a speaker must not rename another; its parts would change hands.
+- **Stored data:** none beyond new keys.
+
+### 3. Add a part starts at the playhead: PROPOSED
+
+- **1.1.1** adds a part from 0:00 to 0:02 (or to the end of a shorter recording), which the person then retypes.
+- **Rebuild** adds a 2-second part at the playhead (the start of the sermon when nothing has played), moved back to fit inside the recording, and puts focus on its times. Like 1.1.1's Save, a part that overlaps another is marked as talking over, and so is the other part; the rebuild does this for the part being saved and the parts it overlaps, not for every pair in the recording.
+- **Why:** the part is usually wanted where the person is listening; row-level saves touch only the rows a change concerns.
+- **Stored data:** none.
+
+### 4. Parts are shown and written back in time order; times are shown to the tenth of a second: PROPOSED
+
+- **1.1.1** sorts the parts by start time on Save and shows each time as Python's `str(float)` (`371.40999999999997`).
+- **Rebuild** keeps each part's identity (`speaker_turns.ord`) and reads and writes them ordered by start time, then that identity; the manifest gets them in that order too. Times show as `6:11.4` and are read back from that, `M:SS`, `H:MM:SS` or seconds; a time whose text is not changed keeps its exact value. A guessed part's times are kept as 1.1.1 works them out, so the manifest has `371.40999999999997` where 1.1.1 would.
+- **Why:** plain times; editing one part never renumbers the others.
+- **Stored data:** a 1.1.1 manifest whose parts were not in time order (only by hand-editing; 1.1.1 itself always sorted) would be written back sorted.
+
+### 5. The guess reads the audio as it streams: PROPOSED
+
+- **1.1.1** decodes the whole service into memory (about 230 MB an hour) before guessing, and takes the stretches of speech from the service lines' times as stored.
+- **Rebuild** feeds the guess as FFmpeg decodes `full_service.mp3`, keeping only the part being measured (and the last seconds, whose parts depend on the exact length). The service lines' times are whole milliseconds in the rebuild's store, so for a 1.1.1 project whose lines had times like `371.40999999999997` a stretch can start or end up to half a millisecond differently. The guess runs on its own thread, one at a time, and Stop leaves everything as it was.
+- **Why:** the memory budget (under 400 MB with a sermon open).
+- **Stored data:** none.

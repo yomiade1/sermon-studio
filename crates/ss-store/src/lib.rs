@@ -28,6 +28,10 @@
 //!   a recording's sections on the Boundaries page. Moving a boundary never
 //!   discards a line: lines outside the bounds are hidden, not deleted.
 //!
+//! - [`Change::Speakers`]: who is speaking in a recording, saved row by row
+//!   as one undo step on a sermon's history, read back with
+//!   [`Reader::speakers`].
+//!
 //! Nothing here may run on the interface thread.
 #![forbid(unsafe_code)]
 
@@ -43,6 +47,7 @@ mod review;
 pub mod schema;
 mod search;
 mod sources;
+mod speakers;
 mod store;
 mod writer;
 
@@ -66,5 +71,8 @@ pub use search::{
     LINE_CHARS, LineMatch, LinePart, MAX_SEARCH_PAGE, SearchPage, SearchQuery, SearchRow, SortOrder,
 };
 pub use sources::{NewProject, RecentDetails, SourceFile, SourceMatch};
+pub use speakers::{
+    MAX_SPEAKER_NAME, SpeakerLabel, SpeakerRows, SpeakerTurn, SpeakerWrite, TurnValues,
+};
 pub use store::Store;
 pub use writer::{Applied, Change, Durability, Pending};

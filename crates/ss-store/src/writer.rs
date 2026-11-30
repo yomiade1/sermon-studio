@@ -126,6 +126,18 @@ pub enum Change {
         edits: Vec<CueEdit>,
         marks: Vec<crate::review::ReviewMark>,
     },
+    /// Who is speaking in the cut's recording: speakers added or renamed,
+    /// parts added, changed or removed, the preacher chosen, or a guess
+    /// replacing them all. Saved row by row and logged, as one undo step of
+    /// `kind` on the cut's history (dropping anything that could be
+    /// redone). Refused, with nothing changed, for an empty or too long
+    /// name, a part that ends before it starts, or a speaker the recording
+    /// does not have.
+    Speakers {
+        cut: i64,
+        kind: String,
+        writes: Vec<crate::speakers::SpeakerWrite>,
+    },
     /// Undoes the cut's latest undo step that has not been undone. Logged.
     /// Nothing happens when there is none, or its log entries were
     /// compacted away. Refused when a line it touched has changed since.
@@ -874,6 +886,9 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             edits,
             marks,
         } => edits::edit_cues(conn, *cut, kind, 0, edits, marks, now),
+        Change::Speakers { cut, kind, writes } => {
+            crate::speakers::apply(conn, *cut, kind, writes, now)
+        }
         Change::UndoEdit { cut } => edits::undo(conn, *cut, now),
         Change::RedoEdit { cut } => edits::redo(conn, *cut, now),
         Change::SaveVersion { cut, name } => edits::save_version(conn, *cut, name, now),

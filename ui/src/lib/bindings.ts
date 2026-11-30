@@ -238,6 +238,45 @@ export const commands = {
 	 */
 	passagesUndo: (id: string, cut: string, options?: InvokeOptions) => typedError<PassageOutcome_Serialize, PassageError>(__TAURI_INVOKE("passages_undo", { id, cut }, options)),
 	/**
+	 *  Add or rename a speaker; add, change or remove a part; choose the
+	 *  preacher. Saved at once as one undo step.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`SpeakerError::Refused`] when the change cannot be made; nothing
+	 *  changes then.
+	 */
+	speakersChange: (id: string, cut: string, change: SpeakerChange, options?: InvokeOptions) => typedError<SpeakersOutcome_Serialize, SpeakerError>(__TAURI_INVOKE("speakers_change", { id, cut, change }, options)),
+	/**
+	 *  Who is speaking in sermon `cut` of recording `id`.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`SpeakerError`] if the library cannot be read or has no such sermon.
+	 */
+	speakersGet: (id: string, cut: string, options?: InvokeOptions) => typedError<SpeakersView_Serialize, SpeakerError>(__TAURI_INVOKE("speakers_get", { id, cut }, options)),
+	/**
+	 *  Guess who is speaking, with `count` speakers (1 to 12). Replaces every
+	 *  speaker and part as one undo step. Runs on a blocking thread; it can
+	 *  take a while for a long service.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`SpeakerError::Stopped`] when stopped; [`SpeakerError::Refused`] or
+	 *  [`SpeakerError::Unavailable`] when it cannot run.
+	 */
+	speakersGuess: (id: string, cut: string, count: number, options?: InvokeOptions) => typedError<SpeakersOutcome_Serialize, SpeakerError>(__TAURI_INVOKE("speakers_guess", { id, cut, count }, options)),
+	/**  Stops the running guess, if any. Nothing changes. */
+	speakersGuessStop: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("speakers_guess_stop", undefined, options),
+	/**
+	 *  Undo the sermon's latest step.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`SpeakerError::Refused`] when something it would undo changed since.
+	 */
+	speakersUndo: (id: string, cut: string, options?: InvokeOptions) => typedError<SpeakersOutcome_Serialize, SpeakerError>(__TAURI_INVOKE("speakers_undo", { id, cut }, options)),
+	/**
 	 *  The waveform of `project` between `from_ms` and `to_ms`, at about
 	 *  `bin_ms` milliseconds a bin. `None` while the sermon has no waveform yet.
 	 *  At most [`MAX_BINS`] bins come back; ask again from where it stopped.
@@ -1542,6 +1581,20 @@ export type PartStatus = {
 	words: string,
 };
 
+/**  One timed part, in milliseconds from the start of the service. */
+export type PartView = {
+	/**  The part's identity; it never changes. */
+	id: number,
+	startMs: number,
+	endMs: number,
+	/**  The speaker's key, or empty for "Not known". */
+	speaker: string,
+	/**  Talking over another part. */
+	overlap: boolean,
+	/**  Checked by a person. */
+	checked: boolean,
+};
+
 /**  One passage to check. */
 export type Passage = Passage_Serialize | Passage_Deserialize;
 
@@ -1957,6 +2010,111 @@ export type Span = {
 	to: number,
 };
 
+/**  What a person changed. */
+export type SpeakerChange = 
+/**  Add a speaker called `name`. */
+{ change: "addSpeaker"; name: string } | 
+/**  Rename speaker `key`. */
+{ change: "renameSpeaker"; key: string; name: string } | 
+/**  Add a 2-second part starting at `start_ms`. */
+{ change: "addPart"; startMs: number } | 
+/**  Change part `id`. */
+{ change: "setPart"; id: number; startMs: number; endMs: number; speaker: string; overlap: boolean; checked: boolean } | 
+/**  Remove part `id`. */
+{ change: "removePart"; id: number } | 
+/**  Choose the preacher (empty: not chosen). */
+{ change: "choosePreacher"; key: string };
+
+/**  Why speakers could not be read, or a change was not made. */
+export type SpeakerError = 
+/**  Another copy of Sermon Studio has this library open. */
+{ kind: "inUse" } | 
+/**  The library or the audio could not be read, or the change not saved. */
+{ kind: "unavailable"; message: string } | 
+/**  The change was refused, and nothing changed. The message says why. */
+{ kind: "refused"; message: string } | 
+/**  The guess was stopped; nothing changed. */
+{ kind: "stopped" };
+
+/**  One person speaking in the recording. */
+export type SpeakerView = {
+	/**  `speaker_1`: what parts name. */
+	key: string,
+	name: string,
+	/**  How many parts are theirs. */
+	parts: number,
+};
+
+/**  The speakers after a change, and what happened, in words. */
+export type SpeakersOutcome = SpeakersOutcome_Serialize | SpeakersOutcome_Deserialize;
+
+/**  The speakers after a change, and what happened, in words. */
+export type SpeakersOutcome_Deserialize = {
+	view: SpeakersView_Deserialize,
+	/**  "Speaker added.", for the live region. */
+	message: string,
+	/**
+	 *  The part or speaker the change made or touched, to move focus to:
+	 *  a part's id as text, or a speaker's key.
+	 */
+	focus?: string | null,
+};
+
+/**  The speakers after a change, and what happened, in words. */
+export type SpeakersOutcome_Serialize = {
+	view: SpeakersView_Serialize,
+	/**  "Speaker added.", for the live region. */
+	message: string,
+	/**
+	 *  The part or speaker the change made or touched, to move focus to:
+	 *  a part's id as text, or a speaker's key.
+	 */
+	focus: string | null,
+};
+
+/**  The speakers of one recording, as the panel beside a sermon shows them. */
+export type SpeakersView = SpeakersView_Serialize | SpeakersView_Deserialize;
+
+/**  The speakers of one recording, as the panel beside a sermon shows them. */
+export type SpeakersView_Deserialize = {
+	speakers: SpeakerView[],
+	/**  In time order. */
+	parts: PartView[],
+	/**  The preacher's key, or empty when not chosen. */
+	preacher: string,
+	/**  The recording's length, when known. */
+	durationMs?: number | null,
+	/**  Where this sermon starts and ends in the service. */
+	sermonStartMs: number,
+	sermonEndMs: number,
+	/**  Whether the parts came from a guess. */
+	guessed: boolean,
+	/**  "24 parts, 3 checked", or "No parts yet". */
+	summary: string,
+	/**  What Undo would undo ("Undo speaker change"), if anything. */
+	undo?: string | null,
+};
+
+/**  The speakers of one recording, as the panel beside a sermon shows them. */
+export type SpeakersView_Serialize = {
+	speakers: SpeakerView[],
+	/**  In time order. */
+	parts: PartView[],
+	/**  The preacher's key, or empty when not chosen. */
+	preacher: string,
+	/**  The recording's length, when known. */
+	durationMs: number | null,
+	/**  Where this sermon starts and ends in the service. */
+	sermonStartMs: number,
+	sermonEndMs: number,
+	/**  Whether the parts came from a guess. */
+	guessed: boolean,
+	/**  "24 parts, 3 checked", or "No parts yet". */
+	summary: string,
+	/**  What Undo would undo ("Undo speaker change"), if anything. */
+	undo: string | null,
+};
+
 /**  Speed or accuracy, as in the recognition settings. */
 export type Speed = "faster" | "balanced" | "mostAccurate";
 
@@ -1980,7 +2138,9 @@ export type StepKey = "prepareAudio" | "analyseService" | "boundaries" | "transc
 /**  What kind of edit Undo or Redo would reverse or make again. */
 export type StepKind = "typing" | "edit" | "replace" | "goBack" | 
 /**  Keep, Change or Use the suggestion in Passages to check ("Undo checking"). */
-"review";
+"review" | 
+/**  A change in Speakers ("Undo speaker change"). */
+"speakers";
 
 /**  Where a step is. */
 export type StepState = "done" | 
