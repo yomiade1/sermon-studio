@@ -53,8 +53,8 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | --- | --- | --- | --- |
 | P3-01 Player | in review | | `ss-media://` protocol (by project and kind, never a path; ranges; traversal refused; main window only; CSP `media-src` only). Shared player store and transport bar: play, pause, ±10 s, 0.75–2×, volume, previews that stop by themselves, Ctrl+Space and Ctrl+Left/Right while typing, media keys. Seek error at most 9.6 ms (budget 20) on WAV; to repeat on Windows with MP3. Player API counts seconds |
 | P3-02 Transcript model | in review | | `ss-transcript`: edits are change sets on the affected lines only (word-level Myers diff, capped, linear), never moving times (3 property tests, 400 cases each); undo and redo kept in the change log and surviving a crash (typing within 2 s is one step); named versions with word diff and go back; Readable derived. Replace all on 1,500 lines (93,580 characters): 67 ms with the save, optimised (budget 100). All five golden cuts reproduced, without 1.1.1's reopen defect. Five PROPOSED differences |
-| P3-03 Waveform | in progress | | |
-| P3-10 Workspace shell and Phase 2 carry-overs | in progress | | Added 2026-11-30 |
+| P3-03 Waveform | in review | | Canvas from cached multi-level peaks (`peaks_get`, at most 4,096 one-byte bins, no path); named section colours, playhead, zoom, earlier and later, whole service, show the sermon; handles are ARIA sliders with 1.1.1's keys (arrows, Shift, Alt, Home, End, Page Up and Down, I, O, plus, minus) and spoken times; drag commits on release; start clamped 1 s before end. 60 frames a second dragging (16.8 ms longest gap); forced colours at least 3:1; no dialog can open mid-drag |
+| P3-10 Workspace shell and Phase 2 carry-overs | in review | | `(app)/workspace/`: 1.1.1's five steps with ticks and locked reasons, opening at the next step (23–44 ms, budget 200), toolbar with crumb and one save state, menu bar's commands in the palette and a More actions menu (Ctrl+1 to 4), splitter and panel states and window size kept under 1.1.1's settings keys, Open the recording's folder and Open output folder (core-only opener, no path reaches the interface, tested), Check this recording's files with Repair through the job queue, Transcript so far. The shared player is mounted in the workspace |
 | P3-04 Boundaries page | not started | | |
 | P3-05 Transcript editor | not started | | |
 | P3-06 Passages to check | not started | | |
@@ -103,6 +103,7 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-30 | First release recognises English only (answers open question 2 in part); the import sheet's language list is cut to English after P2-06 lands | Owner |
 | 2026-11-30 | Continued 1.1.1 projects get a new work folder beside the old one (approved); speed choices keep beam widths 1, 5 and 8 | Owner |
 | 2026-11-30 | The four P2-09 differences approved; Settings offers Auto or Processor only for now; in-app model download comes with Updates in Phase 4 | Owner |
+| 2026-11-30 | The five P3-02 transcript differences approved; undo keeps 1,000 steps a sermon (named versions always kept); 1.1.1's named versions and hand-shaped Readable text become versions in the rebuild (with the editor) | Owner |
 | 2026-11-30 | Phase 2 gate passed with open checklist lines scheduled: a new P3-10 (workspace shell and Phase 2 carry-overs); watched folders stay in Phase 4. PR #5 merged | Owner |
 
 ## Open questions for the owner

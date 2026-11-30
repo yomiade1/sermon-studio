@@ -202,7 +202,7 @@ Receipts keep 1.1.1's shape, key names and fingerprints: every `input_fingerprin
 
 The paragraphs and Readable text of all five golden cuts are reproduced exactly, straight after recognition and after each fixture's review edits, and every edited line has its golden words and times (`crates/ss-transcript/tests/golden.rs`). White space and IGNORECASE follow Python's own tables (`crates/ss-transcript/tests/text_classes.rs`). The entries below are what differs.
 
-### 1. Opening an edited sermon leaves every line as it was: PROPOSED
+### 1. Opening an edited sermon leaves every line as it was: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** (`core/exporters.py` `synchronize_cut_text`, run each time the editor opens a sermon) cleans every line once the sermon has a person's edit, which strips the leading space the recogniser gives each line. Review marks hash the exact line text, so a "Kept as heard" mark made before that reopen is lost, and an approved wording suggestion makes publishing refuse ("Polished presentation changed or its source is stale") (`docs/STATUS.md`, P1-02).
 - **Rebuild** (`ss_transcript::Transcript::reconcile_draft`) changes a line only when its words differ from the saved draft; when the draft has the lines' words, nothing changes at all.
@@ -210,28 +210,28 @@ The paragraphs and Readable text of all five golden cuts are reproduced exactly,
 - **Why:** the reopen changed text no one edited and broke review marks and publishing.
 - **Stored data:** none rewritten. Lines imported from 1.1.1 keep their text as stored. Exports clean each line's white space, so `transcript.txt`, `transcript_timestamped.txt` and `sermon.srt` are unaffected.
 
-### 2. Edits are matched to lines by words: PROPOSED
+### 2. Edits are matched to lines by words: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** (`core/exporters.py` `edit_timed_segments`) maps an edit of the whole text to the lines with a character diff (`difflib.SequenceMatcher`, quadratic in the worst case). Characters typed between two lines always go to the line after, because the space before a line belongs to it (typing "x" right after "hope" in "…hope faith…" gives the next line "x faith…"). Every line the full path touches is cleaned.
 - **Rebuild** (`ss_transcript::align::distribute`) diffs words (Myers, at most 512 differences per pass, then window by window), so its cost is at most the length times a constant. Kept words stay in their line; new words that replace old ones go to the line of the first word they replace, as in 1.1.1; words typed between lines go to the line before, or to the line after when typed after a line break; a line whose words do not change keeps its text exactly. With the same number of lines shown, line *n* of the edit is simply line *n*.
 - **Why:** the speed budget (keystroke to screen under 16 ms, Replace all over 60,000 characters under 100 ms), and edits that land where they were typed.
 - **Stored data:** none. Only how new edits are split between lines changes; no line's times ever move, as in 1.1.1.
 
-### 3. Replace all works line by line: PROPOSED
+### 3. Replace all works line by line: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** (`ui/transcript_review.py` `_replace_all`) applies `Replacement` to the whole text, so a phrase can match across the break between two lines; Whole words only uses Python's `\w`.
 - **Rebuild** (`ss_transcript::Transcript::replace_all`) applies the same rule (the text as typed, Match capitals, Whole words only, Python's IGNORECASE equivalences) to each line, so a match never spans two lines. Whole words only also counts as part of a word the combining marks that Unicode calls letters (U+0345 and U+0363 to U+036F) and letters added after Unicode 14; every character Python counts is counted.
 - **Why:** each line keeps its own words and times, and Replace all changes only the lines it matches. 1.1.1's own vocabulary rules (`core/vocabulary.py` `apply_approved`) already work line by line; the `service-b` golden edit is reproduced exactly.
 - **Stored data:** none.
 
-### 4. Undo is kept with the library: PROPOSED
+### 4. Undo is kept with the library: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** (`core/transcript.py` `record_edit`) keeps the last 100 snapshots of the whole transcript in memory (`history`, never saved), so Undo is lost when the app closes or crashes.
 - **Rebuild** (`ss_transcript::undo`, store `edit_steps`) makes each edit one step over the change log, kept in the library: Undo and Redo survive closing and a crash, with no limit but the change log's cap. Typing in the same lines within 2 seconds is one step. Undo refuses, and changes nothing, if a line it would write changed some other way since.
 - **Why:** PLAN section 3.4 (the change log drives undo and crash recovery).
 - **Stored data:** a new `edit_steps` table. Nothing is written to `job_manifest.json`; 1.1.1 never saved `history`.
 
-### 5. Named versions are change-log positions, and Readable is always made from the lines: PROPOSED
+### 5. Named versions are change-log positions, and Readable is always made from the lines: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** saves a full copy of the transcript with each named version (`transcript_state.versions`), and keeps a separate Readable text (`transcript_state.readable`) once "Format readable" is used or a person types paragraph breaks into the whole text (`raw_text`).
 - **Rebuild:** a named version is a position in the change log (`versions.change_seq`); its text is the lines now with every later change written back, and going back is one edit that Undo reverses. The Readable paragraphs are made from the lines each time (1.1.1's `paragraphs_from_segments` rule, which is what "Format readable" gives), never stored.
