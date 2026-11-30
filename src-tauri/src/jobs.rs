@@ -46,6 +46,7 @@ use tauri_specta::Event;
 use crate::bridge::{EventSequence, LibraryChanged};
 use crate::import::{ProcessingQueue, QueueRequest};
 use crate::library::{self, Activity, Library, LibraryError, LibraryHandle};
+use crate::settings::SpeechPrefs;
 use crate::startup::MAIN_WINDOW;
 
 /// How long closing waits for the running job to stop.
@@ -213,8 +214,19 @@ impl JobsHandle {
             .ok_or_else(|| unavailable("Sermon Studio is closing."))
     }
 
-    /// Queues `project`. It saves the request to the library, so call it
-    /// off the async threads.
+    /// Queues `project` now. It saves the request to the library, so call
+    /// it off the async threads.
+    ///
+    /// # Errors
+    ///
+    /// [`LibraryError`] when Sermon Studio is closing.
+    pub fn start_now(&self, project: &str) -> Result<(), LibraryError> {
+        self.queue()
+            .and_then(|queue| queue.start(project).map(|_| ()).map_err(queue_error))
+    }
+
+    /// Queues `project`, noting a problem in the log. It saves the request
+    /// to the library, so call it off the async threads.
     fn start(&self, project: &str) {
         let started = self
             .queue()
@@ -301,15 +313,21 @@ impl Jobs {
 }
 
 /// The runner the app uses: the library, the bundled FFmpeg and the speech
-/// engine. 1.1.1 projects get their new files in `output` (or the output
-/// folder in the settings).
+/// engine, loaded as the recognition settings say (`prefs`) when each
+/// recording is recognised. 1.1.1 projects get their new files in `output`
+/// (or the output folder in the settings).
 #[must_use]
-pub fn app_runner(library: LibraryHandle, models: PathBuf, output: PathBuf) -> Arc<dyn Runner> {
+pub fn app_runner(
+    library: LibraryHandle,
+    models: PathBuf,
+    output: PathBuf,
+    prefs: SpeechPrefs,
+) -> Arc<dyn Runner> {
     let library: Arc<dyn StoreSource> = Arc::new(library);
     Arc::new(RecordingRunner::new(
         library,
         FfmpegMedia::new(Box::new(ss_media::Ffmpeg::beside_app)),
-        speech::engine(models),
+        speech::engine(models, prefs),
         Layout {
             output,
             search: Vec::new(),
@@ -322,29 +340,60 @@ pub fn app_runner(library: LibraryHandle, models: PathBuf, output: PathBuf) -> A
 mod speech {
     use std::path::PathBuf;
 
+    use crate::settings::SpeechPrefs;
+
+    /// The small model, loaded on the device and with the threads the
+    /// settings say at the time; a change loads it again.
     #[cfg(feature = "whisper")]
-    pub fn engine(
+    pub struct SettingsSpeech {
+        cache: std::sync::Arc<ss_speech::ModelCache<ss_speech::WhisperRecognizer>>,
         models: PathBuf,
-    ) -> ss_pipeline::queue::recording::ModelSpeech<ss_speech::WhisperRecognizer> {
-        use ss_speech::models::{SILERO_V6_2_0, SMALL_Q8_0};
-        use ss_speech::pack::installed_path;
-        let vad = installed_path(&models, &SILERO_V6_2_0);
-        ss_pipeline::queue::recording::ModelSpeech {
-            cache: std::sync::Arc::new(ss_speech::ModelCache::new()),
-            load: ss_speech::LoadOptions {
-                model_path: installed_path(&models, &SMALL_Q8_0),
+        prefs: SpeechPrefs,
+    }
+
+    #[cfg(feature = "whisper")]
+    impl std::fmt::Debug for SettingsSpeech {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("SettingsSpeech").finish_non_exhaustive()
+        }
+    }
+
+    #[cfg(feature = "whisper")]
+    impl ss_pipeline::queue::recording::Speech for SettingsSpeech {
+        fn with_recognizer(
+            &self,
+            work: &mut dyn FnMut(
+                &mut dyn ss_speech::Recognizer,
+            ) -> Result<(), ss_pipeline::PipelineError>,
+        ) -> Result<(), ss_pipeline::PipelineError> {
+            use ss_speech::models::{SILERO_V6_2_0, SMALL_Q8_0};
+            use ss_speech::pack::installed_path;
+            let (device, threads) = crate::settings::engine_choice(self.prefs.get());
+            let vad = installed_path(&self.models, &SILERO_V6_2_0);
+            let load = ss_speech::LoadOptions {
+                model_path: installed_path(&self.models, &SMALL_Q8_0),
                 model: &SMALL_Q8_0,
                 vad: vad.is_file().then_some((vad, &SILERO_V6_2_0)),
-                device: ss_speech::DevicePreference::Auto,
-                threads: ss_speech::threads::max_threads(),
+                device,
+                threads,
                 flash_attention: false,
-            },
+            };
+            self.cache.with(&load, |recognizer| work(recognizer))?
+        }
+    }
+
+    #[cfg(feature = "whisper")]
+    pub fn engine(models: PathBuf, prefs: SpeechPrefs) -> SettingsSpeech {
+        SettingsSpeech {
+            cache: std::sync::Arc::new(ss_speech::ModelCache::new()),
+            models,
+            prefs,
         }
     }
 
     /// A build without the speech engine refuses to recognise.
     #[cfg(not(feature = "whisper"))]
-    pub fn engine(_models: PathBuf) -> NoEngine {
+    pub fn engine(_models: PathBuf, _prefs: SpeechPrefs) -> NoEngine {
         NoEngine
     }
 

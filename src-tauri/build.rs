@@ -6,6 +6,8 @@
 
 const COMMANDS: &[&str] = &[
     "app_ready",
+    "details_get",
+    "details_set",
     "import_cancel",
     "import_check",
     "import_choose",
@@ -19,11 +21,18 @@ const COMMANDS: &[&str] = &[
     "library_count",
     "library_list",
     "library_next_up",
+    "model_import_pack",
+    "project_find_recording",
     "project_remove",
     "project_restore",
+    "project_save_report",
+    "project_view",
     "report_problem",
+    "settings_choose_output",
     "settings_get",
     "settings_set",
+    "setup_check",
+    "setup_status",
 ];
 
 fn main() {

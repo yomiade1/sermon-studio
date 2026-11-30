@@ -9,6 +9,8 @@
 		"core:event:allow-listen",
 		"core:event:allow-unlisten",
 		"allow-app-ready",
+		"allow-details-get",
+		"allow-details-set",
 		"allow-import-cancel",
 		"allow-import-check",
 		"allow-import-choose",
@@ -22,10 +24,17 @@
 		"allow-library-count",
 		"allow-library-list",
 		"allow-library-next-up",
+		"allow-model-import-pack",
+		"allow-project-find-recording",
 		"allow-project-remove",
 		"allow-project-restore",
+		"allow-project-save-report",
+		"allow-project-view",
 		"allow-report-problem",
+		"allow-settings-choose-output",
 		"allow-settings-get",
-		"allow-settings-set"
+		"allow-settings-set",
+		"allow-setup-check",
+		"allow-setup-status"
 	]
 }

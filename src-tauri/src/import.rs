@@ -1114,7 +1114,8 @@ pub fn defaults(reader: &Reader) -> Result<ImportDefaults, LibraryError> {
         church: recent.church,
         language,
         languages: languages(),
-        speed: Speed::default(),
+        // The usual speed, from the settings.
+        speed: crate::settings::read(reader)?.recognition.speed,
     })
 }
 
