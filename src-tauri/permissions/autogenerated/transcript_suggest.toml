@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-suggest"
+description = "Enables the transcript_suggest command without any pre-configured scope."
+commands.allow = ["transcript_suggest"]
+
+[[permission]]
+identifier = "deny-transcript-suggest"
+description = "Denies the transcript_suggest command without any pre-configured scope."
+commands.deny = ["transcript_suggest"]

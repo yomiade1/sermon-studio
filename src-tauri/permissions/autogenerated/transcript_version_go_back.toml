@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-version-go-back"
+description = "Enables the transcript_version_go_back command without any pre-configured scope."
+commands.allow = ["transcript_version_go_back"]
+
+[[permission]]
+identifier = "deny-transcript-version-go-back"
+description = "Denies the transcript_version_go_back command without any pre-configured scope."
+commands.deny = ["transcript_version_go_back"]

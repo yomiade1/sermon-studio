@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-close"
+description = "Enables the transcript_close command without any pre-configured scope."
+commands.allow = ["transcript_close"]
+
+[[permission]]
+identifier = "deny-transcript-close"
+description = "Denies the transcript_close command without any pre-configured scope."
+commands.deny = ["transcript_close"]

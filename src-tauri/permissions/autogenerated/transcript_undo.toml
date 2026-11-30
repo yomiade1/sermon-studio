@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-undo"
+description = "Enables the transcript_undo command without any pre-configured scope."
+commands.allow = ["transcript_undo"]
+
+[[permission]]
+identifier = "deny-transcript-undo"
+description = "Denies the transcript_undo command without any pre-configured scope."
+commands.deny = ["transcript_undo"]
