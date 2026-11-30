@@ -4,6 +4,7 @@
 <script lang="ts">
 	const KEYS: [string[], string][] = [
 		[['Ctrl', 'K'], 'Search sermons and commands'],
+		[['Ctrl', 'O'], 'Import a service'],
 		[['F6'], 'Move between the top bar, the sidebar and the page'],
 		[['Shift', 'F6'], 'Move back the other way'],
 		[['↑', '↓'], 'Move up and down the list of sermons'],

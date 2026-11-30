@@ -1,6 +1,6 @@
 [package]
 name = "ss-media"
-description = "Sermon Studio: fFmpeg child process, peaks and the hash cache"
+description = "Sermon Studio: FFmpeg child process, peaks and the hash cache"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,24 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+ss-core = { path = "../ss-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+# Keeping FFmpeg from outliving the app (src/ffmpeg/child.rs). On Windows, a job
+# object with kill-on-close; on Linux, a death signal tied to the thread that
+# starts the child. Only the parts used are turned on.
+[target.'cfg(windows)'.dependencies]
+process-wrap = { version = "11.0.0", default-features = false, features = ["std", "job-object", "kill-on-drop", "creation-flags"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+process-wrap = { version = "11.0.0", default-features = false, features = ["std", "kill-on-drop", "propagate-thread-death"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
 
 [lints]
 workspace = true

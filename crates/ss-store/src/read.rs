@@ -55,6 +55,9 @@ pub struct ProjectSummary {
     pub updated_at_ms: i64,
     pub hidden: bool,
     pub cut_count: i64,
+    /// When the project was removed from the Library, in milliseconds since
+    /// 1970. `None` while it is shown, and for projects 1.1.1 had hidden.
+    pub removed_at_ms: Option<i64>,
 }
 
 impl ProjectSummary {
@@ -124,7 +127,7 @@ pub struct RecoveryItem {
 
 /// A read-only connection to a store.
 pub struct Reader {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl std::fmt::Debug for Reader {
@@ -139,7 +142,7 @@ pub(crate) fn file_name(path: &str) -> &str {
 }
 
 /// An FTS5 query matching each word as a literal prefix.
-fn fts_query(text: &str) -> Option<String> {
+pub(crate) fn fts_query(text: &str) -> Option<String> {
     let words: Vec<String> = text
         .split_whitespace()
         .map(|w| format!("\"{}\"*", w.replace('"', "\"\"")))
@@ -147,12 +150,12 @@ fn fts_query(text: &str) -> Option<String> {
     (!words.is_empty()).then(|| words.join(" "))
 }
 
-const SUMMARY: &str =
+pub(crate) const SUMMARY: &str =
     "SELECT p.id, p.title, p.church, p.preacher, p.service_date, p.passage, p.series, p.topics,
     p.stage, p.source_path, p.duration_ms, p.created_at_ms, p.updated_at_ms, p.hidden,
-    (SELECT COUNT(*) FROM cuts c WHERE c.project = p.id) FROM projects p";
+    (SELECT COUNT(*) FROM cuts c WHERE c.project = p.id), p.removed_at_ms FROM projects p";
 
-fn summary(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectSummary> {
+pub(crate) fn summary(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectSummary> {
     let source: String = r.get(9)?;
     Ok(ProjectSummary {
         id: r.get(0)?,
@@ -170,6 +173,7 @@ fn summary(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectSummary> {
         updated_at_ms: r.get(12)?,
         hidden: r.get(13)?,
         cut_count: r.get(14)?,
+        removed_at_ms: r.get(15)?,
     })
 }
 
@@ -354,6 +358,24 @@ impl Reader {
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// One processing receipt (1.1.1 `processing_records[key]`), if the
+    /// project has one under `key`.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors, or a damaged stored value.
+    pub fn receipt(&self, project: &str, key: &str) -> Result<Option<Value>> {
+        let text: Option<String> = self
+            .conn
+            .prepare_cached("SELECT record FROM receipts WHERE project = ?1 AND key = ?2")?
+            .query_row(params![project, key], |r| r.get(0))
+            .optional()?;
+        match text {
+            Some(text) => Ok(Some(json::parse(&text)?)),
+            None => Ok(None),
+        }
     }
 
     /// A remembered checksum, if the size and modified time still match.

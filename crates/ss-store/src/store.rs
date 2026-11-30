@@ -4,6 +4,7 @@ use std::any::Any;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use crate::error::{Result, StoreError};
 use crate::read::Reader;
@@ -39,12 +40,34 @@ impl Store {
     /// As [`schema::open_writer`]: a newer, legacy or unknown file is
     /// refused and left unchanged.
     pub fn open(path: &Path) -> Result<Self> {
+        Self::open_with_flush_delay(path, Duration::ZERO)
+    }
+
+    /// [`Store::open`], with every sync of a [`Durability::Full`] commit
+    /// made `delay` slower: a stand-in for a slow disk in tests.
+    ///
+    /// # Errors
+    ///
+    /// As [`Store::open`].
+    #[doc(hidden)]
+    pub fn open_with_flush_delay(path: &Path, delay: Duration) -> Result<Self> {
         let (conn, opened) = schema::open_writer(path)?;
+        let checkpointer = match schema::open_checkpointer(path) {
+            Ok(conn) => Some(conn),
+            Err(error) => {
+                tracing::warn!(error = %error, "no checkpoint connection; saving waits for the disk");
+                None
+            }
+        };
         let (sender, rx) = mpsc::channel::<Request>();
         let thread_path = path.to_owned();
+        let setup = writer::Setup {
+            checkpointer,
+            flush_delay: delay,
+        };
         let thread = std::thread::Builder::new()
             .name("ss-store-writer".into())
-            .spawn(move || writer::run(conn, &rx, &thread_path))
+            .spawn(move || writer::run(conn, &rx, &thread_path, setup))
             .map_err(|e| StoreError::io(path, e))?;
         Ok(Self {
             path: path.to_owned(),
@@ -152,8 +175,9 @@ impl Store {
         Ok(sha)
     }
 
-    /// Commits everything with a full sync, folds the WAL into the main
-    /// file and stops the writer.
+    /// Waits for the syncs of [`Durability::Full`] commits, commits
+    /// everything with a full sync, folds the WAL into the main file and
+    /// stops the writer.
     ///
     /// # Errors
     ///

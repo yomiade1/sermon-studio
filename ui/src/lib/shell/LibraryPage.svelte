@@ -1,27 +1,69 @@
 <!--
-  The Library page: the title, the search box and the list of sermons.
-  Read only in this version: opening a sermon comes with the workspace.
+  The Library page: the title, the search box and the order, the Next up
+  card, and the list of sermons. Select chooses several rows for one action;
+  only rows that are shown are acted on. Removing a sermon gives an Undo
+  toast, and Recently removed puts it back.
+
+  Open, Continue and a found line go to the sermon's page.
 -->
 <script lang="ts">
+	import Button from '../components/Button.svelte';
 	import Field from '../components/Field.svelte';
 	import Note from '../components/Note.svelte';
-	import { toast } from '../components/toasts.svelte';
+	import Select from '../components/Select.svelte';
+	import { openSermon } from '../activity/open';
+	import { importer } from '../import/import.svelte';
+	import type { LibrarySort } from './bridge';
 	import LibraryList from './LibraryList.svelte';
-	import { FILTER_TITLES, describeError } from './library.svelte';
+	import {
+		FILTER_TITLES,
+		REMOVED_ORDER,
+		SORT_OPTIONS,
+		describeError,
+		groupsByMonth,
+		type Row,
+		type RowAction
+	} from './library.svelte';
 	import { library } from './state.svelte';
 
 	const number = new Intl.NumberFormat('en-GB');
 
+	const removedView = $derived(library.filter === 'removed');
 	const title = $derived(FILTER_TITLES[library.filter]);
-	const n = $derived(library.items.length);
+	const searching = $derived(library.shownQuery.trim() !== '');
 	const summary = $derived.by(() => {
 		if (!library.loaded || library.error) return '';
-		const words = n === 1 ? 'sermon' : 'sermons';
-		const count = library.complete ? number.format(n) : `${number.format(n)} or more`;
-		return library.shownQuery.trim() ? `${count} ${words} match` : `${count} ${words}`;
+		const n = library.total;
+		const count = `${number.format(n)} ${n === 1 ? 'sermon' : 'sermons'}`;
+		return searching ? `${count} ${n === 1 ? 'matches' : 'match'}` : count;
 	});
+	const chosen = $derived(library.chosen);
+	const showNextUp = $derived(
+		library.nextUp !== null &&
+			!searching &&
+			!library.selecting &&
+			(library.filter === 'all' || library.filter === 'needsYou')
+	);
 
 	let query = $state(library.query);
+	let sort: LibrarySort = $state(library.sort);
+
+	function open(item: Row) {
+		void openSermon(item.id, item.line?.time);
+	}
+
+	function act(item: Row, action: RowAction) {
+		if (action === 'open') open(item);
+		else if (action === 'choose') library.startSelecting(item.id);
+		else if (action === 'remove') void library.remove([item.id]);
+		else void library.restore([item.id]);
+	}
+
+	function actOnChosen() {
+		const ids = chosen.map((r) => r.id);
+		if (removedView) void library.restore(ids);
+		else void library.remove(ids);
+	}
 </script>
 
 <div class="head">
@@ -33,14 +75,83 @@
 			hideLabel
 			icon="search"
 			type="search"
-			placeholder="Title, preacher or passage"
+			placeholder="Title, preacher or words said"
 			autocomplete="off"
 			bind:value={query}
 			oninput={() => library.search(query)}
 		/>
 	</div>
+	<div class="tools">
+		{#if removedView}
+			<!-- Recently removed has one order: the sermon removed last comes first. -->
+			<p class="order">{REMOVED_ORDER}</p>
+		{:else}
+			<Select
+				label="Order"
+				hideLabel
+				size="sm"
+				options={SORT_OPTIONS}
+				bind:value={sort}
+				onchange={() => void library.setSort(sort)}
+			/>
+		{/if}
+		<Button size="sm" icon="import" onclick={() => void importer.start()}>Import</Button>
+		<Button
+			size="sm"
+			icon="check"
+			aria-pressed={library.selecting}
+			onclick={() => (library.selecting ? library.stopSelecting() : library.startSelecting())}
+		>
+			Select
+		</Button>
+	</div>
 </div>
-<p class="summary" role="status">{summary}</p>
+<div class="under">
+	<p class="summary" role="status">{summary}</p>
+	{#if library.loaded && !library.error && searching && library.linesSkipped}
+		<p class="hint">
+			Those words are in almost every transcript, so only titles and details were searched. Add
+			another word to search the transcripts too.
+		</p>
+	{/if}
+	{#if removedView}
+		<Note tone="info">
+			Sermons you removed from the library. Their recordings and files are still on this computer.
+			Put one back to see it in the library again.
+		</Note>
+	{/if}
+	{#if showNextUp && library.nextUp}
+		{@const next = library.nextUp}
+		<section class="next" aria-labelledby="next-up-title">
+			<div class="words">
+				<p class="eyebrow">Next up</p>
+				<h2 id="next-up-title">{next.item.title}</h2>
+				<p>{next.what}</p>
+			</div>
+			<Button variant="primary" icon="right" onclick={() => open(next.item)}>Continue</Button>
+		</section>
+	{/if}
+	{#if library.selecting}
+		<div class="chosen" role="group" aria-label="Selected sermons">
+			<p class="count" aria-live="polite">
+				{chosen.length === 0 ? 'None selected' : `${number.format(chosen.length)} selected`}
+			</p>
+			<Button size="sm" variant="quiet" onclick={() => void library.selectAllShown()}>
+				{`Select all ${number.format(library.total)} shown`}
+			</Button>
+			<Button
+				size="sm"
+				variant={removedView ? 'secondary' : 'danger'}
+				icon={removedView ? 'undo' : 'x'}
+				disabled={chosen.length === 0}
+				onclick={actOnChosen}
+			>
+				{removedView ? 'Put back selected' : 'Remove selected'}
+			</Button>
+			<Button size="sm" variant="quiet" onclick={() => library.stopSelecting()}>Done</Button>
+		</div>
+	{/if}
+</div>
 
 {#if library.error}
 	<div class="message">
@@ -48,14 +159,17 @@
 			{describeError(library.error)}
 		</Note>
 	</div>
-{:else if library.loaded && n === 0}
+{:else if library.loaded && library.items.length === 0}
 	<div class="message empty">
-		{#if library.shownQuery.trim()}
+		{#if searching}
 			<strong>No sermons match “{library.shownQuery.trim()}”</strong>
-			<p>Check the spelling, or search by preacher or passage.</p>
+			<p>Check the spelling, or search by preacher, passage or words said.</p>
+		{:else if removedView}
+			<strong>Nothing has been removed</strong>
+			<p>Sermons you remove from the library wait here, so you can put them back.</p>
 		{:else if library.filter === 'all'}
 			<strong>Nothing here yet</strong>
-			<p>Sermons you import will show here.</p>
+			<p>Import a service to get started. Sermons you import will show here.</p>
 		{:else}
 			<strong>No sermons here right now</strong>
 			<p>Choose All sermons to see the whole library.</p>
@@ -65,20 +179,31 @@
 	<LibraryList
 		items={library.items}
 		label="Sermons"
-		onopen={() => toast('Opening a sermon comes in the next version.')}
+		grouped={groupsByMonth(library.shownSort, library.shownFilter)}
+		removed={removedView}
+		selecting={library.selecting}
+		selected={library.selected}
+		onopen={open}
+		ontoggle={(item: Row, on: boolean) => library.toggle(item.id, on)}
+		onaction={act}
 	/>
 {/if}
 
 <style>
+	.head,
+	.under,
+	.message {
+		width: 100%;
+		max-width: calc(var(--shell-page-max) + 2 * var(--shell-gutter));
+		margin-inline: auto;
+		padding-inline: var(--shell-gutter);
+	}
 	.head {
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
 		gap: var(--space-3);
-		width: 100%;
-		max-width: calc(var(--shell-page-max) + 2 * var(--shell-gutter));
-		margin-inline: auto;
-		padding: var(--space-5) var(--shell-gutter) 0;
+		padding-top: var(--space-5);
 	}
 	h1 {
 		margin: 0 auto 0 0;
@@ -89,20 +214,77 @@
 		min-width: 0;
 		flex: 0 1 var(--shell-search-w);
 	}
-	.summary {
-		width: 100%;
-		max-width: calc(var(--shell-page-max) + 2 * var(--shell-gutter));
-		margin: 0 auto;
-		padding: var(--space-1) var(--shell-gutter) 0;
+	.tools {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	/* Select stays pressed while rows are being chosen. */
+	.tools :global(.btn[aria-pressed='true']) {
+		background: var(--sunken);
+		border-color: var(--text);
+	}
+	.under {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+	.summary,
+	.hint,
+	.order {
+		margin: 0;
 		color: var(--muted);
 		font-size: var(--fs-sm);
+	}
+	.summary {
+		padding-top: var(--space-1);
 		min-height: 1.5em;
 	}
+	.next {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--space-4);
+		padding: var(--space-4);
+		border-radius: var(--r-l);
+		background: var(--accent-soft);
+		color: var(--text);
+	}
+	.next .words {
+		flex: 1;
+		min-width: 14rem;
+	}
+	.next p {
+		margin: 0;
+		color: var(--muted);
+	}
+	.next .eyebrow {
+		font: 600 var(--fs-xs) var(--font-ui);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--accent-ink);
+	}
+	.next h2 {
+		margin: var(--space-1) 0;
+		font-size: var(--fs-lg);
+		font-weight: 600;
+	}
+	.chosen {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--r-m);
+		background: var(--surface);
+	}
+	.chosen .count {
+		margin: 0 auto 0 0;
+		font-weight: 600;
+	}
 	.message {
-		width: 100%;
-		max-width: calc(var(--shell-page-max) + 2 * var(--shell-gutter));
-		margin: var(--space-4) auto;
-		padding-inline: var(--shell-gutter);
+		margin-block: var(--space-4);
 	}
 	.empty {
 		text-align: center;
@@ -113,5 +295,10 @@
 	}
 	.empty p {
 		margin: var(--space-1) 0 0;
+	}
+	@media (forced-colors: active) {
+		.next {
+			border: 1px solid CanvasText;
+		}
 	}
 </style>

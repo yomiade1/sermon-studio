@@ -21,10 +21,20 @@ uuid = { version = "1", features = ["v4"] }
 rusqlite = { version = "0.43", features = ["bundled", "backup"] }
 # Speech: whisper.cpp bindings (P1-06, docs/reference/ENGINE_DECISION.md).
 whisper-rs = { version = "0.16", default-features = false }
+# Speech model packs (P2-03): the pack archive, its detached signature, and the
+# free-space check before unpacking. Stored entries only, so no decompressor.
+zip = { version = "9.5", default-features = false }
+ed25519-dalek = { version = "3", default-features = false }
+fs4 = { version = "1", default-features = false, features = ["sync"] }
+# Below-normal priority for the recognition thread (PLAN section 3.3).
+thread-priority = "3.1"
 # Tests only.
 claxon = "0.4"
 hound = "3.5"
 proptest = "1"
+# Linux only: forbids sockets in the no-network recognition test.
+seccompiler = "0.5"
+libc = "0.2"
 tempfile = "3"
 
 [workspace.lints.rust]
@@ -36,6 +46,12 @@ unwrap_used = "deny"
 expect_used = "deny"
 dbg_macro = "deny"
 todo = "deny"
+
+# Checksums in debug builds and tests at release speed: ss-media hashes the
+# bundled FFmpeg (about 140 MB on Linux) before every run, which takes seconds
+# unoptimised.
+[profile.dev.package.sha2]
+opt-level = 3
 
 [profile.release]
 codegen-units = 1
@@ -49,3 +65,11 @@ strip = "symbols"
 inherits = "release"
 lto = false
 codegen-units = 16
+
+# SQLite is C code built by `libsqlite3-sys`. Unoptimised, its full-text index
+# is several times slower, and the speed-budget tests run in this profile.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
+
+[profile.test.package.libsqlite3-sys]
+opt-level = 3

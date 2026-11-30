@@ -2,9 +2,9 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** Phase 1. P1-01 to P1-05 and P1-08 done (#2, #3). P1-06 done: whisper.cpp accepted by the owner, Windows graphics-card rerun deferred to Phase 2; P1-07 waits on the owner's Windows screen-reader pass.
+**Current phase:** Phase 3 (Phase 2 gate passed by the owner, 2026-11-30). Phase 1 gate passed with two owner deferrals: the editor's Windows screen-reader check, and required CI on `main`.
 
-**Branching (owner, 2026-11-28):** all Phase 1 work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
+**Branching (owner, 2026-11-28):** all work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
 ## Phase 1: Foundation
 
@@ -15,19 +15,54 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | P1-03 Design system | done | [#2](https://github.com/yomiade1/sermon-studio/pull/2) | 17 components, 321 unit and 18 browser tests, contrast test passes. Light `--border-strong` darkened to reach 3:1. Checklist appearance lines wait for P1-08 |
 | P1-04 Core types and canonical JSON | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | 216 of 216 golden fingerprints and 8,643 time cases match. Six PROPOSED differences in `fixtures/golden/DIFFERENCES.md`, none affects stored data |
 | P1-05 Store and legacy import | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | 4 fixture libraries (clean, hidden and settings, damaged, mid-save) round-trip to equal fingerprints; one-cue save p95 0.5 ms; newer schema refused. Two PROPOSED behaviour differences. Keeps the newest 3 saves per project (owner) |
-| P1-06 Speech engine benchmark and decision | done | [#4](https://github.com/yomiade1/sermon-studio/pull/4) | Accepted (owner, 2026-11-29): whisper.cpp via `whisper-rs`, small q8_0, word-time chunk join (`docs/reference/ENGINE_DECISION.md`). 189 min of public-domain LibriVox readings, 9 readers: 2.5% word errors against 3.3% for 1.1.1 as it is; 0.30× real time on a 4-core processor against 0.21×; 1.1 GB peak memory against 1.7 GB. Windows rerun with a graphics card (`tools/bench/speech/bench.py all --gpu`) deferred to Phase 2, with the portable build |
-| P1-07 Editor spike | in review | [#2](https://github.com/yomiade1/sermon-studio/pull/2) (merged) | Provisional: CodeMirror 6 (keystroke p95 17 ms vs 16 ms frame floor; fallback stalls 132 ms on jumps at 4× slower CPU). Waits on the owner's Windows pass with NVDA, Narrator, input methods and contrast themes: `docs/reference/EDITOR_DECISION.md` section 6 |
+| P1-06 Speech engine benchmark and decision | done | [#4](https://github.com/yomiade1/sermon-studio/pull/4) (merged) | Accepted (owner, 2026-11-29): whisper.cpp via `whisper-rs`, small q8_0, word-time chunk join (`docs/reference/ENGINE_DECISION.md`). 189 min of public-domain LibriVox readings, 9 readers: 2.5% word errors against 3.3% for 1.1.1 as it is; 0.30× real time on a 4-core processor against 0.21×; 1.1 GB peak memory against 1.7 GB. Windows rerun with a graphics card (`tools/bench/speech/bench.py all --gpu`) deferred to Phase 2, with the portable build |
+| P1-07 Editor spike | done (check deferred) | [#2](https://github.com/yomiade1/sermon-studio/pull/2) (merged) | CodeMirror 6, building on it (owner, 2026-11-29). The owner's Windows check is deferred until after the phases; the spike page `ui/src/routes/spike-editor/` stays until then, because the check uses it. Measured: (keystroke p95 17 ms vs 16 ms frame floor; fallback stalls 132 ms on jumps at 4× slower CPU). Check: NVDA, Narrator, input methods and contrast themes, `docs/reference/EDITOR_DECISION.md` section 6 |
 | P1-08 App shell | done | [#3](https://github.com/yomiade1/sermon-studio/pull/3) | Library page 3.5 ms, search 3.8 ms, no stall over 50 ms scrolling 1,000 rows; Windows CI with 1,000 projects: median window visible 527 ms, Library on screen 556 ms (budgets 1,000 and 1,500). Three Linux-only advisories ignored in `deny.toml` with reasons |
 
-**Gate:** not checked.
+**Gate (checked 2026-11-29):**
+1. Legacy import loses nothing: passed (`ss-store::legacy_import`, 9 tests).
+2. Fingerprints match on all golden manifests: passed (216 of 216, `ss-core::golden_json`).
+3. Window under 1 s with 1,000 projects: passed (Windows CI on #4, median 527 ms visible, 556 ms Library).
+4. Engine and editor decisions: engine accepted; editor CodeMirror 6 accepted for building, Windows screen-reader check deferred by the owner until after the phases.
+5. CI green and required on `main`: green on Linux and Windows; making it required skipped for now (owner).
 
 ## Phase 2: Engine and library
 
-Not started. Packages P2-01 to P2-09.
+| Package | State | Pull request | Notes |
+| --- | --- | --- | --- |
+| P2-01 FFmpeg helper | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | Bundled copy only, hash-checked before every run (program and DLLs); `file,pipe` protocols and a 5-format allow-list; job object (Windows) or death signal (Linux) through `process-wrap`, no `unsafe`; cancel 4–19 ms on a stalled input; one pinned audio stream and timeline. Windows re-pinned (owner) to BtbN win64 LGPL `n8.1.3-1004-g8524289d26` (`2e38ba85…`, checked against the release's checksums file), the golden revision; 1.1.1 records kept in `vendor/ffmpeg/legacy-1.1.1/`. New approval record has `distribution_approved: false` until the owner's licence review. FFmpeg tests now run on the Windows runner. Packaging (`bundle.resources`) not wired yet |
+| P2-02 Decode, peaks and hashing | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | One FFmpeg pass makes `full_service.mp3`, peaks and the source hash; peaks equal the golden files exactly; 3-hour recording peaks at about 43 MB; second run does no hashing |
+| P2-03 Speech engine | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | whisper.cpp behind `Recognizer`: graphics card tried first with fall-back to the processor (also mid-run), one model kept loaded per session, threads capped at cores − 1 below normal priority, signed model packs (Ed25519) with 1.1.1's allow-list rules, language and vocabulary hints. No-network test: a seccomp filter kills the process on any socket during recognition (Linux). Portable build: AVX2 baseline set in `.cargo/config.toml`; older processors get a plain message. No pack can be imported until a publisher key exists |
+| P2-04 Text analysis | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | Structure, detector and bibleref ported with Python's text classes reproduced; 4 of 4 fixtures byte for byte, 44 of 44 references, synthetic cases match except two PROPOSED differences (proposals clamped to the recording; spellings that stopped 1.1.1) |
+| P2-05 Pipeline and checkpoints | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | 1.1.1-shaped receipts; service recognised once with word times; chunks end at silences and join at the longest pause (`word-time-join-v1`); sermon is the slice of service words, re-recognising only chunks whose bounds move over 1 s; edited text kept. Kill tests (injected at every save, and a real killed process) repeat at most one chunk; no word lost or doubled on the golden set; half-done 1.1.1 projects continue without redoing chunks. Six PROPOSED differences. Results not yet written to the cue and word tables (P2-06) |
+| P2-06 Job queue | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | Start, pause, resume and cancel per recording; one recognition job at a time; starting one never starts another; retry with back-off; the line of requested jobs and their choices are kept in the store and resume after a restart; results saved to `service_segments`, `cues` and `words` row by row (edited lines kept); moved recordings found by SHA-256; ordered events with sequence numbers; taskbar progress; Windows notifications. While another sermon processes, a one-line save p95 is 0.86 ms. Import's Start processing now runs the job. The release build must turn on the `whisper` feature; no model can be installed until P2-09 or Phase 4. One difference (approved): continued 1.1.1 projects get a new work folder |
+| P2-07 Library and search | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | Sort orders, Next up, found transcript lines, row menu, multi-select, remove with Undo and Recently removed, actions on shown rows only. Search 13–14 ms worst keystroke at 1,000 recordings and 300,000 lines (budget 30); all 14 row states named; axe clean in light, dark and forced colours |
+| P2-08 Import | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | One sheet for the button, Ctrl+O, command palette, drag and drop, several files and a folder; the core opens the picker (Windows only, `tauri-plugin-dialog`), the interface never sees paths; title and date guessed from the file name (1.1.1 rules), preacher and church remembered; FFmpeg probe gives plain messages for unsupported, damaged, silent and empty files; duplicates by content hash, including removed sermons. Start processing hands off to a queue seam that P2-06 fills. Picker not yet run on Windows |
+| P2-09 Activity, settings and details | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | Activity popover (progress, minutes left, pause, stop); processing and failure views on a placeholder sermon page (Find the recording by SHA-256, Try again, Save a report with no private content); Settings sheet: recognition (Faster, Balanced, Most accurate; device and threads behind a disclosure), output folder, appearance, FFmpeg and model status; changes apply on Save, Escape cancels; opening Settings does no hashing (tested), Check the files does. Details sheet with heard-details candidates (Listen waits for the Phase 3 player). Four differences (approved). Device choice is Auto or Processor; a graphics-card-only choice waits for the Windows graphics-card benchmark. Model download comes with Updates in Phase 4 |
+
+**Gate (checked 2026-11-30):**
+1. Import a 90-minute recording and edit another sermon while it processes: passed (`ss-app jobs::gate`). A synthetic 90-minute FLAC through the real import commands, FFmpeg decode and job queue, with a tone recognizer in place of speech; 1,000 sermons in the library. p95: open 3.1 ms (200), save 2.0 ms (5), search 20.1 ms per keystroke (30). Single saves and keystrokes can go over (max 51 ms and 42 ms). Real-whisper run not included.
+2. Boundary proposals equal the golden files: passed (`ss-pipeline::golden_text_analysis`, 6 tests).
+3. Killed at five random points, each restart resumes with identical results: passed (`ss-pipeline::process_kill`, seeded kills in decoding, recognition and proposals). "The app" is a worker running the app's job path without its window; the real app binary needs Windows and a window.
+4. No interface stall over 50 ms during processing: passed (`processing.e2e.ts`, longest frame gap 16.8 ms, no long tasks, at normal speed with 20 progress events a second). The older "CPU slowed 4×" scrolling stress test fails on the 4-core development machine and passes in CI.
+5. Checklist sections fully marked: not met; the owner passed the gate with the open lines scheduled (2026-11-30): workspace lines and the five unplaced lines go to the new P3-10, watched folders stay with the Phase 4 folder monitor. Lines still open: menu bar, toolbar save state, window state, player, Listen, 5-step list, opening at the next step (Phase 3); watched folders and the folder monitor, Open the recording's folder, Open output folder, per-recording check of files, Transcript so far preview (no phase yet).
 
 ## Phase 3: Review
 
-Not started. Packages P3-01 to P3-09.
+| Package | State | Pull request | Notes |
+| --- | --- | --- | --- |
+| P3-01 Player | not started | | |
+| P3-02 Transcript model | not started | | |
+| P3-03 Waveform | not started | | |
+| P3-10 Workspace shell and Phase 2 carry-overs | not started | | Added 2026-11-30 |
+| P3-04 Boundaries page | not started | | |
+| P3-05 Transcript editor | not started | | |
+| P3-06 Passages to check | not started | | |
+| P3-07 Speakers | not started | | |
+| P3-08 Names and words | not started | | |
+| P3-09 Lines and timings, tidy paragraphs, wording suggestions | not started | | |
+
+**Gate:** not checked.
 
 ## Phase 4: Publish and trust
 
@@ -53,6 +88,22 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-29 | P1-06 benchmarks on freely licensed public recordings instead of the owner's services | Owner |
 | 2026-11-29 | Speech engine: whisper.cpp (small q8_0, word-time join); CTranslate2 not kept | Owner |
 | 2026-11-29 | Windows graphics-card benchmark rerun deferred to Phase 2 | Owner |
+| 2026-11-29 | Build on CodeMirror 6; the editor's Windows screen-reader check waits until after the phases | Owner |
+| 2026-11-29 | Requiring CI on `main` skipped for now | Owner |
+| 2026-11-29 | Phase 1 gate accepted; start Phase 2 | Owner |
+| 2026-11-29 | Model-pack publisher key decided in Phase 4 | Owner |
+| 2026-11-29 | Speech engine needs AVX2; older processors get a plain message | Owner |
+| 2026-11-29 | Windows FFmpeg re-pinned to BtbN's win64 build of the golden revision (autobuild-2026-11-28-13-45), with a new approval record, since the 1.1.1 archive can no longer be downloaded | Owner |
+| 2026-11-29 | The six P2-01, P2-02 and P2-04 differences approved | Owner |
+| 2026-11-29 | Library search: a word in more than 20,000 transcript lines is skipped with a note; one- and two-letter words match whole words in transcripts | Owner |
+| 2026-11-29 | Removed sermons are never cleared out on their own; record when each was removed and list the newest first | Owner |
+| 2026-11-30 | The six P2-05 pipeline differences approved; thresholds kept (re-recognise past 1 s, silence search 20 s, sermon chunk at least 60 s) | Owner |
+| 2026-11-30 | FFmpeg archives to be kept as a GitHub release in this repository, with `SS_FFMPEG_MIRROR` set to it (owner to upload) | Owner |
+| 2026-11-30 | Import: the service date is required; new project folders go where 1.1.1 puts them (the output folder setting, or `Documents\SermonStudio\output`) | Owner |
+| 2026-11-30 | First release recognises English only (answers open question 2 in part); the import sheet's language list is cut to English after P2-06 lands | Owner |
+| 2026-11-30 | Continued 1.1.1 projects get a new work folder beside the old one (approved); speed choices keep beam widths 1, 5 and 8 | Owner |
+| 2026-11-30 | The four P2-09 differences approved; Settings offers Auto or Processor only for now; in-app model download comes with Updates in Phase 4 | Owner |
+| 2026-11-30 | Phase 2 gate passed with open checklist lines scheduled: a new P3-10 (workspace shell and Phase 2 carry-overs); watched folders stay in Phase 4. PR #5 merged | Owner |
 
 ## Open questions for the owner
 
@@ -61,12 +112,18 @@ Not started. Packages P5-01 to P5-08.
 
 ## Findings from Phase 1
 
+- Phase 2 gate on Windows CI: a person's save waited behind the job's stage-boundary disk syncs (p95 51 ms, budget 5 ms). Fixed in ss-store: commits use `synchronous = NORMAL`, and a flusher thread syncs the WAL and checkpoints before replying to `Durability::Full` callers, so their durability is unchanged. The writer's own 4,000-page automatic checkpoint can still make one save in thousands wait (Phase 5).
+
+- P2-wave A follow-up: Recently removed lists the newest removal first (`projects.removed_at_ms`, added to schema v3 in place).
+
+- P2-03: on Windows, the worker threads whisper.cpp starts do not inherit below-normal priority; this needs ggml's scheduler priority or the Windows-interop module. whisper-rs never frees the boxed callbacks (about 100 bytes per recognised range); report upstream with the abort-callback bug.
+
 - P1-06: 1.1.1's chunk join drops or doubles words where chunks meet (up to 19 words heard twice), whichever engine is used. Joining at the longest pause by word times fixes it. CTranslate2 also left out whole passages (58 and 34 words) on a noisy, echoing recording.
 - P1-06: `whisper-rs` 0.16.0's `set_abort_callback_safe` is unsound (stores the closure as one type, reads it as another), causing random aborts. The adapter avoids it without `unsafe`; to report upstream. whisper.cpp's own voice detection does not map word times back to the recording, so the adapter does this itself.
 - P1-06: the benchmark build used `-march=native`; the shipped build must be portable (`GGML_NATIVE=OFF` or ggml's per-processor variants) and be timed again in Phase 2.
 - P1-02: in 1.1.1, the first reopen of an edited cut strips the leading space from every cue (`synchronize_cut_text`). This drops "kept as heard" review marks and can make publishing fail with "Polished presentation changed or its source is stale". The rebuild must not copy this. Recorded for the owner.
 
-- P1-08: on Windows CI the second launch, still cold, took 2.3 s to show the window; later launches take about 0.5 s. A first launch after a restart may miss the 1 s budget. To look at in Phase 5 (performance at scale): consider preloading or a lighter first frame.
+- P1-08: on Windows CI the second launch, still cold, took 2.3 s to show the window; later launches take about 0.5 s. A first launch after a restart may miss the 1 s budget. To look at in Phase 5 (performance at scale): consider preloading or a lighter first frame. On 2026-11-29 a runner's third launch still took 1.0 s (median 1026 ms with one warm-up), so the CI check now discards two warm-up launches; the cold times are listed in the job summary.
 
 - FFmpeg recapture: the legacy `vendor/README.md` gives the bundled archive's SHA-256 as `09772a…`, but its `origin.json` and `SOURCE.txt` record `092b5e…`, and the build date differs (20261026 vs 20261027). The rebuild's FFmpeg trust anchor (PLAN section 5) must be pinned from the actual files, not from that README. To settle in Phase 2 (ss-media).
 

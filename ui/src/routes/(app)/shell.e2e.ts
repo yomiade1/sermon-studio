@@ -86,7 +86,8 @@ test.describe('library', () => {
 			(from) =>
 				(window.__ssMock?.calls ?? [])
 					.slice(from)
-					.filter((c) => c.cmd === 'library_list')
+					// First pages only: the rest of the list may still be arriving.
+					.filter((c) => c.cmd === 'library_list' && (c.args as { after: unknown }).after === null)
 					.map((c) => (c.args as { query: string }).query),
 			before
 		);
@@ -105,7 +106,7 @@ test.describe('library', () => {
 
 	test('arrow keys move along the list and keep the row in view', async ({ page }) => {
 		await open(page);
-		await rows(page).first().getByRole('button').focus();
+		await rows(page).first().locator('h3 button').focus();
 		for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowDown');
 		await expect(page.locator(':focus')).toHaveText('Rest for the restless (3)');
 		await page.keyboard.press('Control+End');
@@ -131,7 +132,12 @@ test.describe('keyboard', () => {
 		await page.keyboard.press('F6');
 		await expect(page.getByRole('button', { name: 'Search sermons and commands' })).toBeFocused();
 		await page.keyboard.press('F6');
-		await expect(page.getByRole('button', { name: /All sermons/ })).toBeFocused();
+		// The sidebar's first control.
+		await expect(
+			page
+				.getByRole('navigation', { name: 'Library' })
+				.getByRole('button', { name: 'Import a service' })
+		).toBeFocused();
 		await page.keyboard.press('F6');
 		await expect(page.getByRole('searchbox', { name: 'Search this list' })).toBeFocused();
 		await page.keyboard.press('F6');
@@ -160,7 +166,7 @@ test.describe('keyboard', () => {
 });
 
 test.describe('appearance', () => {
-	test('each setting shows at once and is kept', async ({ page }) => {
+	test('each setting shows as a preview and is kept on Save', async ({ page }) => {
 		await open(page);
 		await page.getByRole('button', { name: 'Settings' }).first().click();
 		const sheet = page.getByRole('dialog', { name: 'Settings' });
@@ -179,7 +185,7 @@ test.describe('appearance', () => {
 		const size = await html.evaluate((el) => getComputedStyle(el).fontSize);
 		expect(size).toBe('20.8px');
 		await axe(page, 'dark, extra large, higher contrast');
-		await page.keyboard.press('Escape');
+		await sheet.getByRole('button', { name: 'Save' }).click();
 		await expect(sheet).toBeHidden();
 
 		await page.reload();
@@ -194,6 +200,11 @@ test.describe('appearance', () => {
 		await expect(html).not.toHaveAttribute('data-theme');
 		await sheet.getByRole('radio', { name: 'Standard' }).click();
 		await expect(html).not.toHaveAttribute('data-text-size');
+		// Escape cancels: the saved look comes back.
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+		await expect(html).toHaveAttribute('data-theme', 'dark');
+		await expect(html).toHaveAttribute('data-text-size', 'extra-large');
 	});
 });
 

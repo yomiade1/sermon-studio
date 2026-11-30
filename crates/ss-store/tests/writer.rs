@@ -3,6 +3,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use ss_core::json::{self, Value};
@@ -17,8 +19,14 @@ fn fixtures() -> PathBuf {
 
 /// A store holding the `clean` fixture library (`service-a` and `short-clip`).
 fn store_with_projects(dir: &Path) -> Store {
+    store_on_slow_disk(dir, Duration::ZERO)
+}
+
+/// [`store_with_projects`], with each sync of a full-durability commit
+/// slowed by `delay`.
+fn store_on_slow_disk(dir: &Path, delay: Duration) -> Store {
     let legacy = fixtures().join("legacy/clean");
-    let store = Store::open(&dir.join("library.sqlite3")).unwrap();
+    let store = Store::open_with_flush_delay(&dir.join("library.sqlite3"), delay).unwrap();
     // The fixture is only read: the importer copies it first.
     let source = LegacySource::new(legacy.join("app"))
         .moved("/tmp/ss-legacy-fixtures/clean", &legacy)
@@ -161,6 +169,54 @@ fn batched_changes_commit_independently() {
             "a refused request undid nothing else"
         );
     }
+}
+
+#[test]
+fn removing_records_when_and_putting_back_clears_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store_with_projects(dir.path());
+    let (id, _, _) = service_a(&store);
+    let hide = |hidden: bool| {
+        store
+            .apply(
+                vec![Change::SetHidden {
+                    project: id.clone(),
+                    hidden,
+                }],
+                Durability::Normal,
+            )
+            .unwrap();
+        store.reader().unwrap().project(&id).unwrap().unwrap()
+    };
+    let now = || {
+        i64::try_from(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis(),
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        store
+            .reader()
+            .unwrap()
+            .project(&id)
+            .unwrap()
+            .unwrap()
+            .removed_at_ms,
+        None
+    );
+    let before = now();
+    let removed = hide(true);
+    let at = removed.removed_at_ms.unwrap();
+    assert!(removed.hidden && (before..=now()).contains(&at));
+    // Removing again keeps the first time.
+    std::thread::sleep(Duration::from_millis(5));
+    assert_eq!(hide(true).removed_at_ms, Some(at));
+    let back = hide(false);
+    assert!(!back.hidden);
+    assert_eq!(back.removed_at_ms, None);
 }
 
 #[test]
@@ -479,4 +535,167 @@ fn a_thousand_projects_page_quickly() {
         .unwrap();
     assert!(found.items.iter().any(|p| p.title == "Sermon 99"));
     assert!(found.items.iter().all(|p| p.title.starts_with("Sermon 99")));
+}
+
+#[test]
+fn a_receipt_save_replaces_one_row_in_place_and_is_not_logged() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store_with_projects(dir.path());
+    let (id, _, _) = service_a(&store);
+    let reader = store.reader().unwrap();
+    let keys_of = |manifest: &Value| -> Vec<String> {
+        manifest
+            .get("processing_records")
+            .unwrap()
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(str::to_owned)
+            .collect()
+    };
+    let keys = keys_of(&reader.legacy_manifest(&id).unwrap());
+    let old = reader.receipt(&id, "service/chunks").unwrap().unwrap();
+    assert_eq!(old.get("status").unwrap().as_str(), Some("completed"));
+    let log_before = reader.changes(&id, 0, 1000).unwrap().len();
+
+    let record =
+        json::parse(r#"{"status": "completed", "input_fingerprint": "ab", "chunks": []}"#).unwrap();
+    let applied = store
+        .apply(
+            vec![Change::SetReceipt {
+                project: id.clone(),
+                key: "service/chunks".into(),
+                record: record.clone(),
+            }],
+            Durability::Full,
+        )
+        .unwrap();
+    assert_eq!(applied.logged, vec![None]);
+    assert_eq!(reader.receipt(&id, "service/chunks").unwrap(), Some(record));
+    assert_eq!(reader.changes(&id, 0, 1000).unwrap().len(), log_before);
+    // The key keeps its place among the project's receipts.
+    assert_eq!(keys_of(&reader.legacy_manifest(&id).unwrap()), keys);
+
+    // A new key goes last; an unknown project is refused.
+    store
+        .apply(
+            vec![Change::SetReceipt {
+                project: id.clone(),
+                key: "cut_9/chunks".into(),
+                record: json::parse("{}").unwrap(),
+            }],
+            Durability::Normal,
+        )
+        .unwrap();
+    assert!(reader.receipt(&id, "cut_9/chunks").unwrap().is_some());
+    assert_eq!(
+        keys_of(&reader.legacy_manifest(&id).unwrap())
+            .last()
+            .map(String::as_str),
+        Some("cut_9/chunks")
+    );
+    assert!(reader.receipt(&id, "cut_8/chunks").unwrap().is_none());
+    let refused = store.apply(
+        vec![Change::SetReceipt {
+            project: "job_missing".into(),
+            key: "service/chunks".into(),
+            record: json::parse("{}").unwrap(),
+        }],
+        Durability::Normal,
+    );
+    assert!(matches!(refused, Err(StoreError::NotFound { .. })));
+}
+
+/// Plan section 8 while a recording is processed: its stage boundaries
+/// (receipts, [`Durability::Full`]) are synced continuously on a disk where
+/// a sync takes 50 ms, as on the Windows CI runners. A person's one-line
+/// save never waits for those syncs, and each receipt is answered only
+/// after its sync.
+#[test]
+fn a_save_does_not_wait_for_a_slow_sync_of_a_stage_boundary() {
+    const SYNC: Duration = Duration::from_millis(50);
+    let dir = tempfile::tempdir().unwrap();
+    let store = Arc::new(store_on_slow_disk(dir.path(), SYNC));
+    let (id, _, cues) = service_a(&store);
+    let stop = Arc::new(AtomicBool::new(false));
+
+    // Two pipelines' worth of receipts, back to back.
+    let receipts: Vec<_> = (0..2)
+        .map(|n| {
+            let (store, stop, id) = (Arc::clone(&store), Arc::clone(&stop), id.clone());
+            std::thread::spawn(move || {
+                let mut answered = Vec::new();
+                let mut i = 0;
+                while !stop.load(Ordering::Relaxed) {
+                    let record =
+                        json::parse(&format!(r#"{{"status": "completed", "n": {i}}}"#)).unwrap();
+                    let started = Instant::now();
+                    store
+                        .apply(
+                            vec![Change::SetReceipt {
+                                project: id.clone(),
+                                key: format!("cut_{n}/chunk_{}", i % 20),
+                                record,
+                            }],
+                            Durability::Full,
+                        )
+                        .unwrap();
+                    answered.push(started.elapsed());
+                    i += 1;
+                }
+                answered
+            })
+        })
+        .collect();
+
+    let mut saves = Vec::with_capacity(400);
+    for i in 0..400 {
+        let cue = cues[i % cues.len()];
+        let started = Instant::now();
+        store
+            .apply(
+                vec![Change::SetCueText {
+                    cue,
+                    text: format!("Edited line {i} while the recording is processed."),
+                }],
+                Durability::Normal,
+            )
+            .unwrap();
+        saves.push(started.elapsed());
+        // A person does not save without a pause.
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    stop.store(true, Ordering::Relaxed);
+    let answered: Vec<Duration> = receipts
+        .into_iter()
+        .flat_map(|t| t.join().unwrap())
+        .collect();
+
+    // A refused stage boundary has nothing to sync and is answered at once.
+    let started = Instant::now();
+    let refused = store.apply(
+        vec![Change::SetReceipt {
+            project: "job_missing".into(),
+            key: "service/chunks".into(),
+            record: json::parse("{}").unwrap(),
+        }],
+        Durability::Full,
+    );
+    assert!(matches!(refused, Err(StoreError::NotFound { .. })));
+    assert!(started.elapsed() < SYNC, "{:?}", started.elapsed());
+
+    saves.sort();
+    let (p95, max) = (percentile(&saves, 0.95), saves[saves.len() - 1]);
+    println!(
+        "{} saves beside {} receipts synced in 50 ms: save p95 {p95:?}, max {max:?}; \
+         receipts answered after {:?} at the least",
+        saves.len(),
+        answered.len(),
+        answered.iter().min().unwrap()
+    );
+    // The receipts kept coming the whole time, and none was answered
+    // before its sync.
+    assert!(answered.len() >= 10, "{} receipts", answered.len());
+    assert!(answered.iter().all(|t| *t >= SYNC), "{answered:?}");
+    assert!(p95 < Duration::from_millis(5), "p95 {p95:?}");
 }

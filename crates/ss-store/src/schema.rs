@@ -45,7 +45,20 @@ CREATE TABLE projects (
     resume_stage TEXT,
     service_analysis_complete INTEGER NOT NULL DEFAULT 0,
     hidden INTEGER NOT NULL DEFAULT 0,
+    -- When a person removed the project from the Library; NULL while it is
+    -- shown, and for projects 1.1.1 had hidden (it kept no time).
+    removed_at_ms INTEGER,
     origin TEXT NOT NULL DEFAULT 'new',
+    -- Where this build writes the project's new files when `folder` may
+    -- not be written (a 1.1.1 project's folder is only read). NULL: `folder`.
+    work_folder TEXT,
+    -- The job queue: the place in line of a recording someone asked to be
+    -- processed (NULL when it is not waiting or running), and how to
+    -- recognise it (an ISO 639-1 code or `auto`, and `faster`, `balanced`
+    -- or `mostAccurate`). Kept here so they survive closing the app.
+    job_requested INTEGER,
+    job_language TEXT,
+    job_speed TEXT,
     extra TEXT
 );
 CREATE INDEX projects_library ON projects(hidden, updated_at_ms DESC, id);
@@ -376,6 +389,8 @@ pub fn open_writer(path: &Path) -> Result<(Connection, Opened)> {
         tx.pragma_update(None, "application_id", APPLICATION_ID)?;
         tx.commit()?;
         tracing::info!(from = version, to = SCHEMA_VERSION, "store schema ready");
+    } else {
+        add_unreleased_columns(&conn)?;
     }
 
     conn.pragma_update(None, "journal_mode", "WAL")?;
@@ -393,6 +408,22 @@ pub fn open_writer(path: &Path) -> Result<(Connection, Opened)> {
             backup,
         },
     ))
+}
+
+/// Opens a second read-write connection to a store [`open_writer`] has
+/// opened, for the flusher's checkpoints. It never writes rows. With
+/// `synchronous = NORMAL` a checkpoint syncs the WAL before copying it and
+/// the main file after.
+///
+/// # Errors
+///
+/// SQLite errors.
+pub(crate) fn open_checkpointer(path: &Path) -> Result<Connection> {
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(path, flags)?;
+    conn.pragma_update(None, "synchronous", "NORMAL")?;
+    conn.pragma_update(None, "wal_autocheckpoint", 0)?;
+    Ok(conn)
 }
 
 /// Opens a read-only connection to an existing store.
@@ -415,6 +446,56 @@ pub fn open_reader(path: &Path) -> Result<Connection> {
     }
     conn.pragma_update(None, "query_only", true)?;
     Ok(conn)
+}
+
+/// Columns added to version 3 before it was released, with the SQL that adds
+/// each to a store made before it. Each is nullable, so adding it in place
+/// changes no row.
+const UNRELEASED_COLUMNS: &[(&str, &str, &str)] = &[
+    (
+        "projects",
+        "removed_at_ms",
+        "ALTER TABLE projects ADD COLUMN removed_at_ms INTEGER",
+    ),
+    (
+        "projects",
+        "work_folder",
+        "ALTER TABLE projects ADD COLUMN work_folder TEXT",
+    ),
+    (
+        "projects",
+        "job_requested",
+        "ALTER TABLE projects ADD COLUMN job_requested INTEGER",
+    ),
+    (
+        "projects",
+        "job_language",
+        "ALTER TABLE projects ADD COLUMN job_language TEXT",
+    ),
+    (
+        "projects",
+        "job_speed",
+        "ALTER TABLE projects ADD COLUMN job_speed TEXT",
+    ),
+];
+
+/// Adds any [`UNRELEASED_COLUMNS`] a version 3 store made by an earlier
+/// development build lacks.
+fn add_unreleased_columns(conn: &Connection) -> Result<()> {
+    for (table, column, sql) in UNRELEASED_COLUMNS {
+        let found: Option<i64> = conn
+            .query_row(
+                "SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2",
+                [table, column],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if found.is_none() {
+            conn.execute_batch(sql)?;
+            tracing::info!(table, column, "store column added");
+        }
+    }
+    Ok(())
 }
 
 /// Whether the open database has the 1.1.1 `projects.snapshot_json` column.
@@ -498,6 +579,36 @@ mod tests {
         assert_eq!(opened.previous_version, 3);
         assert!(opened.backup.is_none());
         open_reader(&path).unwrap();
+    }
+
+    #[test]
+    fn a_version_3_store_without_the_removal_time_gains_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("store.sqlite3");
+        drop(open_writer(&path).unwrap());
+        {
+            // As an earlier development build made it.
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "DROP INDEX projects_library;
+                 ALTER TABLE projects DROP COLUMN removed_at_ms;
+                 CREATE INDEX projects_library ON projects(hidden, updated_at_ms DESC, id);
+                 INSERT INTO projects (id, folder, source_path, stage, created_at_ms, updated_at_ms, hidden)
+                 VALUES ('p', '/out', '/in.mp4', 'completed', 0, 0, 1);",
+            )
+            .unwrap();
+        }
+        let (conn, opened) = open_writer(&path).unwrap();
+        assert!(opened.backup.is_none());
+        let (hidden, at): (bool, Option<i64>) = conn
+            .query_row(
+                "SELECT hidden, removed_at_ms FROM projects WHERE id = 'p'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert!(hidden);
+        assert_eq!(at, None);
     }
 
     #[test]

@@ -7,7 +7,17 @@
 //!
 //! The model bytes are hash-checked in memory and loaded from that same
 //! buffer. The voice-activity model can only be loaded from a path, so it is
-//! hash-checked just before; it is under 1 MB and read in one go.
+//! hash-checked just before; it is under 1 MB.
+//!
+//! [`WhisperFactory`] starts the engine on a device and [`WhisperRecognizer`]
+//! adds the device choice and the fall-back to the processor
+//! ([`crate::device`]).
+//!
+//! The build must be portable: whisper.cpp is compiled with
+//! `GGML_NATIVE=OFF` (set in `.cargo/config.toml` and in CI), which builds
+//! for a fixed AVX2 baseline instead of the compiling machine. A processor
+//! without that baseline would crash on the first instruction it lacks, so
+//! [`WhisperFactory`] checks for it first and refuses with a plain message.
 
 use std::sync::Once;
 
@@ -17,13 +27,16 @@ use whisper_rs::{
     WhisperVadContext, WhisperVadContextParams, WhisperVadParams,
 };
 
+use crate::device::{DeviceFallback, Engine, EngineFactory};
 use crate::error::SpeechError;
+use crate::hints::is_language_code;
 use crate::models::{self, ModelKind, PinnedModel};
 use crate::recognizer::{
-    CancelFlag, Device, DevicePreference, LoadOptions, Progress, Recognizer, SAMPLE_RATE,
-    SampleRange, Segment, TranscribeOptions, Transcript, samples_to_millis,
+    CancelFlag, Device, LoadOptions, Progress, SAMPLE_RATE, SampleRange, Segment,
+    TranscribeOptions, Transcript, samples_to_millis,
 };
 use crate::speech_map::SpeechMap;
+use crate::threads::cap_threads;
 use crate::words::{Token, words_from_tokens};
 
 /// whisper.cpp times are in hundredths of a second.
@@ -35,24 +48,33 @@ const MIN_SAMPLES: usize = SAMPLE_RATE as usize + SAMPLE_RATE as usize / 10;
 
 static LOG_HOOKS: Once = Once::new();
 
-/// A loaded whisper.cpp model, kept loaded between ranges.
-pub struct WhisperRecognizer {
-    context: WhisperContext,
-    state: WhisperState,
-    vad: Option<WhisperVadContext>,
-    model: &'static PinnedModel,
-    device: Device,
-    threads: usize,
-}
+/// whisper.cpp on the best device, falling back to the processor.
+pub type WhisperRecognizer = DeviceFallback<WhisperFactory>;
 
-impl std::fmt::Debug for WhisperRecognizer {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("WhisperRecognizer")
-            .field("model", &self.model.id)
-            .field("device", &self.device)
-            .field("vad", &self.vad.is_some())
-            .finish()
-    }
+/// The only closure type `FullParams::set_abort_callback_safe` handles
+/// soundly in whisper-rs 0.16.0 (the latest release, checked 2026-11-29;
+/// the upstream source is unchanged).
+///
+/// That function stores the closure as `Box<Box<dyn FnMut() -> bool>>` but
+/// its trampoline casts the pointer back to `*mut F`, the caller's closure
+/// type. For any `F` other than `Box<dyn FnMut() -> bool>` that reads a
+/// vtable pointer as a closure: undefined behaviour, which showed up as
+/// random aborts ("failed to encode", `GenericError(-6)`). With exactly this
+/// `F` the cast is to the type that was stored, so it is sound. The call
+/// below names `F` explicitly, so the type cannot drift. Fixing it inside
+/// whisper-rs needs `unsafe`, which this crate forbids; the fix belongs
+/// upstream (or in a vendored copy, ENGINE_DECISION risk 3).
+///
+/// whisper-rs also never frees the boxed closure (`Box::into_raw` without a
+/// matching drop). Each range leaks one box holding a [`CancelFlag`] clone,
+/// and the progress callback another: about a hundred bytes a range, under
+/// 10 KB for a day of services.
+type AbortCallback = Box<dyn FnMut() -> bool>;
+
+fn set_abort(params: &mut FullParams<'_, '_>, cancel: &CancelFlag) {
+    let flag = cancel.clone();
+    let abort: AbortCallback = Box::new(move || flag.is_cancelled());
+    params.set_abort_callback_safe::<Option<AbortCallback>, AbortCallback>(Some(abort));
 }
 
 fn engine_error(what: &str, error: whisper_rs::WhisperError) -> SpeechError {
@@ -60,54 +82,54 @@ fn engine_error(what: &str, error: whisper_rs::WhisperError) -> SpeechError {
     SpeechError::EngineFailed(format!("{what}: {error:?}"))
 }
 
-/// The graphics card this build can use, if any.
-fn gpu_device(preference: DevicePreference) -> Option<Device> {
-    if preference == DevicePreference::Cpu {
-        return None;
-    }
-    #[cfg(feature = "whisper-vulkan")]
+/// Whether this processor has the instructions the portable build uses:
+/// ggml's x86-64 baseline when `GGML_NATIVE` is off (SSE4.2, AVX, AVX2, FMA,
+/// F16C, BMI2).
+pub(crate) fn processor_supported() -> bool {
+    #[cfg(target_arch = "x86_64")]
     {
-        let devices = whisper_rs::vulkan::list_devices();
-        if let Some(first) = devices.first() {
-            tracing::info!(name = %first.name, total = first.vram.total, "using a graphics card through Vulkan");
-            return Some(Device::Gpu {
-                backend: "vulkan".to_owned(),
-                index: usize::try_from(first.id).unwrap_or(0),
-            });
-        }
+        std::arch::is_x86_feature_detected!("sse4.2")
+            && std::arch::is_x86_feature_detected!("avx")
+            && std::arch::is_x86_feature_detected!("avx2")
+            && std::arch::is_x86_feature_detected!("fma")
+            && std::arch::is_x86_feature_detected!("f16c")
+            && std::arch::is_x86_feature_detected!("bmi2")
     }
-    #[cfg(feature = "whisper-cuda")]
+    #[cfg(not(target_arch = "x86_64"))]
     {
-        return Some(Device::Gpu {
-            backend: "cuda".to_owned(),
-            index: 0,
-        });
+        true
     }
-    #[allow(unreachable_code)]
-    None
 }
 
-impl Recognizer for WhisperRecognizer {
-    fn load(options: &LoadOptions) -> Result<Self, SpeechError> {
-        LOG_HOOKS.call_once(whisper_rs::install_logging_hooks);
-        if options.model.kind != ModelKind::WhisperGgml {
-            return Err(SpeechError::UnknownModel);
-        }
-        let bytes = models::read_verified(&options.model_path, options.model)?;
+/// Starts whisper.cpp on a device. Holds the checked model bytes only until
+/// an engine has started from them.
+pub struct WhisperFactory {
+    options: LoadOptions,
+    threads: usize,
+    /// The checked model, kept between a failed start and the next try.
+    bytes: Option<Vec<u8>>,
+}
 
-        let gpu = gpu_device(options.device);
+impl WhisperFactory {
+    fn start_from(&self, bytes: &[u8], device: &Device) -> Result<WhisperEngine, SpeechError> {
         let mut params = WhisperContextParameters::default();
-        params.use_gpu(gpu.is_some());
-        params.flash_attn(options.flash_attention);
-        let context = WhisperContext::new_from_buffer_with_params(&bytes, params)
+        match device {
+            Device::Cpu { .. } => {
+                params.use_gpu(false);
+            }
+            Device::Gpu { index, .. } => {
+                params.use_gpu(true);
+                params.gpu_device(i32::try_from(*index).unwrap_or(0));
+            }
+        }
+        params.flash_attn(self.options.flash_attention);
+        let context = WhisperContext::new_from_buffer_with_params(bytes, params)
             .map_err(|e| SpeechError::LoadFailed(format!("{e:?}")))?;
-        drop(bytes);
         let state = context
             .create_state()
             .map_err(|e| SpeechError::LoadFailed(format!("{e:?}")))?;
 
-        let threads = options.threads.max(1);
-        let vad = match &options.vad {
+        let vad = match &self.options.vad {
             None => None,
             Some((path, pin)) => {
                 if pin.kind != ModelKind::VadGgml {
@@ -123,7 +145,7 @@ impl Recognizer for WhisperRecognizer {
                     return Err(SpeechError::ModelMissing);
                 }
                 let mut vad_params = WhisperVadContextParams::new();
-                vad_params.set_n_threads(i32::try_from(threads).unwrap_or(1));
+                vad_params.set_n_threads(i32::try_from(self.threads).unwrap_or(1));
                 vad_params.set_use_gpu(false);
                 Some(
                     WhisperVadContext::new(path, vad_params)
@@ -131,24 +153,111 @@ impl Recognizer for WhisperRecognizer {
                 )
             }
         };
-
-        let device = gpu.unwrap_or(Device::Cpu { threads });
-        tracing::info!(
-            model = options.model.id,
-            ?device,
-            vad = vad.is_some(),
-            "speech model loaded"
-        );
-        Ok(Self {
+        let multilingual = context.is_multilingual();
+        Ok(WhisperEngine {
             context,
             state,
             vad,
-            model: options.model,
-            device,
-            threads,
+            threads: self.threads,
+            multilingual,
+        })
+    }
+}
+
+impl EngineFactory for WhisperFactory {
+    type Engine = WhisperEngine;
+
+    fn new(options: &LoadOptions) -> Result<Self, SpeechError> {
+        LOG_HOOKS.call_once(whisper_rs::install_logging_hooks);
+        if options.model.kind != ModelKind::WhisperGgml {
+            return Err(SpeechError::UnknownModel);
+        }
+        if !processor_supported() {
+            tracing::error!("the processor lacks the instructions the speech engine was built for");
+            return Err(SpeechError::ProcessorNotSupported);
+        }
+        let bytes = models::read_verified(&options.model_path, options.model)?;
+        Ok(Self {
+            options: options.clone(),
+            threads: cap_threads(options.threads),
+            bytes: Some(bytes),
         })
     }
 
+    fn model(&self) -> &'static PinnedModel {
+        self.options.model
+    }
+
+    fn gpus(&mut self) -> Vec<Device> {
+        #[allow(unused_mut)]
+        let mut gpus = Vec::new();
+        #[cfg(feature = "whisper-vulkan")]
+        for card in whisper_rs::vulkan::list_devices() {
+            tracing::info!(name = %card.name, total = card.vram.total, "graphics card found through Vulkan");
+            gpus.push(Device::Gpu {
+                backend: "vulkan".to_owned(),
+                index: usize::try_from(card.id).unwrap_or(0),
+            });
+        }
+        #[cfg(feature = "whisper-cuda")]
+        gpus.push(Device::Gpu {
+            backend: "cuda".to_owned(),
+            index: 0,
+        });
+        gpus
+    }
+
+    fn start(&mut self, device: &Device) -> Result<WhisperEngine, SpeechError> {
+        let bytes = match self.bytes.take() {
+            Some(bytes) => bytes,
+            // After a fall-back mid-run: the file is checked again.
+            None => models::read_verified(&self.options.model_path, self.options.model)?,
+        };
+        let started = self.start_from(&bytes, device);
+        if started.is_err() {
+            // Keep the checked bytes for the next device.
+            self.bytes = Some(bytes);
+        }
+        started
+    }
+}
+
+/// whisper.cpp started on one device, kept loaded between ranges.
+pub struct WhisperEngine {
+    context: WhisperContext,
+    state: WhisperState,
+    vad: Option<WhisperVadContext>,
+    threads: usize,
+    multilingual: bool,
+}
+
+impl std::fmt::Debug for WhisperEngine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WhisperEngine")
+            .field("vad", &self.vad.is_some())
+            .field("threads", &self.threads)
+            .field("multilingual", &self.multilingual)
+            .finish_non_exhaustive()
+    }
+}
+
+impl WhisperEngine {
+    /// Refuse a language the model cannot recognise, before whisper-rs sees
+    /// it (it panics on a NUL character).
+    fn check_language(&self, language: &str) -> Result<(), SpeechError> {
+        let known = is_language_code(language)
+            && (language == "auto" || whisper_rs::get_lang_id(language).is_some());
+        let allowed = self.multilingual || language == "en" || language == "auto";
+        if known && allowed {
+            Ok(())
+        } else {
+            tracing::warn!(%language, multilingual = self.multilingual, "language refused");
+            Err(SpeechError::LanguageNotSupported(language.to_owned()))
+        }
+    }
+}
+
+impl Engine for WhisperEngine {
     fn transcribe(
         &mut self,
         audio: &[f32],
@@ -160,6 +269,7 @@ impl Recognizer for WhisperRecognizer {
         if range.start > range.end || range.end > audio.len() {
             return Err(SpeechError::RangeOutOfBounds);
         }
+        self.check_language(&options.language)?;
         if cancel.is_cancelled() {
             return Err(SpeechError::Cancelled);
         }
@@ -200,16 +310,7 @@ impl Recognizer for WhisperRecognizer {
             let prompt: String = prompt.chars().filter(|c| *c != '\0').collect();
             params.set_initial_prompt(&prompt);
         }
-        // whisper-rs 0.16.0's `set_abort_callback_safe` boxes the closure as
-        // `Box<dyn FnMut() -> bool>` but its trampoline reads the pointer as
-        // the closure's own type. With a plain closure that reads garbage and
-        // whisper.cpp aborts at random (`GenericError(-6)`, "failed to
-        // encode"). Passing a closure that already is a
-        // `Box<dyn FnMut() -> bool>` makes the two types the same, so the
-        // trampoline reads what was stored. Remove when whisper-rs fixes it.
-        let flag = cancel.clone();
-        let abort: Box<dyn FnMut() -> bool> = Box::new(move || flag.is_cancelled());
-        params.set_abort_callback_safe(abort);
+        set_abort(&mut params, cancel);
         let report = progress.clone();
         params.set_progress_callback_safe(move |percent: i32| {
             // Percent is 0 to 100; the conversion is exact.
@@ -263,14 +364,6 @@ impl Recognizer for WhisperRecognizer {
         }
         progress(1.0);
         Ok(Transcript { segments })
-    }
-
-    fn device(&self) -> &Device {
-        &self.device
-    }
-
-    fn model(&self) -> &'static PinnedModel {
-        self.model
     }
 }
 

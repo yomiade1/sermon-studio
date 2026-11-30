@@ -115,7 +115,7 @@ pub fn safe_name(name: &str, max_length: usize) -> String {
 
 /// Python 3.11 `PurePath.suffix` and `stem` for a final path component:
 /// the last dot starts the suffix unless it is the first or last character.
-fn split_suffix(name: &str) -> (&str, &str) {
+pub(crate) fn split_suffix(name: &str) -> (&str, &str) {
     match name.rfind('.') {
         Some(at) if at > 0 && at + 1 < name.len() => (&name[..at], &name[at..]),
         _ => (name, ""),

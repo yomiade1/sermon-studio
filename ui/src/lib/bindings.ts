@@ -11,6 +11,108 @@ export const commands = {
 	/**  The interface has drawn: show the window, and note how long it took. */
 	appReady: (mark: ReadyMark, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", { mark }, options),
 	/**
+	 *  The recording details, and the details heard in the recording.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or has no such sermon.
+	 */
+	detailsGet: (id: string, options?: InvokeOptions) => typedError<SermonDetails, LibraryError>(__TAURI_INVOKE("details_get", { id }, options)),
+	/**
+	 *  Saves the recording details. `used` names the heard details the person
+	 *  chose (by their `id` from [`details_get`]). Nothing changes if nothing
+	 *  was changed.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] for a missing date, a detail that is too long, or a
+	 *  library that cannot be saved.
+	 */
+	detailsSet: (id: string, details: Details, used: number[], options?: InvokeOptions) => typedError<Details, LibraryError>(__TAURI_INVOKE("details_set", { id, details, used }, options)),
+	/**  Closes an import without adding anything, and stops checking it. */
+	importCancel: (batch: number, options?: InvokeOptions) => __TAURI_INVOKE<void>("import_cancel", { batch }, options),
+	/**
+	 *  Reads each recording of an import not yet checked: its kind, the FFmpeg
+	 *  probe and its content, and whether the library has it already.
+	 *  [`ImportProgress`] reports each one. Gives the whole import when done.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the import has closed or the library cannot be read.
+	 */
+	importCheck: (batch: number, options?: InvokeOptions) => typedError<ImportBatch_Serialize, LibraryError>(__TAURI_INVOKE("import_check", { batch }, options)),
+	/**
+	 *  Opens the Windows picker for recordings or a folder of them. Nothing
+	 *  when the person cancels.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the picker stopped.
+	 */
+	importChoose: (source: ImportSource, options?: InvokeOptions) => typedError<ImportBatch_Serialize | null, LibraryError>(__TAURI_INVOKE("import_choose", { source }, options)),
+	/**
+	 *  The preacher and church given last time, the languages, and the usual
+	 *  language and speed, for a new import.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be opened or read.
+	 */
+	importDefaults: (options?: InvokeOptions) => typedError<ImportDefaults, LibraryError>(__TAURI_INVOKE("import_defaults", undefined, options)),
+	/**
+	 *  Adds the chosen recordings as new sermons, with their details, then
+	 *  starts processing them or leaves them waiting. All are added, or none.
+	 *  A recording the library already has is left out.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] for a missing title or date, a recording that cannot be
+	 *  added, or a library that cannot be saved.
+	 */
+	importStart: (request: ImportRequest, options?: InvokeOptions) => typedError<ImportDone, LibraryError>(__TAURI_INVOKE("import_start", { request }, options)),
+	/**
+	 *  Stops a recording's processing, keeping what is done.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when it is not being processed.
+	 */
+	jobCancel: (id: string, options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_cancel", { id }, options)),
+	/**
+	 *  What the queue holds now.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when Sermon Studio is closing.
+	 */
+	jobList: (options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_list", undefined, options)),
+	/**
+	 *  Pauses a recording's processing, keeping what is done.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when it is not being processed.
+	 */
+	jobPause: (id: string, options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_pause", { id }, options)),
+	/**
+	 *  Carries on with a paused recording.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when Sermon Studio is closing.
+	 */
+	jobResume: (id: string, options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_resume", { id }, options)),
+	/**
+	 *  Processes the recordings named, and only them, in that order. Each
+	 *  waits for its turn; one already waiting or running is left as it is,
+	 *  and a paused one carries on.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when Sermon Studio is closing.
+	 */
+	jobStart: (ids: string[], options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_start", { ids }, options)),
+	/**
 	 *  How many sermons each sidebar filter holds.
 	 * 
 	 *  # Errors
@@ -21,17 +123,88 @@ export const commands = {
 	/**
 	 *  One page of the Library list.
 	 * 
-	 *  `filter` is the sidebar choice and `query` the words in the search box
-	 *  (each matches the start of a word in the title, details or file name).
-	 *  Pass the page's `next` as `after` for the page after it.
+	 *  `filter` is the sidebar choice, `query` the words in the search box and
+	 *  `sort` the order. Each word matches the start of a word in the title,
+	 *  the details, the recording's file name or a line of the transcript; a
+	 *  row found by its transcript carries that line. Pass the page's `next` as
+	 *  `after` for the page after it.
 	 * 
 	 *  # Errors
 	 * 
 	 *  [`LibraryError`] if the library cannot be opened or read.
 	 */
-	libraryList: (filter: LibraryFilter, query: string, after: LibraryCursor | null, limit: number, options?: InvokeOptions) => typedError<LibraryPage_Serialize, LibraryError>(__TAURI_INVOKE("library_list", { filter, query, after, limit }, options)),
+	libraryList: (filter: LibraryFilter, query: string, sort: LibrarySort, after: LibraryCursor | null, limit: number, options?: InvokeOptions) => typedError<LibraryPage_Serialize, LibraryError>(__TAURI_INVOKE("library_list", { filter, query, sort, after, limit }, options)),
+	/**
+	 *  The sermon to carry on with: the one most recently changed that has
+	 *  boundaries to check or a transcript to review. Nothing when there is none.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be opened or read.
+	 */
+	libraryNextUp: (options?: InvokeOptions) => typedError<NextUp_Serialize | null, LibraryError>(__TAURI_INVOKE("library_next_up", undefined, options)),
+	/**
+	 *  Asks for a model pack and installs it: a pack must be signed by the
+	 *  Sermon Studio publisher and hold only pinned model files. Until the
+	 *  publisher key exists (Phase 4) every pack is refused as unsigned.
+	 *  `None` when the person cancelled.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the install stopped.
+	 */
+	modelImportPack: (options?: InvokeOptions) => typedError<PackOutcome | null, LibraryError>(__TAURI_INVOKE("model_import_pack", undefined, options)),
+	/**
+	 *  Asks for the recording, checks it is the same one, points the sermon at
+	 *  it and carries on processing.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or saved.
+	 */
+	projectFindRecording: (id: string, options?: InvokeOptions) => typedError<FindOutcome | null, LibraryError>(__TAURI_INVOKE("project_find_recording", { id }, options)),
+	/**
+	 *  Removes sermons from the Library. Their recordings and files are kept,
+	 *  and `project_restore` puts them back. All are removed, or none.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be saved, or a sermon is not in it.
+	 */
+	projectRemove: (ids: string[], options?: InvokeOptions) => typedError<LibraryUpdate, LibraryError>(__TAURI_INVOKE("project_remove", { ids }, options)),
+	/**
+	 *  Puts removed sermons back in the Library. All are put back, or none.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be saved, or a sermon is not in it.
+	 */
+	projectRestore: (ids: string[], options?: InvokeOptions) => typedError<LibraryUpdate, LibraryError>(__TAURI_INVOKE("project_restore", { ids }, options)),
+	/**
+	 *  Saves a report for support about this sermon's processing, where the
+	 *  person chooses. `None` when the person cancelled.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the report could not be made or saved.
+	 */
+	projectSaveReport: (id: string, options?: InvokeOptions) => typedError<ReportSaved | null, LibraryError>(__TAURI_INVOKE("project_save_report", { id }, options)),
+	/**
+	 *  A sermon's page: its title, status and, when processing failed, why.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or has no such sermon.
+	 */
+	projectView: (id: string, options?: InvokeOptions) => typedError<SermonView_Serialize, LibraryError>(__TAURI_INVOKE("project_view", { id }, options)),
 	/**  Logs a problem in the interface. */
 	reportProblem: (problem: InterfaceProblem, options?: InvokeOptions) => __TAURI_INVOKE<void>("report_problem", { problem }, options),
+	/**
+	 *  Asks for a folder to put new recordings' folders in. Gives the folder to
+	 *  show in Settings, which saves it with the rest; `None` when the person
+	 *  cancelled.
+	 */
+	settingsChooseOutput: (options?: InvokeOptions) => typedError<string | null, LibraryError>(__TAURI_INVOKE("settings_choose_output", undefined, options)),
 	/**
 	 *  The saved settings.
 	 * 
@@ -41,18 +214,45 @@ export const commands = {
 	 */
 	settingsGet: (options?: InvokeOptions) => typedError<Settings, LibraryError>(__TAURI_INVOKE("settings_get", undefined, options)),
 	/**
-	 *  Saves the settings and tells every window.
+	 *  Saves every setting, one row each, and tells every window. Recognition
+	 *  settings apply from the next recording recognised.
 	 * 
 	 *  # Errors
 	 * 
-	 *  [`LibraryError`] if the library cannot be opened or saved.
+	 *  [`LibraryError`] for an output folder that is not a whole folder path,
+	 *  or if the library cannot be opened or saved.
 	 */
 	settingsSet: (settings: Settings, options?: InvokeOptions) => typedError<Settings, LibraryError>(__TAURI_INVOKE("settings_set", { settings }, options)),
+	/**
+	 *  Checks FFmpeg's and the speech model's files against their pins now
+	 *  (Check the files). Takes a few seconds.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the check stopped.
+	 */
+	setupCheck: (options?: InvokeOptions) => typedError<SetupStatus, LibraryError>(__TAURI_INVOKE("setup_check", undefined, options)),
+	/**
+	 *  What Settings shows about FFmpeg, the speech model and the processor.
+	 *  Only looks; hashes nothing.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the look stopped.
+	 */
+	setupStatus: (options?: InvokeOptions) => typedError<SetupStatus, LibraryError>(__TAURI_INVOKE("setup_status", undefined, options)),
 };
 
 /** Events */
 export const events = {
 	appFailed: makeEvent<AppFailed, AppFailed>("app-failed"),
+	importDragging: makeEvent<ImportDragging, ImportDragging>("import-dragging"),
+	importOffered: makeEvent<ImportOffered_Serialize, ImportOffered_Deserialize>("import-offered"),
+	importProgress: makeEvent<ImportProgress_Serialize, ImportProgress_Deserialize>("import-progress"),
+	jobChanged: makeEvent<JobChanged_Serialize, JobChanged_Deserialize>("job-changed"),
+	jobFailed: makeEvent<JobFailed, JobFailed>("job-failed"),
+	jobFinished: makeEvent<JobFinished, JobFinished>("job-finished"),
+	jobProgress: makeEvent<JobProgress_Serialize, JobProgress_Deserialize>("job-progress"),
 	libraryChanged: makeEvent<LibraryChanged, LibraryChanged>("library-changed"),
 	settingsChanged: makeEvent<SettingsChanged, SettingsChanged>("settings-changed"),
 };
@@ -76,6 +276,265 @@ export type Appearance = {
 	reducedMotion: boolean,
 };
 
+/**  One of the recording details. */
+export type DetailField = "title" | "church" | "preacher" | "serviceDate" | "passage" | "series" | "topics";
+
+/**  The recording details, as the sheet edits them. */
+export type Details = {
+	title: string,
+	church: string,
+	preacher: string,
+	/**  `YYYY-MM-DD`. */
+	serviceDate: string,
+	passage: string,
+	series: string,
+	topics: string,
+};
+
+/**  Where recognition runs. */
+export type DeviceChoice = 
+/**  The graphics card when one can be used, else the processor. */
+"auto" | 
+/**  The processor only. */
+"processor";
+
+/**  Why processing stopped, and what can be done. */
+export type Failure = {
+	/**  What went wrong, in words for a volunteer. */
+	message: string,
+	/**  The recording is not where it was: Find the recording. */
+	recordingMissing: boolean,
+	/**  The recording's file name (not its folder). */
+	recordingName: string,
+};
+
+/**  Where files go. */
+export type FileSettings = {
+	/**
+	 *  The folder each new recording's folder is made in. Empty for the
+	 *  usual one (`Documents\SermonStudio\output`).
+	 */
+	outputFolder: string,
+};
+
+/**  What Find the recording did. */
+export type FindOutcome = {
+	found: boolean,
+	/**  In words for a volunteer. */
+	message: string,
+};
+
+/**  A detail heard in the recording. */
+export type Heard = {
+	/**  Its number in this list, to say which was used. */
+	id: number,
+	field: DetailField,
+	value: string,
+	/**  When it was said, as on a clock: "12:34". */
+	time: string,
+	/**  The same in words for screen readers. */
+	spokenTime: string,
+	/**  The words of the line it was said in. */
+	said: string,
+};
+
+/**  The recordings one import holds. */
+export type ImportBatch = ImportBatch_Serialize | ImportBatch_Deserialize;
+
+/**  The recordings one import holds. */
+export type ImportBatch_Deserialize = {
+	id: number,
+	items: ImportItem_Deserialize[],
+	/**  The folder's name, when a folder was chosen or dropped. */
+	folder?: string | null,
+	/**  Files left out because they are not recordings. */
+	skipped: number,
+	/**  More recordings were there than one import holds. */
+	more: boolean,
+};
+
+/**  The recordings one import holds. */
+export type ImportBatch_Serialize = {
+	id: number,
+	items: ImportItem_Serialize[],
+	/**  The folder's name, when a folder was chosen or dropped. */
+	folder: string | null,
+	/**  Files left out because they are not recordings. */
+	skipped: number,
+	/**  More recordings were there than one import holds. */
+	more: boolean,
+};
+
+/**  The details the person gave one recording. */
+export type ImportChoice = {
+	/**  The item's id in the batch. */
+	id: number,
+	title: string,
+	/**  `YYYY-MM-DD`. */
+	serviceDate: string,
+	passage: string,
+};
+
+/**  What the sheet starts with. */
+export type ImportDefaults = {
+	/**  The preacher given last time. */
+	preacher: string,
+	/**  The church given last time. */
+	church: string,
+	/**  The usual language's code. */
+	language: string,
+	languages: Language[],
+	speed: Speed,
+};
+
+/**  What an import did. */
+export type ImportDone = {
+	/**  The new sermons' ids, in the order asked for. */
+	added: string[],
+	/**  Recordings left out because the library had them by then. */
+	alreadyThere: number,
+	/**  Whether they were handed on for processing. */
+	processing: boolean,
+	/**  The `libraryChanged` event sent for it. */
+	sequence: number,
+};
+
+/**  Something is being dragged over the window (`over`), or not any more. */
+export type ImportDragging = {
+	sequence: number,
+	over: boolean,
+};
+
+/**  One recording in the import sheet. */
+export type ImportItem = ImportItem_Serialize | ImportItem_Deserialize;
+
+/**  One recording in the import sheet. */
+export type ImportItem_Deserialize = {
+	/**  Its number in this import. */
+	id: number,
+	/**  The file name. */
+	name: string,
+	/**
+	 *  Size, length and kind once checked: "1.8 GB · 1 hr 28 min · video
+	 *  with stereo sound".
+	 */
+	about: string,
+	state: ImportState,
+	/**  Why it cannot be added, in plain words. Empty when it can. */
+	message: string,
+	/**  The title guessed from the file name. */
+	title: string,
+	/**  The service date found in the file name, as `YYYY-MM-DD`. */
+	date?: string | null,
+	/**
+	 *  When the file was last changed, in milliseconds since 1970, for the
+	 *  interface to turn into a local date when the name has none.
+	 */
+	modifiedMs?: number | null,
+};
+
+/**  One recording in the import sheet. */
+export type ImportItem_Serialize = {
+	/**  Its number in this import. */
+	id: number,
+	/**  The file name. */
+	name: string,
+	/**
+	 *  Size, length and kind once checked: "1.8 GB · 1 hr 28 min · video
+	 *  with stereo sound".
+	 */
+	about: string,
+	state: ImportState,
+	/**  Why it cannot be added, in plain words. Empty when it can. */
+	message: string,
+	/**  The title guessed from the file name. */
+	title: string,
+	/**  The service date found in the file name, as `YYYY-MM-DD`. */
+	date: string | null,
+	/**
+	 *  When the file was last changed, in milliseconds since 1970, for the
+	 *  interface to turn into a local date when the name has none.
+	 */
+	modifiedMs: number | null,
+};
+
+/**  Recordings were dropped on the window. Open the import sheet for them. */
+export type ImportOffered = ImportOffered_Serialize | ImportOffered_Deserialize;
+
+/**  Recordings were dropped on the window. Open the import sheet for them. */
+export type ImportOffered_Deserialize = {
+	sequence: number,
+	batch: ImportBatch_Deserialize,
+};
+
+/**  Recordings were dropped on the window. Open the import sheet for them. */
+export type ImportOffered_Serialize = {
+	sequence: number,
+	batch: ImportBatch_Serialize,
+};
+
+/**  One recording in an import has been checked. */
+export type ImportProgress = ImportProgress_Serialize | ImportProgress_Deserialize;
+
+/**  One recording in an import has been checked. */
+export type ImportProgress_Deserialize = {
+	sequence: number,
+	batch: number,
+	item: ImportItem_Deserialize,
+	/**  How many are checked so far. */
+	done: number,
+	total: number,
+};
+
+/**  One recording in an import has been checked. */
+export type ImportProgress_Serialize = {
+	sequence: number,
+	batch: number,
+	item: ImportItem_Serialize,
+	/**  How many are checked so far. */
+	done: number,
+	total: number,
+};
+
+/**  What to add, and how. */
+export type ImportRequest = {
+	batch: number,
+	/**  The recordings to add, with their details. */
+	items: ImportChoice[],
+	preacher: string,
+	church: string,
+	recognition: Recognition,
+	/**  Start processing (true), or add without processing (false). */
+	process: boolean,
+};
+
+/**  What to open the picker for. */
+export type ImportSource = 
+/**  One or more recordings. */
+"files" | 
+/**  Every recording in one folder. */
+"folder";
+
+/**
+ *  How far a recording in the sheet has been checked, and whether it can
+ *  be added.
+ */
+export type ImportState = 
+/**  Not read yet. */
+"checking" | 
+/**  Can be added. */
+"ready" | 
+/**  The library already has it, or it was chosen twice. */
+"alreadyThere" | 
+/**  Not a kind of file Sermon Studio reads. */
+"unsupported" | 
+/**  Damaged, or has no sound. */
+"damaged" | 
+/**  Gone, or cannot be opened. */
+"missing" | 
+/**  Something else stopped the check; the message says what. */
+"problem";
+
 /**
  *  Something went wrong in the interface. Only the kind of error and where
  *  in the interface's code it happened are sent, never the words on screen.
@@ -85,6 +544,146 @@ export type InterfaceProblem = {
 	kind: string,
 	/**  The file and line in the interface's code, such as `app.js:12`. */
 	location: string,
+};
+
+/**  A recording's place in the queue changed. */
+export type JobChanged = JobChanged_Serialize | JobChanged_Deserialize;
+
+/**  A recording's place in the queue changed. */
+export type JobChanged_Deserialize = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	phase: JobPhase,
+	/**  Why it is being tried again, for [`JobPhase::Retrying`]. */
+	message?: string | null,
+};
+
+/**  A recording's place in the queue changed. */
+export type JobChanged_Serialize = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	phase: JobPhase,
+	/**  Why it is being tried again, for [`JobPhase::Retrying`]. */
+	message: string | null,
+};
+
+/**  A recording could not be processed. */
+export type JobFailed = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	/**  What went wrong, in words for a volunteer. */
+	message: string,
+};
+
+/**  A recording's processing finished. */
+export type JobFinished = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	/**  What its row now says: "Boundaries to check". */
+	status: string,
+};
+
+/**  One recording the queue holds. */
+export type JobItem = JobItem_Serialize | JobItem_Deserialize;
+
+/**  One recording the queue holds. */
+export type JobItem_Deserialize = {
+	project: string,
+	/**  [`JobPhase::Waiting`], [`JobPhase::Running`] or [`JobPhase::Paused`]. */
+	phase: JobPhase,
+	/**  The step, in words, once it has started. */
+	step?: string | null,
+	percent?: number | null,
+	secondsLeft?: number | null,
+};
+
+/**  One recording the queue holds. */
+export type JobItem_Serialize = {
+	project: string,
+	/**  [`JobPhase::Waiting`], [`JobPhase::Running`] or [`JobPhase::Paused`]. */
+	phase: JobPhase,
+	/**  The step, in words, once it has started. */
+	step: string | null,
+	percent: number | null,
+	secondsLeft: number | null,
+};
+
+/**  What the queue holds, in the order the recordings were started. */
+export type JobList = JobList_Serialize | JobList_Deserialize;
+
+/**  What the queue holds, in the order the recordings were started. */
+export type JobList_Deserialize = {
+	jobs: JobItem_Deserialize[],
+	/**  The last job event's sequence: the list is up to date with it. */
+	sequence: number,
+};
+
+/**  What the queue holds, in the order the recordings were started. */
+export type JobList_Serialize = {
+	jobs: JobItem_Serialize[],
+	/**  The last job event's sequence: the list is up to date with it. */
+	sequence: number,
+};
+
+/**  Where a recording is in the queue, as the interface shows it. */
+export type JobPhase = 
+/**  Waiting for its turn. */
+"waiting" | 
+/**  Being processed. */
+"running" | 
+/**  A file was busy; it is tried again shortly. */
+"retrying" | 
+/**  Paused by a person; what was done is kept. */
+"paused" | 
+/**  Stopped by a person; what was done is kept. */
+"stopped" | 
+/**  Stopped because the app is closing; it carries on at the next start. */
+"interrupted";
+
+/**  How far a recording's processing has got. */
+export type JobProgress = JobProgress_Serialize | JobProgress_Deserialize;
+
+/**  How far a recording's processing has got. */
+export type JobProgress_Deserialize = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	/**  The step, in words: "Listening to the service". */
+	step: string,
+	/**  Of that step, 0 to 100, when it is known. */
+	percent?: number | null,
+	/**
+	 *  About how many seconds the step has left, once there is enough to
+	 *  judge.
+	 */
+	secondsLeft?: number | null,
+};
+
+/**  How far a recording's processing has got. */
+export type JobProgress_Serialize = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	/**  The step, in words: "Listening to the service". */
+	step: string,
+	/**  Of that step, 0 to 100, when it is known. */
+	percent: number | null,
+	/**
+	 *  About how many seconds the step has left, once there is enough to
+	 *  judge.
+	 */
+	secondsLeft: number | null,
+};
+
+/**  A language the speech engine can listen for. */
+export type Language = {
+	/**  An ISO 639-1 code, or `auto` to let the engine work it out. */
+	code: string,
+	name: string,
 };
 
 /**  Something in the Library changed. Read the list and the counts again. */
@@ -98,6 +697,8 @@ export type LibraryCounts = {
 	needsYou: number,
 	working: number,
 	published: number,
+	/**  Removed from the Library, and kept so they can be put back. */
+	removed: number,
 	/**  As in [`LibraryPage::sequence`]. */
 	sequence: number,
 };
@@ -126,10 +727,15 @@ export type LibraryFilter =
 /**  Part way through processing. */
 "working" | 
 /**  Published. */
-"published";
+"published" | 
+/**  Removed from the Library, and kept so they can be put back. */
+"removed";
 
 /**  One row of the Library list. */
-export type LibraryItem = {
+export type LibraryItem = LibraryItem_Serialize | LibraryItem_Deserialize;
+
+/**  One row of the Library list. */
+export type LibraryItem_Deserialize = {
 	/**  The project's id. */
 	id: string,
 	/**  The sermon title, or the recording's file name when there is none. */
@@ -142,6 +748,56 @@ export type LibraryItem = {
 	status: string,
 	/**  How the status reads at a glance. */
 	tone: StatusTone,
+	/**
+	 *  How far the step being worked on now has got, from 0 to 100, when it
+	 *  is known. The status words say the same.
+	 */
+	percent?: number | null,
+	/**
+	 *  The transcript line the search found, when the words were not in the
+	 *  title or details.
+	 */
+	line?: LibraryLine | null,
+};
+
+/**  One row of the Library list. */
+export type LibraryItem_Serialize = {
+	/**  The project's id. */
+	id: string,
+	/**  The sermon title, or the recording's file name when there is none. */
+	title: string,
+	/**  Date, preacher and length, joined by " · ". */
+	details: string,
+	/**  The month heading this row sits under, such as "November 2026". */
+	month: string,
+	/**  What the row's status says. */
+	status: string,
+	/**  How the status reads at a glance. */
+	tone: StatusTone,
+	/**
+	 *  How far the step being worked on now has got, from 0 to 100, when it
+	 *  is known. The status words say the same.
+	 */
+	percent: number | null,
+	/**
+	 *  The transcript line the search found, when the words were not in the
+	 *  title or details.
+	 */
+	line: LibraryLine | null,
+};
+
+/**  The transcript line a search found, to open the sermon at. */
+export type LibraryLine = {
+	/**  The line (cue) to open at. */
+	cue: string,
+	/**  The section of the sermon it is in. */
+	cut: string,
+	/**  When the line starts, as on a clock: "12:34", or "1:02:03". */
+	time: string,
+	/**  The same time in words for screen readers: "12 min 34 sec". */
+	spokenTime: string,
+	/**  The line, shortened around the found words. */
+	parts: LinePart[],
 };
 
 /**  A page of the Library list. */
@@ -149,10 +805,17 @@ export type LibraryPage = LibraryPage_Serialize | LibraryPage_Deserialize;
 
 /**  A page of the Library list. */
 export type LibraryPage_Deserialize = {
-	/**  The rows, most recently changed first. */
-	items: LibraryItem[],
+	/**  The rows, in the order asked for. */
+	items: LibraryItem_Deserialize[],
 	/**  Where the next page starts, or nothing on the last page. */
 	next?: LibraryCursor | null,
+	/**  How many rows the whole list has, on every page. */
+	total: number,
+	/**
+	 *  The search words are in nearly every transcript, so only titles and
+	 *  details were searched.
+	 */
+	linesSkipped: boolean,
 	/**
 	 *  The event sequence this page is up to date with. A `libraryChanged`
 	 *  event with a higher number means the page should be read again.
@@ -162,16 +825,92 @@ export type LibraryPage_Deserialize = {
 
 /**  A page of the Library list. */
 export type LibraryPage_Serialize = {
-	/**  The rows, most recently changed first. */
-	items: LibraryItem[],
+	/**  The rows, in the order asked for. */
+	items: LibraryItem_Serialize[],
 	/**  Where the next page starts, or nothing on the last page. */
 	next: LibraryCursor | null,
+	/**  How many rows the whole list has, on every page. */
+	total: number,
+	/**
+	 *  The search words are in nearly every transcript, so only titles and
+	 *  details were searched.
+	 */
+	linesSkipped: boolean,
 	/**
 	 *  The event sequence this page is up to date with. A `libraryChanged`
 	 *  event with a higher number means the page should be read again.
 	 */
 	sequence: number,
 };
+
+/**  How the Library list is ordered. */
+export type LibrarySort = 
+/**  Service date, newest first. Rows sit under month headings. */
+"newest" | 
+/**  Service date, oldest first. Rows sit under month headings. */
+"oldest" | 
+/**  Most recently changed first. */
+"changed" | 
+/**  Title, A to Z. */
+"title";
+
+/**  What a remove or put-back did. */
+export type LibraryUpdate = {
+	/**  How many sermons it changed. */
+	count: number,
+	/**  The `libraryChanged` event sent for it. */
+	sequence: number,
+};
+
+/**  A piece of a transcript line; the words the search found are `marked`. */
+export type LinePart = {
+	text: string,
+	marked: boolean,
+};
+
+/**  The sermon to carry on with, shown above the list. */
+export type NextUp = NextUp_Serialize | NextUp_Deserialize;
+
+/**  The sermon to carry on with, shown above the list. */
+export type NextUp_Deserialize = {
+	item: LibraryItem_Deserialize,
+	/**  What there is to do, in a sentence. */
+	what: string,
+};
+
+/**  The sermon to carry on with, shown above the list. */
+export type NextUp_Serialize = {
+	item: LibraryItem_Serialize,
+	/**  What there is to do, in a sentence. */
+	what: string,
+};
+
+/**  What importing a model pack did. */
+export type PackOutcome = {
+	installed: boolean,
+	/**  In words for a volunteer. */
+	message: string,
+};
+
+/**  One part, and what to say about it. */
+export type PartStatus = {
+	readiness: Readiness,
+	/**  In words for a volunteer. */
+	words: string,
+};
+
+/**  How ready one part is. */
+export type Readiness = 
+/**  There, and its files were checked this session and are unchanged. */
+"checked" | 
+/**  There, with the right sizes. It is checked before each use. */
+"found" | 
+/**  Not there. */
+"missing" | 
+/**  There, but not the files Sermon Studio trusts. */
+"changed" | 
+/**  This computer cannot use it. */
+"notSupported";
 
 /**  How far the interface has got. */
 export type ReadyMark = 
@@ -180,9 +919,78 @@ export type ReadyMark =
 /**  The first page of the Library list is on screen. */
 "libraryShown";
 
+/**  How to recognise the recordings. */
+export type Recognition = {
+	/**  A code from [`ImportDefaults::languages`]. */
+	language: string,
+	speed: Speed,
+};
+
+/**
+ *  How recordings are recognised, unless a recording was given its own
+ *  speed when it was imported.
+ */
+export type RecognitionSettings = {
+	speed: Speed,
+	device: DeviceChoice,
+	/**
+	 *  Processor threads; 0 for as many as suit this computer (one fewer
+	 *  than it has). More than that is held to it when recognition starts.
+	 */
+	threads: number,
+};
+
+/**  A report was saved. */
+export type ReportSaved = {
+	/**  The report's file name (not its folder). */
+	fileName: string,
+};
+
+/**  The details sheet's contents. */
+export type SermonDetails = {
+	details: Details,
+	/**  Details heard in the recording, in the order they were said. */
+	heard: Heard[],
+};
+
+/**  A sermon, for its page. */
+export type SermonView = SermonView_Serialize | SermonView_Deserialize;
+
+/**  A sermon, for its page. */
+export type SermonView_Deserialize = {
+	id: string,
+	title: string,
+	/**  "29 November 2026 · Preacher One", as in the Library. */
+	details: string,
+	/**  "Boundaries to check", as in the Library. */
+	status: string,
+	tone: StatusTone,
+	/**  Its processing stopped at a working step and has not finished. */
+	unfinished: boolean,
+	/**  Set when processing failed. */
+	failure?: Failure | null,
+};
+
+/**  A sermon, for its page. */
+export type SermonView_Serialize = {
+	id: string,
+	title: string,
+	/**  "29 November 2026 · Preacher One", as in the Library. */
+	details: string,
+	/**  "Boundaries to check", as in the Library. */
+	status: string,
+	tone: StatusTone,
+	/**  Its processing stopped at a working step and has not finished. */
+	unfinished: boolean,
+	/**  Set when processing failed. */
+	failure: Failure | null,
+};
+
 /**  Every setting the interface uses. */
 export type Settings = {
 	appearance: Appearance,
+	recognition: RecognitionSettings,
+	files: FileSettings,
 };
 
 /**  The settings changed, perhaps in another window. */
@@ -190,6 +998,26 @@ export type SettingsChanged = {
 	sequence: number,
 	settings: Settings,
 };
+
+/**  What Settings shows about this computer. */
+export type SetupStatus = {
+	/**  The audio and video tool (FFmpeg). */
+	ffmpeg: PartStatus,
+	/**  The speech recognition model. */
+	model: PartStatus,
+	/**  Whether the processor can run the speech engine (it needs AVX2). */
+	processor: PartStatus,
+	/**
+	 *  The most threads recognition uses here: one fewer than the computer
+	 *  has.
+	 */
+	mostThreads: number,
+	/**  Where new recordings' folders go when the settings name no folder. */
+	usualOutputFolder: string,
+};
+
+/**  Speed or accuracy, as in the recognition settings. */
+export type Speed = "faster" | "balanced" | "mostAccurate";
 
 /**  How a status reads at a glance. Always shown with its words and an icon. */
 export type StatusTone = 

@@ -1,5 +1,7 @@
 <!--
-  The sidebar: the Library filters with their counts, the privacy note,
+  The sidebar: Import a service, the Library filters with their counts
+  (Recently removed last),
+  the privacy note,
   Settings and Help. One of the F6 regions. Under 820 px wide it is a drawer
   that the top bar's menu button opens.
 -->
@@ -14,24 +16,32 @@
 		counts: LibraryCounts | null;
 		open: boolean;
 		onfilter: (filter: LibraryFilter) => void;
+		onimport?: () => void;
 		onsettings: () => void;
 		onhelp: () => void;
 		onclose: () => void;
 	}
 
-	let { filter, counts, open, onfilter, onsettings, onhelp, onclose }: Props = $props();
+	let { filter, counts, open, onfilter, onimport, onsettings, onhelp, onclose }: Props = $props();
 
 	const FILTERS: { id: LibraryFilter; icon: IconName; count: keyof LibraryCounts }[] = [
 		{ id: 'all', icon: 'library', count: 'all' },
 		{ id: 'needsYou', icon: 'todo', count: 'needsYou' },
 		{ id: 'working', icon: 'activity', count: 'working' },
-		{ id: 'published', icon: 'done', count: 'published' }
+		{ id: 'published', icon: 'done', count: 'published' },
+		{ id: 'removed', icon: 'undo', count: 'removed' }
 	];
 
 	const number = new Intl.NumberFormat('en-GB');
 </script>
 
 <nav class="side" class:open data-region tabindex="-1" aria-label="Library">
+	{#if onimport}
+		<button type="button" class="nav import" onclick={onimport}>
+			<Icon name="import" />
+			<span class="t">Import a service</span>
+		</button>
+	{/if}
 	<h2 class="heading">Library</h2>
 	<ul>
 		{#each FILTERS as f (f.id)}
@@ -120,6 +130,12 @@
 	}
 	.nav:hover {
 		background: var(--sunken);
+	}
+	.import {
+		margin-bottom: var(--space-1);
+		border: 1px solid var(--border-strong);
+		background: var(--surface);
+		font-weight: 600;
 	}
 	.nav[aria-current='page'] {
 		background: var(--surface);

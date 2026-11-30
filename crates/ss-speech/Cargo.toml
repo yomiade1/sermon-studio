@@ -21,17 +21,26 @@ whisper-cuda = ["whisper", "whisper-rs/cuda"]
 
 [dependencies]
 ss-core = { path = "../ss-core" }
+ed25519-dalek.workspace = true
+fs4.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
+thread-priority.workspace = true
 tracing.workspace = true
 whisper-rs = { workspace = true, optional = true }
+zip.workspace = true
 
 [dev-dependencies]
 claxon.workspace = true
 hound.workspace = true
-serde_json.workspace = true
 tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# tests/offline.rs: forbid sockets in the kernel while recognition runs.
+libc.workspace = true
+seccompiler.workspace = true
 
 [[example]]
 # The benchmark's whisper.cpp runner, driven by tools/bench/speech/bench.py.

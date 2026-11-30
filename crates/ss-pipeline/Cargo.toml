@@ -9,7 +9,25 @@ authors.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+# The real-engine smoke test (tests/whisper_smoke.rs).
+whisper = ["ss-speech/whisper"]
+
 [dependencies]
+ss-core = { path = "../ss-core" }
+ss-media = { path = "../ss-media" }
+ss-speech = { path = "../ss-speech" }
+ss-store = { path = "../ss-store" }
+regex = "1.13"
+serde = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+claxon = { workspace = true }
+rusqlite = { workspace = true }
 
 [lints]
 workspace = true

@@ -3,12 +3,17 @@
 //! Requests arrive on a channel. Consecutive change requests are batched
 //! into one transaction, each in its own savepoint, so one refused change
 //! does not undo its neighbours; every request is acknowledged after the
-//! commit. Edits commit with `synchronous = NORMAL`; a request marked
-//! [`Durability::Full`] (a stage boundary) commits with a full sync, and so
-//! does closing the store.
+//! commit. Every batch commits with `synchronous = NORMAL`, so no save waits
+//! for the disk. A request marked [`Durability::Full`] (a stage boundary) is
+//! acknowledged only once the flusher thread has synced the WAL after the
+//! commit, which is as safe from a power cut as `synchronous = FULL` (see
+//! [`crate::flush`] for why). Closing the store commits with a full sync.
 
-use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TryRecvError};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{
+    self, Receiver, RecvTimeoutError, SendError, Sender, SyncSender, TryRecvError,
+};
 use std::time::Duration;
 
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
@@ -16,17 +21,22 @@ use ss_core::json::{self, Value};
 use ss_core::{SermonMetadata, Stage};
 
 use crate::error::{Result, StoreError};
+use crate::flush::{self, Shared};
 use crate::legacy::shape::Shape;
+use crate::pipeline::{self, JobChoice, Line, NewCut, RecognisedCue};
 use crate::schema::{self, now_ms};
+use crate::sources::{self, NewProject};
 
 /// Most change requests committed in one transaction.
 const MAX_BATCH: usize = 256;
 
-/// How long the writer waits with nothing to do before it checkpoints.
+/// How long the writer waits with nothing to do before it asks the flusher
+/// to checkpoint.
 const IDLE: Duration = Duration::from_millis(250);
 
-/// WAL pages before SQLite checkpoints during a commit. The writer
-/// checkpoints when idle, so this is only a ceiling for long bursts.
+/// WAL pages before SQLite checkpoints during a commit. The flusher
+/// checkpoints when the writer is idle and every few seconds while it is
+/// busy, so this is only a ceiling for long bursts.
 pub(crate) const AUTOCHECKPOINT_PAGES: i64 = 4_000;
 
 /// How hard a commit holds on to the disk.
@@ -36,7 +46,8 @@ pub enum Durability {
     /// for the disk (`synchronous = NORMAL` in WAL mode).
     #[default]
     Normal,
-    /// A stage boundary: also safe from a power cut.
+    /// A stage boundary: also safe from a power cut. Committed like an
+    /// edit, and acknowledged once the WAL is synced.
     Full,
 }
 
@@ -59,7 +70,9 @@ pub enum Change {
     },
     /// A new stage.
     SetStage { project: String, stage: Stage },
-    /// Hides a project from the Library list, or shows it again.
+    /// Hides a project from the Library list, or shows it again. Hiding
+    /// records when (`removed_at_ms`), unless it was already hidden;
+    /// showing clears it.
     SetHidden { project: String, hidden: bool },
     /// Sets one setting.
     SetSetting { key: String, value: Value },
@@ -73,6 +86,85 @@ pub enum Change {
     /// Drops a project's oldest change-log entries beyond `keep`, except
     /// any a named version points at.
     CompactChanges { project: String, keep: i64 },
+    /// Saves one processing receipt (1.1.1 `processing_records[key]`),
+    /// replacing the one with the same key and keeping its position. Not
+    /// logged: a receipt says what the pipeline did, not what a person
+    /// changed, so it is never undone.
+    SetReceipt {
+        project: String,
+        key: String,
+        record: Value,
+    },
+    /// Where processing has got: the stage, the stage to carry on from
+    /// (1.1.1 `resume_stage`, set when it pauses, stops or fails) and the
+    /// error to show. Not logged: it records what the pipeline did.
+    SetJobStage {
+        project: String,
+        stage: Stage,
+        resume_stage: Option<Stage>,
+        error_message: Option<String>,
+    },
+    /// The service's lines as recognised: replaces that project's
+    /// `service_segments` rows, marks the service analysed and records the
+    /// working audio's length. Not logged.
+    SetServiceLines {
+        project: String,
+        lines: Vec<Line>,
+        duration_ms: Option<i64>,
+    },
+    /// Boundary proposals (1.1.1 `proposals`), and the first cut to make
+    /// from the best of them when the project has no cut yet. Not logged.
+    SetProposals {
+        project: String,
+        proposals: Value,
+        first_cut: Option<NewCut>,
+    },
+    /// A cut's transcript as recognised: replaces its cues and words, and
+    /// records the bounds it was made for. Refused with
+    /// [`StoreError::EditedText`] when a person edited any of its text.
+    /// Not logged.
+    SetCutTranscript {
+        project: String,
+        cut: String,
+        text_bounds: (i64, i64),
+        cues: Vec<RecognisedCue>,
+    },
+    /// The recording was found at another path with the same contents
+    /// (SHA-256). Not logged.
+    SetSource {
+        project: String,
+        path: String,
+        size: i64,
+        mtime_ns: i64,
+    },
+    /// Where this build writes a project's new files, when its own folder
+    /// may not be written (a 1.1.1 project). Not logged.
+    SetWorkFolder { project: String, folder: String },
+    /// The recording's length, from the working audio's sample count: the
+    /// one length every later step uses. Not logged.
+    SetDuration { project: String, duration_ms: i64 },
+    /// How to recognise the recording, kept for every later run. Not
+    /// logged.
+    SetJobChoice { project: String, choice: JobChoice },
+    /// Someone asked for the recording to be processed (`true`: a place at
+    /// the back of the line, kept if it has one), or it finished, failed or
+    /// was paused or stopped (`false`). Kept so the line survives closing
+    /// the app. Not logged.
+    RequestJob { project: String, requested: bool },
+    /// Adds a project for a new recording, queued and not yet processed.
+    /// Refused when the id or folder is taken or the details are not valid.
+    AddProject { project: NewProject },
+    /// Records where one detail came from (1.1.1 `metadata_evidence[field]`):
+    /// typed by a person (`"status": "manual"`) or heard in the recording
+    /// and chosen by a person (`"approved inference"`), replacing what was
+    /// kept for that field. Kept with the project's other 1.1.1 members, so
+    /// it writes back to `job_manifest.json`. Not logged: the details change
+    /// it goes with is.
+    SetMetadataEvidence {
+        project: String,
+        field: String,
+        evidence: Value,
+    },
 }
 
 /// What a request did: for each change, the change-log position it was
@@ -124,9 +216,110 @@ pub(crate) fn reply_pair<T>() -> (SyncSender<Result<T>>, Pending<T>) {
     (tx, Pending { rx })
 }
 
+/// How the writer is started: the connection the flusher checkpoints with,
+/// and the flush delay tests use to stand in for a slow disk.
+pub(crate) struct Setup {
+    pub(crate) checkpointer: Option<Connection>,
+    pub(crate) flush_delay: Duration,
+}
+
+/// Where the answers to [`Durability::Full`] requests go once committed.
+struct Flusher<'a> {
+    /// The flusher thread, or `None` if it could not start: the writer then
+    /// syncs and checkpoints itself, as before.
+    tx: Option<Sender<flush::Job>>,
+    wal: &'a Path,
+    delay: Duration,
+    shared: &'a Shared,
+}
+
+impl Flusher<'_> {
+    fn answer(&self, waiting: Vec<flush::Waiting>) {
+        if waiting.is_empty() {
+            return;
+        }
+        let job = flush::Job::Answer(waiting);
+        let job = match &self.tx {
+            Some(tx) => match tx.send(job) {
+                Ok(()) => return,
+                Err(SendError(job)) => job,
+            },
+            None => job,
+        };
+        // No flusher: sync here, so the answer still waits for the disk.
+        if let flush::Job::Answer(waiting) = job {
+            flush::answer(waiting, &flush::sync_wal(self.wal, self.delay));
+        }
+    }
+
+    /// Nothing to do for a while. Returns whether the writer should restart
+    /// the WAL now.
+    fn idle(&self, conn: &Connection, dirty: bool) -> bool {
+        if dirty {
+            match &self.tx {
+                Some(tx) if tx.send(flush::Job::Idle).is_ok() => {}
+                _ => {
+                    // Fold the WAL into the main file while nobody waits.
+                    if let Err(error) =
+                        conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()))
+                    {
+                        tracing::debug!(error = %error, "idle checkpoint skipped");
+                    }
+                }
+            }
+            return false;
+        }
+        self.shared.restart_wanted.swap(false, Ordering::AcqRel)
+    }
+}
+
 /// The writer thread's loop. Returns when asked to shut down or when every
-/// sender is gone.
-pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path::Path) {
+/// sender is gone, after the flusher has answered everything.
+pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &Path, setup: Setup) {
+    let wal = flush::wal_path(path);
+    let shared = Shared::default();
+    let mut shutdown = None;
+    std::thread::scope(|scope| {
+        let tx = setup.checkpointer.and_then(|checkpointer| {
+            let (tx, flush_rx) = mpsc::channel();
+            let (wal, shared, delay) = (&wal, &shared, setup.flush_delay);
+            match std::thread::Builder::new()
+                .name("ss-store-flusher".into())
+                .spawn_scoped(scope, move || {
+                    flush::run(&checkpointer, &flush_rx, wal, delay, shared);
+                }) {
+                Ok(_) => Some(tx),
+                Err(error) => {
+                    tracing::warn!(error = %error, "the flusher did not start; saving waits for the disk");
+                    None
+                }
+            }
+        });
+        let flusher = Flusher {
+            tx,
+            wal: &wal,
+            delay: setup.flush_delay,
+            shared: &shared,
+        };
+        shutdown = serve(&mut conn, rx, &flusher);
+        // Dropping the flusher's sender lets it answer what it holds and
+        // stop; the scope waits for it.
+    });
+    let result = close(&conn);
+    if let Some(reply) = shutdown {
+        let _ = reply.send(result);
+    }
+    drop(conn);
+    tracing::debug!(store = %path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), "store closed");
+}
+
+/// Serves requests until a shutdown (returned) or until every sender is
+/// gone.
+fn serve(
+    conn: &mut Connection,
+    rx: &Receiver<Request>,
+    flusher: &Flusher<'_>,
+) -> Option<SyncSender<Result<()>>> {
     let mut held: Option<Request> = None;
     let mut dirty = false;
     loop {
@@ -135,21 +328,18 @@ pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path
             None => match rx.recv_timeout(IDLE) {
                 Ok(r) => r,
                 Err(RecvTimeoutError::Timeout) => {
-                    if dirty {
-                        // Fold the WAL into the main file while nobody waits.
-                        if let Err(error) =
-                            conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()))
-                        {
-                            tracing::debug!(error = %error, "idle checkpoint skipped");
+                    if flusher.idle(conn, dirty) {
+                        // The flusher's checkpoint copied the whole WAL. The
+                        // next commit starts it again and syncs its header:
+                        // let that be this one, while nobody waits.
+                        if let Err(error) = restart_wal(conn) {
+                            tracing::debug!(error = %error, "WAL restart skipped");
                         }
-                        dirty = false;
                     }
+                    dirty = false;
                     continue;
                 }
-                Err(RecvTimeoutError::Disconnected) => {
-                    let _ = close(&conn);
-                    return;
-                }
+                Err(RecvTimeoutError::Disconnected) => return None,
             },
         };
         dirty = true;
@@ -174,11 +364,18 @@ pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path
                         Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
                     }
                 }
-                commit_batch(&mut conn, batch);
+                let waiting = commit_batch(conn, batch);
+                flusher.shared.commits.fetch_add(1, Ordering::AcqRel);
+                // This commit restarted the WAL if it was due.
+                flusher
+                    .shared
+                    .restart_wanted
+                    .store(false, Ordering::Release);
+                flusher.answer(waiting);
             }
             Request::Task { task, reply } => {
-                let result = with_full_sync(&conn, |_| Ok(())).and_then(|()| {
-                    let out = task(&mut conn);
+                let result = with_full_sync(conn, |_| Ok(())).and_then(|()| {
+                    let out = task(conn);
                     // A task writes a lot (an import); fold it in now, while
                     // its caller waits anyway, not during the next edit.
                     let _ = conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()));
@@ -186,17 +383,25 @@ pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path
                     out
                 });
                 dirty = false;
+                flusher.shared.restart_wanted.store(true, Ordering::Release);
                 let _ = reply.send(result);
             }
-            Request::Shutdown { reply } => {
-                let result = close(&conn);
-                let _ = reply.send(result);
-                drop(conn);
-                tracing::debug!(store = %path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), "store closed");
-                return;
-            }
+            Request::Shutdown { reply } => return Some(reply),
         }
     }
+}
+
+/// Starts the WAL again from the beginning after a checkpoint copied all of
+/// it, by rewriting one value with itself (`user_version`, which only this
+/// build sets). SQLite restarts the WAL at the first commit after such a
+/// checkpoint and syncs the new header; doing it here keeps that sync out
+/// of a person's save.
+fn restart_wal(conn: &mut Connection) -> Result<()> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    tx.pragma_update(None, "user_version", version)?;
+    tx.commit()?;
+    Ok(())
 }
 
 fn with_full_sync(conn: &Connection, f: impl FnOnce(&Connection) -> Result<()>) -> Result<()> {
@@ -213,13 +418,13 @@ fn close(conn: &Connection) -> Result<()> {
 
 type Item = (Vec<Change>, Durability, SyncSender<Result<Applied>>);
 
-fn commit_batch(conn: &mut Connection, batch: Vec<Item>) {
-    let full = batch.iter().any(|(_, d, _)| *d == Durability::Full);
+/// Commits a batch with `synchronous = NORMAL` and answers every request
+/// that need not wait for the disk: the [`Durability::Normal`] ones and any
+/// that failed. Returns the answers to the [`Durability::Full`] ones, to be
+/// sent once the WAL is synced (see [`crate::flush`]).
+fn commit_batch(conn: &mut Connection, batch: Vec<Item>) -> Vec<flush::Waiting> {
     let mut results: Vec<Result<Applied>> = Vec::with_capacity(batch.len());
     let outcome = (|| -> Result<()> {
-        if full {
-            conn.pragma_update(None, "synchronous", "FULL")?;
-        }
         let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         for (changes, _, _) in &batch {
             let mut sp = tx.savepoint()?;
@@ -237,13 +442,16 @@ fn commit_batch(conn: &mut Connection, batch: Vec<Item>) {
         tx.commit()?;
         Ok(())
     })();
-    if full {
-        let _ = conn.pragma_update(None, "synchronous", "NORMAL");
-    }
+    let mut waiting = Vec::new();
     match outcome {
         Ok(()) => {
-            for ((_, _, reply), result) in batch.into_iter().zip(results) {
-                let _ = reply.send(result);
+            for ((_, durability, reply), result) in batch.into_iter().zip(results) {
+                match (durability, result) {
+                    (Durability::Full, Ok(applied)) => waiting.push((reply, applied)),
+                    (_, result) => {
+                        let _ = reply.send(result);
+                    }
+                }
             }
         }
         Err(error) => {
@@ -254,6 +462,7 @@ fn commit_batch(conn: &mut Connection, batch: Vec<Item>) {
             }
         }
     }
+    waiting
 }
 
 fn apply_all(conn: &Connection, changes: &[Change]) -> Result<Applied> {
@@ -484,9 +693,16 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             Ok(Some(seq))
         }
         Change::SetHidden { project, hidden } => {
+            // A removal keeps the time it was first made; putting back
+            // clears it.
             let n = conn
-                .prepare_cached("UPDATE projects SET hidden = ?2 WHERE id = ?1")?
-                .execute(params![project, hidden])?;
+                .prepare_cached(
+                    "UPDATE projects SET
+                        removed_at_ms = CASE WHEN NOT ?2 THEN NULL WHEN hidden THEN removed_at_ms ELSE ?3 END,
+                        hidden = ?2
+                     WHERE id = ?1",
+                )?
+                .execute(params![project, hidden, now])?;
             if n == 0 {
                 return Err(StoreError::NotFound { what: "recording" });
             }
@@ -522,6 +738,114 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
                    AND seq NOT IN (SELECT change_seq FROM versions WHERE project = ?1)",
             )?
             .execute(params![project, (*keep).max(0)])?;
+            Ok(None)
+        }
+        Change::SetReceipt {
+            project,
+            key,
+            record,
+        } => {
+            let text_of = |k: &str| record.get(k).and_then(Value::as_str).map(str::to_owned);
+            // The same text form the importer stores.
+            let n = conn
+                .prepare_cached(
+                    "INSERT INTO receipts (project, key, position, status, input_fingerprint, record)
+                     SELECT ?1, ?2, (SELECT COALESCE(MAX(position), -1) + 1 FROM receipts WHERE project = ?1), ?3, ?4, ?5
+                     WHERE EXISTS (SELECT 1 FROM projects WHERE id = ?1)
+                     ON CONFLICT(project, key) DO UPDATE SET status = excluded.status,
+                       input_fingerprint = excluded.input_fingerprint, record = excluded.record",
+                )?
+                .execute(params![
+                    project,
+                    key,
+                    text_of("status"),
+                    text_of("input_fingerprint"),
+                    json::python_indented_json(record, 0),
+                ])?;
+            if n == 0 {
+                return Err(StoreError::NotFound { what: "recording" });
+            }
+            Ok(None)
+        }
+        Change::SetJobStage {
+            project,
+            stage,
+            resume_stage,
+            error_message,
+        } => {
+            pipeline::set_job_stage(
+                conn,
+                project,
+                *stage,
+                *resume_stage,
+                error_message.as_deref(),
+                now,
+            )?;
+            Ok(None)
+        }
+        Change::SetServiceLines {
+            project,
+            lines,
+            duration_ms,
+        } => {
+            pipeline::set_service_lines(conn, project, lines, *duration_ms, now)?;
+            Ok(None)
+        }
+        Change::SetProposals {
+            project,
+            proposals,
+            first_cut,
+        } => {
+            pipeline::set_proposals(conn, project, proposals, first_cut.as_ref(), now)?;
+            Ok(None)
+        }
+        Change::SetCutTranscript {
+            project,
+            cut,
+            text_bounds,
+            cues,
+        } => {
+            pipeline::set_cut_transcript(conn, project, cut, *text_bounds, cues, now)?;
+            Ok(None)
+        }
+        Change::SetSource {
+            project,
+            path,
+            size,
+            mtime_ns,
+        } => {
+            pipeline::set_source(conn, project, path, *size, *mtime_ns, now)?;
+            Ok(None)
+        }
+        Change::SetWorkFolder { project, folder } => {
+            pipeline::set_work_folder(conn, project, folder)?;
+            Ok(None)
+        }
+        Change::SetDuration {
+            project,
+            duration_ms,
+        } => {
+            pipeline::set_duration(conn, project, *duration_ms)?;
+            Ok(None)
+        }
+        Change::SetJobChoice { project, choice } => {
+            pipeline::set_job_choice(conn, project, choice)?;
+            Ok(None)
+        }
+        Change::RequestJob { project, requested } => {
+            pipeline::request_job(conn, project, *requested)?;
+            Ok(None)
+        }
+        Change::AddProject { project } => {
+            sources::add_project(conn, project, now)?;
+            Ok(None)
+        }
+        Change::SetMetadataEvidence {
+            project,
+            field,
+            evidence,
+        } => {
+            pipeline::set_metadata_evidence(conn, project, field, evidence)?;
             Ok(None)
         }
     }

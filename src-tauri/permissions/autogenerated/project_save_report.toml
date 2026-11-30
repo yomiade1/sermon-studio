@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-project-save-report"
+description = "Enables the project_save_report command without any pre-configured scope."
+commands.allow = ["project_save_report"]
+
+[[permission]]
+identifier = "deny-project-save-report"
+description = "Denies the project_save_report command without any pre-configured scope."
+commands.deny = ["project_save_report"]

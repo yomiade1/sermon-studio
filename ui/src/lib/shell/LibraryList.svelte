@@ -1,28 +1,71 @@
 <!--
   The Library list, virtualised: only the rows in view (and a few either side)
-  are in the page, so 1,000 sermons cost the same as 20. Rows sit under month
-  headings, as in 1.1.1: a heading goes above a row whenever its month differs
-  from the row before.
+  are in the page, so 1,000 sermons cost the same as 20. When `grouped`, rows
+  sit under month headings, as in 1.1.1: a heading goes above a row whenever
+  its month differs from the row before.
 
-  Every row and heading has a fixed height (shell.css), so where each one goes
-  is worked out, not measured. Up and Down move between rows, Home and End go
-  to the first and last, and Tab still works as in any list.
+  Every row and heading has a fixed height (shell.css): a row with a found
+  transcript line is taller, so where each one goes is still worked out, not
+  measured. Up and Down move between rows, Ctrl+Home and Ctrl+End go to the
+  first and last, and Tab still works as in any list.
+
+  Each row has a menu (Open, Choose, Remove from the library; Put back in the
+  library in Recently removed). While choosing, each row has a tick box.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
 	import List from '../components/List.svelte';
 	import ListRow from '../components/ListRow.svelte';
 	import Pill from '../components/Pill.svelte';
-	import type { LibraryItem } from './bridge';
+	import type { MenuItem } from '../components/types';
+	import RowMenu from './RowMenu.svelte';
+	import { describeLine, type Row, type RowAction } from './library.svelte';
 
 	interface Props {
-		items: readonly LibraryItem[];
+		items: readonly Row[];
 		/** Names the list for screen readers. */
 		label: string;
-		onopen?: (item: LibraryItem) => void;
+		/** Put rows under month headings. */
+		grouped?: boolean;
+		/** The rows are in Recently removed: their menu puts them back. */
+		removed?: boolean;
+		/** Show a tick box on each row. */
+		selecting?: boolean;
+		selected?: ReadonlySet<string>;
+		onopen?: (item: Row) => void;
+		ontoggle?: (item: Row, on: boolean) => void;
+		onaction?: (item: Row, action: RowAction) => void;
 	}
 
-	let { items, label, onopen }: Props = $props();
+	let {
+		items,
+		label,
+		grouped = true,
+		removed = false,
+		selecting = false,
+		selected = new Set<string>(),
+		onopen,
+		ontoggle,
+		onaction
+	}: Props = $props();
+
+	function menuFor(item: Row): MenuItem[] {
+		if (removed) {
+			return [
+				{ id: 'restore', label: 'Put back in the library', icon: 'undo' },
+				{ id: 'choose', label: 'Select several', icon: 'check' }
+			];
+		}
+		return [
+			{
+				id: 'open',
+				label: item.line ? `Open at ${item.line.time}` : 'Open',
+				icon: 'right'
+			},
+			{ id: 'choose', label: 'Select several', icon: 'check' },
+			{ id: 'remove', label: 'Remove from the library', icon: 'x', danger: true, separator: true }
+		];
+	}
 
 	/** Rows drawn beyond each edge of the view. */
 	const OVERSCAN = 4;
@@ -31,8 +74,10 @@
 
 	let viewport: HTMLDivElement | undefined = $state();
 	let rowProbe: HTMLDivElement | undefined = $state();
+	let lineProbe: HTMLDivElement | undefined = $state();
 	let monthProbe: HTMLDivElement | undefined = $state();
 	let rowH = $state(68);
+	let lineH = $state(100);
 	let monthH = $state(40);
 	let scrollTop = $state(0);
 	let viewH = $state(600);
@@ -42,7 +87,7 @@
 		const out: Entry[] = [];
 		let month: string | null = null;
 		items.forEach((item, row) => {
-			if (item.month !== month) {
+			if (grouped && item.month !== month) {
 				month = item.month;
 				out.push({ kind: 'month', month, at: out.length });
 			}
@@ -57,7 +102,7 @@
 		let y = 0;
 		entries.forEach((e, i) => {
 			out[i] = y;
-			y += e.kind === 'month' ? monthH : rowH;
+			y += e.kind === 'month' ? monthH : items[e.row].line ? lineH : rowH;
 		});
 		out[entries.length] = y;
 		return out;
@@ -130,7 +175,7 @@
 	/** The month of the first row drawn when its heading is above the view. */
 	const monthAbove: string | null = $derived.by(() => {
 		const first = entries[range.start];
-		return first?.kind === 'row' ? items[first.row].month : null;
+		return grouped && first?.kind === 'row' ? items[first.row].month : null;
 	});
 
 	const total = $derived(offsets[entries.length] ?? 0);
@@ -148,11 +193,13 @@
 	$effect(() => {
 		const v = viewport;
 		const r = rowProbe;
+		const l = lineProbe;
 		const m = monthProbe;
-		if (!v || !r || !m) return;
+		if (!v || !r || !l || !m) return;
 		const measure = () => {
 			viewH = v.clientHeight || viewH;
 			rowH = r.offsetHeight || rowH;
+			lineH = l.offsetHeight || lineH;
 			monthH = m.offsetHeight || monthH;
 		};
 		measure();
@@ -160,6 +207,7 @@
 		const observer = new ResizeObserver(measure);
 		observer.observe(v);
 		observer.observe(r);
+		observer.observe(l);
 		observer.observe(m);
 		return () => observer.disconnect();
 	});
@@ -185,9 +233,22 @@
 		);
 	}
 
+	/** The sermon whose row the pointer or focus is on: its menu is made. */
+	let engaged: string | null = $state(null);
+
+	function engage(row: number | null) {
+		const id = row === null ? null : (items[row]?.id ?? null);
+		if (id !== null && id !== engaged) engaged = id;
+	}
+
 	function onfocusin(e: FocusEvent) {
 		const row = rowOf(e.target);
 		if (row !== null) focusedRow = row;
+		engage(row);
+	}
+
+	function onpointerover(e: PointerEvent) {
+		engage(rowOf(e.target));
 	}
 
 	function onfocusout(e: FocusEvent) {
@@ -212,8 +273,9 @@
 		if (!viewport || items.length === 0) return;
 		const target = Math.max(0, Math.min(items.length - 1, row));
 		const y = offsets[rowEntry[target]];
+		const h = offsets[rowEntry[target] + 1] - y;
 		if (y < viewport.scrollTop) viewport.scrollTop = y;
-		else if (y + rowH > viewport.scrollTop + viewH) viewport.scrollTop = y + rowH - viewH;
+		else if (y + h > viewport.scrollTop + viewH) viewport.scrollTop = y + h - viewH;
 		scrollTop = viewport.scrollTop;
 		focusedRow = target;
 		await tick();
@@ -246,6 +308,7 @@
 
 <div class="probes" aria-hidden="true">
 	<div class="probe-row" bind:this={rowProbe}></div>
+	<div class="probe-line" bind:this={lineProbe}></div>
 	<div class="probe-month" bind:this={monthProbe}></div>
 </div>
 <!-- The rows inside are the keyboard path; this only adds arrow keys between them. -->
@@ -257,11 +320,16 @@
 	{onkeydown}
 	{onfocusin}
 	{onfocusout}
+	{onpointerover}
 	role="group"
 	aria-label={label}
 	tabindex="-1"
 	data-testid="library-viewport"
 >
+	{#if !grouped}
+		<!-- With no month headings, the row titles still sit under a heading. -->
+		<h2 class="offscreen">{label}</h2>
+	{/if}
 	<div class="track" style:height="{total + 2}px">
 		<div class="window" style:transform="translateY({top}px)">
 			<List {label}>
@@ -275,10 +343,50 @@
 					{:else}
 						{@const row = s.entry.row}
 						{@const item = items[row]}
-						<ListRow title={item.title} meta={item.details} onopen={() => onopen?.(item)}>
+						{@const line = item.line}
+						{@const chosen = selected.has(item.id)}
+						{#snippet lineDetail()}
+							{#if line}
+								<p class="line">
+									<span class="sr-only">{describeLine(line)}</span>
+									<span aria-hidden="true">
+										<span class="at num">{line.time}</span>
+										{#each line.parts as part, i (i)}{#if part.marked}<mark>
+													{part.text}
+												</mark>{:else}{part.text}{/if}{/each}
+									</span>
+								</p>
+							{/if}
+						{/snippet}
+						{#snippet tick()}
+							<label class="tick" class:on={chosen}>
+								<input
+									type="checkbox"
+									checked={chosen}
+									onchange={(e) => ontoggle?.(item, e.currentTarget.checked)}
+								/>
+								<span class="sr-only">Choose {item.title}</span>
+							</label>
+						{/snippet}
+						<ListRow
+							title={item.title}
+							meta={item.details}
+							onopen={() => onopen?.(item)}
+							detail={line ? lineDetail : undefined}
+							select={selecting ? tick : undefined}
+						>
 							{#snippet status()}
 								<span hidden data-row={row}></span>
 								<Pill tone={item.tone}>{item.status}</Pill>
+							{/snippet}
+							{#snippet actions()}
+								<RowMenu
+									id={item.id}
+									live={engaged === item.id}
+									label="More actions for {item.title}"
+									items={() => menuFor(item)}
+									onselect={(id) => onaction?.(item, id as RowAction)}
+								/>
 							{/snippet}
 						</ListRow>
 					{/if}
@@ -349,6 +457,9 @@
 	.probe-row {
 		height: var(--shell-row-h);
 	}
+	.probe-line {
+		height: var(--shell-row-line-h);
+	}
 	.probes {
 		position: absolute;
 		visibility: hidden;
@@ -366,5 +477,54 @@
 		box-sizing: border-box;
 		height: var(--shell-row-h);
 		min-height: 0;
+	}
+	.window :global(li.row:has(.line)) {
+		height: var(--shell-row-line-h);
+	}
+	/* An open menu sits above the rows after it. */
+	.window :global(li.row:has([role='menu'])) {
+		z-index: 2;
+	}
+	.line {
+		margin: 0;
+		color: var(--muted);
+		font-size: var(--fs-sm);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.at {
+		font-weight: 600;
+		color: var(--text);
+		margin-right: var(--space-1);
+	}
+	mark {
+		background: var(--accent-soft);
+		color: var(--accent-ink);
+		font-weight: 600;
+		border-radius: var(--r-s);
+		padding: 0 0.1em;
+	}
+	.tick {
+		display: grid;
+		place-items: center;
+		width: var(--target-min);
+		height: var(--target-min);
+		cursor: pointer;
+	}
+	.tick input {
+		width: 1.1rem;
+		height: 1.1rem;
+		margin: 0;
+		accent-color: var(--accent);
+		cursor: pointer;
+	}
+	@media (forced-colors: active) {
+		mark {
+			background: Mark;
+			color: MarkText;
+		}
 	}
 </style>

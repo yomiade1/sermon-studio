@@ -1,8 +1,9 @@
 <!--
   List row, as in the library. Put rows inside <List>.
-  The title is the row's button: its name is the title and the details line is
-  read after it. The whole row is clickable, but it is a single Tab stop, and
-  controls in `actions` (such as a Menu) stay their own Tab stops.
+  The title is the row's button: its name is the title, and the details line,
+  any `detail` and the status are read after it. The whole row is clickable,
+  but it is a single Tab stop, and controls in `select` (a tick box) and
+  `actions` (such as a Menu) stay their own Tab stops.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -15,25 +16,45 @@
 		onopen?: () => void;
 		/** Something before the title, such as a date plate. Decorative. */
 		leading?: Snippet;
-		/** A status, such as a Pill or ProgressBar. */
+		/** More about the row under the details, such as a found line. Read after the details. */
+		detail?: Snippet;
+		/** A status, such as a Pill or ProgressBar. Read after the details. */
 		status?: Snippet;
+		/** A control before the title, such as a tick box to choose the row. */
+		select?: Snippet;
 		/** Controls on the right, such as a Menu. */
 		actions?: Snippet;
 	}
 
-	let { title, meta, current = false, onopen, leading, status, actions }: Props = $props();
+	let {
+		title,
+		meta,
+		current = false,
+		onopen,
+		leading,
+		detail,
+		status,
+		select,
+		actions
+	}: Props = $props();
 
 	const id = $props.id();
+	const describedBy = $derived(
+		[meta ? `${id}-meta` : '', detail ? `${id}-detail` : '', status ? `${id}-status` : '']
+			.filter(Boolean)
+			.join(' ') || undefined
+	);
 </script>
 
-<li class="row" class:current>
+<li class="row" class:current class:selectable={!!select}>
+	{#if select}<div class="select">{@render select()}</div>{/if}
 	{#if leading}<div class="lead" aria-hidden="true">{@render leading()}</div>{/if}
 	<div class="words">
 		<h3>
 			<button
 				type="button"
 				class="open"
-				aria-describedby={meta ? `${id}-meta` : undefined}
+				aria-describedby={describedBy}
 				aria-current={current ? 'true' : undefined}
 				onclick={() => onopen?.()}
 			>
@@ -41,8 +62,9 @@
 			</button>
 		</h3>
 		{#if meta}<p class="meta" id="{id}-meta">{meta}</p>{/if}
+		{#if detail}<div class="detail" id="{id}-detail">{@render detail()}</div>{/if}
 	</div>
-	{#if status}<div class="status">{@render status()}</div>{/if}
+	{#if status}<div class="status" id="{id}-status">{@render status()}</div>{/if}
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
 </li>
 
@@ -69,6 +91,16 @@
 	}
 	.row:not(:has(.lead)) {
 		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+	.row.selectable {
+		grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+	}
+	.row.selectable:not(:has(.lead)) {
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+	}
+	.detail {
+		margin-top: var(--space-1);
+		min-width: 0;
 	}
 	.words {
 		min-width: 0;
@@ -115,9 +147,14 @@
 		white-space: nowrap;
 	}
 	.status,
-	.actions {
+	.actions,
+	.select {
 		position: relative;
 		z-index: 1;
+	}
+	.select {
+		display: flex;
+		align-items: center;
 	}
 	@media (max-width: 820px) {
 		.row {
@@ -131,6 +168,19 @@
 		.actions {
 			grid-row: 1 / 3;
 			grid-column: 3;
+		}
+		.row.selectable,
+		.row.selectable:not(:has(.lead)) {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+		}
+		.row.selectable .select {
+			grid-row: 1 / 3;
+		}
+		.row.selectable .status {
+			grid-column: 2 / 3;
+		}
+		.row.selectable .lead {
+			display: none;
 		}
 	}
 	@media (forced-colors: active) {

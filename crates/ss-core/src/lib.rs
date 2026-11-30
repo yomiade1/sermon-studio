@@ -7,6 +7,7 @@
 //! - [`time`]: [`time::Millis`] and the 1.1.1 time parsing and formatting.
 //! - [`names`]: safe file and folder names.
 //! - [`atomic`]: atomic file writes that wait out busy files.
+//! - [`guess`]: a new recording's title and date, read from its file name.
 //! - [`ids`], [`stage`], [`metadata`]: project and cut ids, stages, details.
 //! - [`Error`]: any of the above errors.
 #![forbid(unsafe_code)]
@@ -14,6 +15,7 @@
 pub mod atomic;
 mod bignat;
 mod error;
+pub mod guess;
 pub mod ids;
 pub mod json;
 pub mod metadata;

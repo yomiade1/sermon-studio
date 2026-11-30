@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-settings-choose-output"
+description = "Enables the settings_choose_output command without any pre-configured scope."
+commands.allow = ["settings_choose_output"]
+
+[[permission]]
+identifier = "deny-settings-choose-output"
+description = "Denies the settings_choose_output command without any pre-configured scope."
+commands.deny = ["settings_choose_output"]

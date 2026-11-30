@@ -1,20 +1,30 @@
 <!--
-  The app shell: top bar, sidebar and page, the command palette, the settings
-  and help sheets, toasts, and the recovery screen.
+  The app shell: top bar, sidebar and page, the command palette, the import,
+  settings and help sheets, toasts, and the recovery screen.
 
   Start-up: connect to the core, read the appearance and show it, draw the
   shell and tell the core (which then shows the window), then read the
   Library. F6 and Shift+F6 move between the top bar, the sidebar and the page.
+  Ctrl+O opens the import sheet, as does dropping recordings on the window.
 -->
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { activity } from '../activity/activity.svelte';
+	import { openSermon } from '../activity/open';
 	import Button from '../components/Button.svelte';
 	import CommandPalette from '../components/CommandPalette.svelte';
 	import Note from '../components/Note.svelte';
 	import Sheet from '../components/Sheet.svelte';
 	import Toaster from '../components/Toaster.svelte';
 	import type { Command } from '../components/types';
-	import AppearanceSettings from './AppearanceSettings.svelte';
+	import DropHint from '../import/DropHint.svelte';
+	import DetailsSheet from '../details/DetailsSheet.svelte';
+	import ImportSheet from '../import/ImportSheet.svelte';
+	import { followImports, importer } from '../import/import.svelte';
+	import SettingsSheet from '../settings/SettingsSheet.svelte';
 	import Recovery from './Recovery.svelte';
 	import Shortcuts from './Shortcuts.svelte';
 	import Sidebar from './Sidebar.svelte';
@@ -35,6 +45,13 @@
 	let phase: Phase = $state('starting');
 
 	const PALETTE: Command[] = [
+		{
+			id: 'import',
+			label: 'Import a service',
+			icon: 'import',
+			hint: 'Ctrl O',
+			keywords: ['add', 'recording', 'file', 'folder', 'open']
+		},
 		{ id: 'filter:all', label: 'Show all sermons', icon: 'library', keywords: ['library', 'go'] },
 		{
 			id: 'filter:needsYou',
@@ -44,6 +61,12 @@
 		},
 		{ id: 'filter:working', label: 'Show sermons being worked on', icon: 'activity' },
 		{ id: 'filter:published', label: 'Show published sermons', icon: 'done' },
+		{
+			id: 'filter:removed',
+			label: 'Show recently removed sermons',
+			icon: 'undo',
+			keywords: ['deleted', 'put back', 'restore']
+		},
 		{ id: 'search', label: 'Search the library', icon: 'search', keywords: ['find'] },
 		{ id: 'settings', label: 'Settings', icon: 'settings', keywords: ['appearance', 'theme'] },
 		{
@@ -55,9 +78,13 @@
 		{ id: 'help', label: 'Keyboard shortcuts', icon: 'help', keywords: ['help', 'keys'] }
 	];
 
+	/** A sermon's page is open, not the Library. */
+	const onSermon = $derived(page.url.pathname.endsWith('/sermon'));
+
 	function showFilter(filter: LibraryFilter) {
 		sheets.sidebar = false;
 		void library.setFilter(filter);
+		if (onSermon) void goto(resolve('/(app)'));
 	}
 
 	function focusSearch() {
@@ -77,12 +104,28 @@
 		else if (id === 'settings') sheets.settings = true;
 		else if (id === 'help') sheets.help = true;
 		else if (id === 'theme') toggleTheme();
+		else if (id === 'import') startImport();
+	}
+
+	function startImport() {
+		sheets.sidebar = false;
+		void importer.start();
 	}
 
 	function onkeydown(e: KeyboardEvent) {
 		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
 			e.preventDefault();
-			if (!document.querySelector('dialog[open]')) sheets.palette = true;
+			// A palette that was just closed shuts its dialog in an effect that
+			// runs after this event; wait for pending updates before deciding,
+			// so a quick second Ctrl+K is not lost.
+			void tick().then(() => {
+				if (!document.querySelector('dialog[open]')) sheets.palette = true;
+			});
+			return;
+		}
+		if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {
+			e.preventDefault();
+			if (phase === 'ready' && !document.querySelector('dialog[open]')) startImport();
 			return;
 		}
 		if (e.key === 'Escape' && sheets.sidebar) {
@@ -131,6 +174,8 @@
 			await tick();
 			await commands.appReady('firstPaint');
 			stops.push(await library.follow());
+			stops.push(await followImports());
+			stops.push(await activity.follow());
 			void library.loadCounts();
 			await library.reload();
 			await tick();
@@ -157,28 +202,33 @@
 			onhelp={() => (sheets.help = true)}
 			onsettings={() => (sheets.settings = true)}
 			onmenu={() => (sheets.sidebar = !sheets.sidebar)}
+			onshow={(id: string) => void openSermon(id)}
 		/>
 		<Sidebar
 			filter={library.filter}
 			counts={library.counts}
 			open={sheets.sidebar}
 			onfilter={showFilter}
+			onimport={startImport}
 			onsettings={() => (sheets.settings = true)}
 			onhelp={() => (sheets.help = true)}
 			onclose={() => (sheets.sidebar = false)}
 		/>
-		<main class="main" data-region tabindex="-1" aria-label={FILTER_TITLES[library.filter]}>
+		<main
+			class="main"
+			data-region
+			tabindex="-1"
+			aria-label={onSermon ? 'Sermon' : FILTER_TITLES[library.filter]}
+		>
 			{@render children()}
 		</main>
 	</div>
 
 	<CommandPalette bind:open={sheets.palette} commands={PALETTE} onrun={run} />
-	<Sheet bind:open={sheets.settings} title="Settings">
-		<AppearanceSettings />
-		{#snippet footer()}
-			<Button variant="primary" onclick={() => (sheets.settings = false)}>Done</Button>
-		{/snippet}
-	</Sheet>
+	<ImportSheet />
+	<DropHint shown={importer.dragging} />
+	<SettingsSheet bind:open={sheets.settings} />
+	<DetailsSheet />
 	<Sheet bind:open={sheets.help} title="Help and shortcuts">
 		<Shortcuts />
 		{#snippet footer()}

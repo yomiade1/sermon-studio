@@ -1,4 +1,7 @@
-//! Speech smoke test: the chosen engine recognises `fixtures/media/speech-clip.flac`.
+//! Speech smoke test: the chosen engine recognises `fixtures/media/speech-clip.flac`,
+//! a changed model is refused, the engine falls back to the processor when a
+//! (pretend) graphics card fails, the language option and vocabulary hints
+//! reach the engine, and one model stays loaded for every job.
 //!
 //! Needs the `whisper` feature and two model files, pointed to by:
 //!
@@ -16,8 +19,9 @@ use std::path::{Path, PathBuf};
 use ss_core::Millis;
 use ss_speech::models::{SILERO_V6_2_0, TINY_EN_Q5_1};
 use ss_speech::{
-    CancelFlag, DevicePreference, LoadOptions, Recognizer, SampleRange, SpeechError,
-    TranscribeOptions, WhisperRecognizer, no_progress,
+    CancelFlag, Device, DeviceFallback, DevicePreference, Engine, EngineFactory, LoadOptions,
+    ModelCache, Recognizer, SampleRange, SpeechError, TranscribeOptions, WhisperEngine,
+    WhisperFactory, WhisperRecognizer, no_progress,
 };
 
 fn fixtures() -> PathBuf {
@@ -41,15 +45,19 @@ fn models() -> Option<(PathBuf, PathBuf)> {
     }
 }
 
-fn load(model: &Path, vad: Option<&Path>) -> Result<WhisperRecognizer, SpeechError> {
-    WhisperRecognizer::load(&LoadOptions {
+fn options(model: &Path, vad: Option<&Path>) -> LoadOptions {
+    LoadOptions {
         model_path: model.to_owned(),
         model: &TINY_EN_Q5_1,
         vad: vad.map(|v| (v.to_owned(), &SILERO_V6_2_0)),
         device: DevicePreference::Cpu,
         threads: 2,
         flash_attention: false,
-    })
+    }
+}
+
+fn load(model: &Path, vad: Option<&Path>) -> Result<WhisperRecognizer, SpeechError> {
+    WhisperRecognizer::load(&options(model, vad))
 }
 
 /// The clip as 16 kHz mono samples.
@@ -142,7 +150,7 @@ fn the_clip_is_recognised_with_word_times_and_probabilities() {
     assert_eq!(recognizer.model().id, "ggml-tiny.en-q5_1");
     assert!(matches!(
         recognizer.device(),
-        ss_speech::Device::Cpu { threads: 2 }
+        ss_speech::Device::Cpu { threads } if *threads == ss_speech::threads::cap_threads(2)
     ));
 
     let transcript = recognizer
@@ -296,4 +304,206 @@ fn a_changed_model_file_is_refused_before_it_is_loaded() {
         load(&dir.path().join("missing.bin"), None),
         Err(SpeechError::ModelMissing)
     ));
+
+    // A changed voice-activity model too.
+    let Some((model, vad)) = models() else { return };
+    let vad_copy = dir.path().join("ggml-silero-v6.2.0.bin");
+    let mut bytes = std::fs::read(&vad).unwrap();
+    bytes[100] ^= 1;
+    std::fs::write(&vad_copy, &bytes).unwrap();
+    assert!(matches!(
+        load(&model, Some(&vad_copy)),
+        Err(SpeechError::ModelMismatch { .. })
+    ));
+}
+
+/// A whisper.cpp factory with a pretend graphics card that fails, to check
+/// the fall-back without a card. With `FAILS_TO_START` the card cannot start;
+/// otherwise it starts (on the processor underneath) and its first range
+/// fails, as a lost device would.
+struct PretendCard<const FAILS_TO_START: bool>(WhisperFactory);
+
+enum PretendEngine {
+    Real(WhisperEngine),
+    /// Started (and holding its memory), but every range fails.
+    LosesDevice {
+        _started: WhisperEngine,
+    },
+}
+
+fn pretend() -> Device {
+    Device::Gpu {
+        backend: "pretend".to_owned(),
+        index: 0,
+    }
+}
+
+impl<const FAILS_TO_START: bool> EngineFactory for PretendCard<FAILS_TO_START> {
+    type Engine = PretendEngine;
+    fn new(options: &LoadOptions) -> Result<Self, SpeechError> {
+        WhisperFactory::new(options).map(Self)
+    }
+    fn model(&self) -> &'static ss_speech::models::PinnedModel {
+        self.0.model()
+    }
+    fn gpus(&mut self) -> Vec<Device> {
+        vec![pretend()]
+    }
+    fn start(&mut self, device: &Device) -> Result<PretendEngine, SpeechError> {
+        match device {
+            Device::Gpu { .. } if FAILS_TO_START => Err(SpeechError::LoadFailed(
+                "pretend card: out of memory".to_owned(),
+            )),
+            Device::Gpu { .. } => self
+                .0
+                .start(&Device::Cpu { threads: 1 })
+                .map(|_started| PretendEngine::LosesDevice { _started }),
+            Device::Cpu { .. } => self.0.start(device).map(PretendEngine::Real),
+        }
+    }
+}
+
+impl Engine for PretendEngine {
+    fn transcribe(
+        &mut self,
+        audio: &[f32],
+        range: SampleRange,
+        options: &TranscribeOptions,
+        cancel: &CancelFlag,
+        progress: &ss_speech::Progress,
+    ) -> Result<ss_speech::Transcript, SpeechError> {
+        match self {
+            Self::Real(engine) => engine.transcribe(audio, range, options, cancel, progress),
+            Self::LosesDevice { .. } => Err(SpeechError::EngineFailed(
+                "pretend card: device lost".to_owned(),
+            )),
+        }
+    }
+}
+
+fn recognise_clip<R: Recognizer>(recognizer: &mut R) -> Vec<String> {
+    let audio = clip();
+    let transcript = recognizer
+        .transcribe(
+            &audio,
+            SampleRange {
+                start: 0,
+                end: audio.len(),
+            },
+            &TranscribeOptions::default(),
+            &CancelFlag::new(),
+            &no_progress(),
+        )
+        .unwrap();
+    let heard: String = transcript
+        .segments
+        .iter()
+        .map(|s| s.text.as_str())
+        .collect();
+    normalise(&heard)
+}
+
+#[test]
+fn a_graphics_card_that_cannot_start_falls_back_to_the_processor() {
+    let Some((model, vad)) = models() else { return };
+    let mut options = options(&model, Some(&vad));
+    options.device = DevicePreference::Auto;
+    let mut recognizer = DeviceFallback::<PretendCard<true>>::load(&options).unwrap();
+    assert!(matches!(recognizer.device(), Device::Cpu { .. }));
+    let words = recognise_clip(&mut recognizer);
+    assert!(words.len() >= 12, "{words:?}");
+}
+
+#[test]
+fn a_graphics_card_that_fails_mid_run_falls_back_and_the_range_is_recognised() {
+    let Some((model, vad)) = models() else { return };
+    let mut options = options(&model, Some(&vad));
+    options.device = DevicePreference::Auto;
+    let mut recognizer = DeviceFallback::<PretendCard<false>>::load(&options).unwrap();
+    assert_eq!(recognizer.device(), &pretend());
+    let words = recognise_clip(&mut recognizer);
+    assert!(words.len() >= 12, "{words:?}");
+    assert!(matches!(recognizer.device(), Device::Cpu { .. }));
+    // The processor is kept.
+    assert!(recognise_clip(&mut recognizer).len() >= 12);
+}
+
+#[test]
+fn the_language_option_is_checked() {
+    let Some((model, _)) = models() else { return };
+    let mut recognizer = load(&model, None).unwrap();
+    let audio = clip();
+    let range = SampleRange {
+        start: 0,
+        end: audio.len(),
+    };
+    // The English-only smoke model refuses French; nobody's model knows
+    // "xx"; a NUL never reaches whisper-rs (which would panic).
+    for language in ["fr", "xx", "e\0", "English"] {
+        let options = TranscribeOptions {
+            language: language.to_owned(),
+            ..TranscribeOptions::default()
+        };
+        let result =
+            recognizer.transcribe(&audio, range, &options, &CancelFlag::new(), &no_progress());
+        assert!(
+            matches!(result, Err(SpeechError::LanguageNotSupported(_))),
+            "{language:?}: {result:?}"
+        );
+    }
+}
+
+#[test]
+fn vocabulary_hints_reach_the_engine() {
+    let Some((model, vad)) = models() else { return };
+    let mut recognizer = load(&model, Some(&vad)).unwrap();
+    let audio = clip();
+    let prompt = ss_speech::hints::initial_prompt(["Melchizedek", "Habakkuk", "a\0b"]);
+    assert_eq!(prompt.as_deref(), Some("Melchizedek, Habakkuk, a\0b"));
+    let transcript = recognizer
+        .transcribe(
+            &audio,
+            SampleRange {
+                start: 0,
+                end: audio.len(),
+            },
+            &TranscribeOptions {
+                initial_prompt: prompt,
+                ..TranscribeOptions::default()
+            },
+            &CancelFlag::new(),
+            &no_progress(),
+        )
+        .unwrap();
+    // The prompt steers spelling; it is not part of what was heard.
+    let heard: String = transcript
+        .segments
+        .iter()
+        .map(|s| s.text.as_str())
+        .collect();
+    assert!(!heard.contains("Melchizedek"), "{heard:?}");
+    assert!(transcript.words().count() >= 10);
+}
+
+#[test]
+fn one_model_is_kept_loaded_for_every_job() {
+    let Some((model, vad)) = models() else { return };
+    let cache = std::sync::Arc::new(ModelCache::<WhisperRecognizer>::new());
+    let options = options(&model, Some(&vad));
+    let jobs: Vec<_> = (0..2)
+        .map(|_| {
+            let cache = cache.clone();
+            let options = options.clone();
+            ss_speech::threads::spawn_recognition_thread("ss-test-job", move || {
+                cache.with(&options, recognise_clip).unwrap()
+            })
+            .unwrap()
+        })
+        .collect();
+    for job in jobs {
+        assert!(job.join().unwrap().len() >= 12);
+    }
+    let (pin, device) = cache.loaded().unwrap();
+    assert_eq!(pin.id, TINY_EN_Q5_1.id);
+    assert!(matches!(device, Device::Cpu { .. }));
 }

@@ -62,3 +62,138 @@ Exported manifests and settings have no differences: each fixture library in `fi
 - **Rebuild:** unknown members are kept and written back on export.
 - **Why:** nothing written by a newer or patched 1.1.x is lost.
 - **Stored data:** an export can contain members 1.1.1 would have dropped; 1.1.1 ignores them when reading.
+
+## P2-01 FFmpeg helper and P2-02 working audio
+
+The working audio has no differences on the golden recordings: with the FFmpeg build the goldens were captured with, `full_service.mp3`, `waveform_peaks.npy`, the source SHA-256 and the probed durations of all four fixtures equal the 1.1.1 receipts and files byte for byte (`crates/ss-media/tests/decode.rs`). The rebuild makes `full_service.mp3` and its peaks in one FFmpeg run, decoding the MP3 as it is written (FFmpeg's loopback decoder), so the peaks are those of the MP3, as in 1.1.1. The entries below change what happens with recordings unlike the fixtures.
+
+### 1. One audio stream for every step: APPROVED by the owner, 2026-11-29
+
+- **1.1.1** made the review audio with FFmpeg's automatic choice of audio stream (`core/ffmpeg.py:223`: a stream marked as the default first, then the one with the most channels), but cut the published audio from the first audio stream, `-map 0:a:0` (`core/mastering.py:76`).
+- **Rebuild:** the probe makes FFmpeg's automatic choice once (default first, then most channels, then the earliest), and every step, the published audio included, maps that stream by its index (`ss_media::ffmpeg::MediaInfo::map`).
+- **Why:** in a video with two audio tracks, 1.1.1 could transcribe one track and publish the other.
+- **Stored data:** none for a recording with one audio stream (every fixture), and the review audio is the one 1.1.1 made. What changes is the published audio of a recording with several tracks where the chosen one is not the first: it now comes from the track the transcript was made from. Existing packages are never rewritten.
+
+### 2. One timeline: late audio is padded with silence: APPROVED by the owner, 2026-11-29
+
+- **1.1.1** started the review audio at the audio stream's first sample, while `-ss` on the original counts from the file's start time, so in a video whose sound starts after its picture, the transcript's times and the published cut disagreed by that gap.
+- **Rebuild:** the review audio is resampled with `aresample=async=1:first_pts=0`: silence is added at the start when the audio begins after the file does, and gaps of more than 0.1 s in the audio's own timestamps are filled with silence (overlaps trimmed), so a sample's position is its time on the clock `-ss` uses.
+- **Why:** boundaries chosen on the waveform must cut the original at the same moment.
+- **Stored data:** none for a recording whose audio starts with the file and has no gaps (every fixture; the MP3 is byte for byte 1.1.1's). Otherwise a new `full_service.mp3` is longer by the padding than 1.1.1's would be; an imported project keeps its existing one.
+
+### 3. Only the 1.1.1 containers are opened, whatever the file is called: APPROVED by the owner, 2026-11-29
+
+- **1.1.1** accepted a file by its extension (`core/fileutil.py` `SUPPORTED`) and then let FFmpeg open it as whatever its content said, through any protocol.
+- **Rebuild:** every FFmpeg and ffprobe input carries `-protocol_whitelist file,pipe` and `-format_whitelist mp3,mov,wav,flac,matroska`, and the probe refuses any other container. A playlist, concat list or other container renamed `.mp4` is refused with "Sermon Studio cannot read this kind of file", and so is, for example, raw AAC renamed `.m4a`.
+- **Why:** PLAN section 5, item 4: a crafted file must not make FFmpeg read other files or the network.
+- **Stored data:** none. A file 1.1.1 accepted only because FFmpeg guessed past its extension now needs converting first.
+
+### 4. A recording with no container length uses its audio stream's length: APPROVED by the owner, 2026-11-29
+
+- **1.1.1** (`probe_duration`) asked ffprobe for the container's duration and, failing that, read `Duration:` from FFmpeg's console output.
+- **Rebuild:** uses the container's duration, as 1.1.1 does, and, failing that, the chosen audio stream's duration from the same ffprobe run; FFmpeg's console text is not parsed. After the working audio is made, its sample count gives the length every later step uses (`WorkingAudio::duration`).
+- **Stored data:** none when ffprobe reports a container duration (every fixture: `probe.json` durations are equal).
+
+## P2-04 Text analysis
+
+Bible references, cues, section labels and proposals have no other differences. All four fixtures give `service_cues.json`, `section_labels.json`, `proposals.json` and `bible_references.json` byte for byte, all 44 references in `common/bibleref_cases.json` match, and so does every case in `common/text_analysis_cases.json` except those named below. Python's `re` classes (`\w`, `\d`, `\s`, case folding) are reproduced exactly, from tables checked against `common/python_text_classes.json`, and the arithmetic (floor division, `round(x, 2)`, `:.0f` and `:.3f`, sort ties) follows Python's.
+
+### 1. A proposal never ends after the recording: APPROVED by the owner, 2026-11-29
+
+- **1.1.1** (`core/detector.py` `propose`) replaces the recording's length with the last line's end when that is later, and measures windows, cue searches and the end of each proposal against it. A line the recogniser times past the end of the recording (or a line that starts after it) gives a proposal, and the first cut, that ends after the recording; `SermonCut.validate_bounds` and `approve_boundaries` then refuse it with no reason shown (`core/pipeline.py:269`, `application/controller.py:420`; review item "A sermon that runs to the end of the recording cannot be approved"). Rounding the end to 0.01 s can also carry it past a length that is not a whole hundredth.
+- **Rebuild** (`ss_pipeline::detector::propose`) takes the recording's length as the one authority: windows and cue searches use it, the run end is clamped to it, and the end is rounded and then clamped, so `end <= duration` always holds. A candidate that would not start before the end is dropped, and with no known length (zero, negative, not a number) nothing is proposed. Lines whose times are not numbers are left out (1.1.1's results with such lines depend on how its sort treats NaN).
+- **Golden cases that differ (3 of 33 services in `common/text_analysis_cases.json`):** "last line ends after the recording" (1.1.1 ends at 1357.2 in a 1354.2 s recording; the rebuild at 1354.2), "float drift, ties and unsorted lines" (1.1.1 ends at 1395.84 in a 1395.835714… s recording; the rebuild at the length), and "a line starts after the recording ends" (1.1.1 ends at 1358.2 and takes "Go in peace.", heard after the end, as its end cue; the rebuild ends at 1354.2 and its last cue inside the recording is "Amen."). Pinned in `crates/ss-pipeline/tests/golden_text_analysis.rs`.
+- **Why:** a suggestion the person cannot approve, with no reason given, is the bug the plan asks P2-04 to fix (PLAN, phase 2).
+- **Stored data:** none rewritten. Proposals 1.1.1 stored stay as they are; only new proposals differ, and only for recordings whose lines run past their end.
+
+### 2. Spellings that stop 1.1.1 name the book: APPROVED by the owner, 2026-11-29
+
+- **1.1.1** (`core/bibleref.py`) matches "Pſalm 23", "İsaiah 40" and "Phılippians 4:13" (Python's IGNORECASE folds `ſ`, `İ` and `ı` to ASCII letters), then looks the book up by `str.lower()`, finds nothing and raises `StopIteration`. The error stops `find_cues`, `propose` and the whole service analysis for that recording.
+- **Rebuild** (`ss_pipeline::bibleref::find_references`) names the book the pattern matched ("Psalm 23", "Isaiah 40", "Philippians 4:13").
+- **Golden cases that differ (24 of 499 references and 7 of 573 cue lines in `common/text_analysis_cases.json`):** every case that holds an error: references with one of those spellings, and the cue lines that contain them (each case says `"error": "StopIteration"`). The test checks that each holds `ſ`, `İ` or `ı`.
+- **Why:** one unusual letter in a transcript should not stop a recording from being processed.
+- **Stored data:** none. 1.1.1 could not store a result for such a recording.
+
+## P2-05 Pipeline and checkpoints
+
+Receipts keep 1.1.1's shape, key names and fingerprints: every `input_fingerprint`, chunk `digest`, and the `service/transcript` and `service/proposals` data fingerprints in the golden manifests are reproduced from the same values, and 1.1.1's own chunk records for all four fixtures join to its `service_segments.json` line for line (`crates/ss-pipeline/tests/service.rs`). The entries below change what new processing does.
+
+### 1. Chunks end at silences and are joined by word times: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`core/chunks.py:37-81`, `timing-ownership-v1`) cuts chunks at exactly every 300 s, keeps each recognised line whose midpoint falls in its chunk, and folds a line that overlaps the one before it by removing the longest run of repeated words. Words are lost or doubled where chunks meet (`docs/reference/ENGINE_DECISION.md`, section 1: 11 to 12 runs of 3 or more words on the benchmark, up to 19 words).
+- **Rebuild** (`ss_pipeline::chunks`, `word-time-join-v1`) ends each chunk at the quietest half second within 20 s of the five-minute mark (from the waveform peaks), recognises it with 5 s of each neighbour as before, and places the join at the longest pause between the earlier chunk's words in the overlap, at least 1 s from its edges. Each word is kept by the chunk on its side of the join, by its midpoint. Nothing is merged by text, so a phrase said twice is kept twice. Chunk records hold every word's start, end and probability.
+- **Why:** the join bug is in the rule, not the engine (ENGINE_DECISION, section 4.2). On the golden fixtures, with every chunk's lines split and timed differently and words cut by a window's edge garbled, no word is lost or doubled.
+- **Stored data:** a new `service/chunks` (and `<cut>/chunks`) record has `"algorithm": "word-time-join-v1"`, its own `identity`, `inputs`, and chunks with `start_ms`, `end_ms`, `window_ms` and `segments` with `words`. 1.1.1 finds the identity differs and starts that stage again if it is reopened there; it never misreads the record. 1.1.1 records already on disk are not rewritten until the rebuild continues that stage (entry 3).
+
+### 2. The sermon is the service's words, not a second recognition: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`core/pipeline.py:415-538`, `process_cut_transcription`) cuts `sermon.mp3` and recognises it again from the start (a second pass over the sermon).
+- **Rebuild** (`ss_pipeline::stages::sermon_transcript`) takes the words the service recognition heard inside the approved bounds, by each word's midpoint, with cue and word times from the cut start as 1.1.1 stores them. Nothing is recognised again (PLAN section 8: one pass over the service, no second pass for the sermon). Where the service has no word times (it was recognised by 1.1.1), the sermon is recognised in chunks that follow the service's, each hearing 5 s past the bounds; when the bounds move later, a chunk is recognised again only if its new bounds go more than 1 s past what it heard, and otherwise its words are cut to the new bounds.
+- **Why:** recognition is the slowest step; the second pass doubled it for the sermon. Hearing past the bounds means the first and last words are not cut in half.
+- **Stored data:** `<cut>/transcript` receipts have `inputs` `{algorithm: "sermon-slice-v1", service_chunks, start, end}` (or `"sermon-chunks-v1"` with the audio and recognition), and no artifacts, since there is no second audio file to hash. The text at a sermon's very first and last words can differ from what 1.1.1 would have heard from `sermon.mp3`. Edited text is untouched (invariant 2): an edited cut keeps its text for the same bounds and refuses other bounds, as 1.1.1 does.
+
+### 3. Finished 1.1.1 chunks are kept without 1.1.1's identity: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** reuses a chunk record only when its identity, the fingerprint of the audio, length, bounds, recognition settings, model files and engine versions (`faster-whisper`, `ctranslate2`), matches exactly.
+- **Rebuild** cannot make 1.1.1's identity (it has another engine), so it keeps a 1.1.1 `service/chunks` record when the `service/audio` receipt names the same `full_service.mp3` (by SHA-256), every chunk has 1.1.1's 300 s geometry for the working audio's length, and every digest holds; for `<cut>/chunks`, also when the cut's `audio_bounds` equal its bounds. The kept chunks are joined among themselves with 1.1.1's rule, so their lines are 1.1.1's; recognition goes on from the end of the last one, and the next chunk keeps only words after the last kept line.
+- **Why:** a project 1.1.1 stopped half-way continues without redoing finished chunks (COMPATIBILITY: "Honour them so finished work is not redone").
+- **Stored data:** the continued record keeps the 1.1.1 chunks byte for byte, with `"provenance": "legacy"` added, followed by new chunks. A transcript can hold 1.1.1's lines (no word times) and new words; ENGINE_DECISION section 7, item 6 already says old projects keep their recognised text.
+
+### 4. A finished 1.1.1 service transcript stands whatever its engine settings: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`reconcile_processing`) marks `service/transcript` invalid, and recognises the service again, when the recognition settings or engine versions in its receipt differ from the current ones.
+- **Rebuild** keeps a `service/transcript` receipt with 1.1.1's `recognition-v1` inputs (or none) when it names the same `full_service.mp3`, its data fingerprint matches the project's lines, and its file is unchanged. Its own receipts (`recognition-whisper-v1`) must match exactly.
+- **Why:** every 1.1.1 receipt names `faster-whisper` and `ctranslate2`, which the rebuild never has, so every imported project would be recognised again.
+- **Stored data:** none rewritten.
+
+### 5. Recognition receipts leave out the device and thread count: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`recognition_inputs`) puts every option, `device`, `compute_type` and `cpu_threads` among them, into the recognition receipt, so changing threads redoes recognition.
+- **Rebuild** (`recognition_inputs`) records the model's id and SHA-256 and the settings that change the words (language, beam size, vocabulary prompt, carried context), with `"algorithm": "recognition-whisper-v1"` and `"engine": "whisper.cpp"`.
+- **Why:** the graphics-card fall-back to the processor (P2-03) must not throw away finished chunks.
+- **Stored data:** new receipts only. 1.1.1 sees the recognition inputs differ from its own, which it would for any rebuild recognition.
+
+### 6. Receipts over times use whole milliseconds: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** fingerprints its float seconds, including drift such as `371.40999999999997`.
+- **Rebuild** keeps times as whole milliseconds (P1-04 entry 5), so the `service/transcript` data fingerprint, the `segments` fingerprint in `service/proposals` and the proposals' evidence times are computed from `371.41`. To the millisecond the proposals are 1.1.1's (`proposals_use_the_working_audio_length`).
+- **Stored data:** new receipts only. Receipts 1.1.1 wrote are kept and compared with the same values 1.1.1 had.
+
+## P2-06 Job queue
+
+### 1. A continued 1.1.1 project gets a new work folder beside the old one: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** writes every new file into the project's own folder.
+- **Rebuild** never writes into a 1.1.1 project folder (legacy data is read-only). The first time an imported 1.1.1 project is processed, it makes a new folder in the output folder (the `output_dir` setting, or the default), named as 1.1.1 names folders with the next free suffix (for example `service-a_flac_2`), and saves it as the project's work folder. 1.1.1's `full_service.mp3` and `waveform_peaks.npy` are copied there so its receipts still hold and its finished chunks are not recognised again.
+- **Why:** the importer copies and never modifies a 1.1.1 library, project folder or package.
+- **Stored data:** the 1.1.1 folder is unchanged, byte for byte (tested). New files appear only in the new folder.
+
+## P2-09 Activity, settings and details
+
+### 1. Recognition settings are a speed, a device and threads: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`core/settings.py`) keeps `model_name` (tiny to medium), `device` and `compute_type` (`cpu`/`int8`, `cuda`/…) and `cpu_threads`, with `beam_size` fixed at 5.
+- **Rebuild** keeps the speed as `beam_size` (1 Faster, 5 Balanced, 8 Most accurate; owner, 2026-11-30), keeps `cpu_threads` as 1.1.1 does (0 for as many as suit), and adds `speech_device` (`auto`, `cpu` or `gpu`). 1.1.1's `model_name`, `device` and `compute_type` are left in the library as they were and not read: they described its old engine, and the rebuild has one model (ENGINE_DECISION). Reading a 1.1.1 `beam_size` of 5 gives Balanced; anything from 2 to 7 also reads as Balanced.
+- **Why:** the planned change in the parity checklist (Faster, Balanced, Most accurate, with raw choices behind Advanced), and 1.1.1's `device` names CTranslate2 devices the rebuild does not have.
+- **Stored data:** settings rows only. A settings file written for 1.1.1 gets `beam_size` 1 or 8 when those speeds are chosen, which 1.1.1 also accepts, and an extra `speech_device` member, which 1.1.1's `AppSettings.from_dict` ignores.
+
+### 2. The usual output folder is saved as empty: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** fills `output_dir` with `Documents\SermonStudio\output` (or a portable folder) whenever it is empty, and saves that path.
+- **Rebuild** saves `output_dir` as empty when the person keeps the usual folder, and works the folder out when it is needed; a folder the person chose is saved as its full path.
+- **Why:** a library moved to another computer or user keeps using that computer's Documents folder.
+- **Stored data:** settings rows only. 1.1.1 reads an empty `output_dir` as its default, as before.
+
+### 3. Opening Settings checks no files' contents: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`ReadinessWorker`) verified the speech model's files each time its setup dialog opened.
+- **Rebuild** only looks at whether FFmpeg and the speech model are there with the right sizes when Settings opens; **Check the files** hashes them on request, and both are hashed before every use as before (P2-01, P2-03).
+- **Why:** the package's acceptance test: opening Settings does no hashing (it takes seconds).
+- **Stored data:** none.
+
+### 4. The service date is required in Recording details: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`metadata_dialog.py`) lets every detail be empty, the date included.
+- **Rebuild** asks for the date of the service before saving the details, as Import does (owner, 2026-11-30).
+- **Why:** one rule for the date wherever it is entered.
+- **Stored data:** none rewritten. A 1.1.1 project with no date keeps it empty until its details are next saved.

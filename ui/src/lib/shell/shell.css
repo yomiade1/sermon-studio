@@ -9,6 +9,8 @@
 	--shell-gutter: var(--space-4);
 	--shell-page-max: 58rem;
 	--shell-row-h: 4.25rem;
+	/* A row with a found transcript line under its details. */
+	--shell-row-line-h: 6.5rem;
 	--shell-month-h: 2.75rem;
 	--shell-cmd-max: 30rem;
 	--shell-search-w: 18rem;

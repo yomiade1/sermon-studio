@@ -28,6 +28,10 @@ required-features = ["test-switches"]
 # Test-only switches: point the app at another library and report when the
 # window is ready (docs/PLAN.md section 5, item 10). Never enabled for release.
 test-switches = ["dep:rusqlite"]
+# The whisper.cpp speech engine (docs/reference/ENGINE_DECISION.md). Without
+# it, processing stops at recognition with a plain message. Release builds
+# turn it on; it is off by default so checks need not compile whisper.cpp.
+whisper = ["ss-speech/whisper"]
 
 [build-dependencies]
 tauri-build = { version = "2.6", features = [] }
@@ -39,6 +43,9 @@ serde_json.workspace = true
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 specta-typescript = "=0.0.15"
 ss-core = { path = "../crates/ss-core" }
+ss-media = { path = "../crates/ss-media" }
+ss-pipeline = { path = "../crates/ss-pipeline" }
+ss-speech = { path = "../crates/ss-speech" }
 ss-store = { path = "../crates/ss-store" }
 tauri = { version = "2.13", features = ["specta"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
@@ -52,6 +59,15 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
 # and the Linux side of the plugin pulls in an unmaintained D-Bus stack.
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-single-instance = "2.5.5"
+# The Windows file and folder pickers for Import, opened by the core. The main
+# window is granted none of its commands (capabilities/main-window.json).
+# Windows only, without its GTK picker: on Linux that needs an older GTK
+# than the web view uses.
+tauri-plugin-dialog = { version = "2.8.4", default-features = false }
+# A notification when a recording is ready or could not be processed, sent by
+# the core. The main window is granted none of its commands. Windows only: its
+# Linux side needs a D-Bus stack the app does not otherwise use.
+tauri-plugin-notification = "2.8.1"
 
 [dev-dependencies]
 rusqlite.workspace = true

@@ -1,14 +1,20 @@
 <!--
   Settings → Appearance: theme, text size, higher contrast and reduced motion.
-  Each change shows at once and is saved in the library.
+  The settings sheet holds the choices and shows each as a preview; they are
+  kept when the person selects Save.
 -->
 <script lang="ts">
-	import Note from '../components/Note.svelte';
 	import SegmentedControl from '../components/SegmentedControl.svelte';
 	import Switch from '../components/Switch.svelte';
 	import type { SegmentOption } from '../components/types';
-	import type { TextSize, Theme } from './bridge';
-	import { appearance } from './appearance.svelte';
+	import type { Appearance, TextSize, Theme } from './bridge';
+
+	interface Props {
+		value: Appearance;
+		onchange: <K extends keyof Appearance>(key: K, value: Appearance[K]) => void;
+	}
+
+	let { value, onchange }: Props = $props();
 
 	const THEMES: SegmentOption[] = [
 		{ value: 'auto', label: 'Auto' },
@@ -29,8 +35,8 @@
 		<SegmentedControl
 			label="Theme"
 			options={THEMES}
-			value={appearance.current.theme}
-			onchange={(v) => void appearance.set('theme', v as Theme)}
+			value={value.theme}
+			onchange={(v) => onchange('theme', v as Theme)}
 		/>
 	</div>
 	<p class="hint">Auto follows the Windows setting.</p>
@@ -39,26 +45,23 @@
 		<SegmentedControl
 			label="Text size"
 			options={SIZES}
-			value={appearance.current.textSize}
-			onchange={(v) => void appearance.set('textSize', v as TextSize)}
+			value={value.textSize}
+			onchange={(v) => onchange('textSize', v as TextSize)}
 		/>
 	</div>
 	<p class="hint">This is on top of the text size you chose in Windows.</p>
 	<Switch
 		label="Higher contrast"
 		description="Darker secondary text and stronger borders."
-		checked={appearance.current.higherContrast}
-		onchange={(on: boolean) => void appearance.set('higherContrast', on)}
+		checked={value.higherContrast}
+		onchange={(on: boolean) => onchange('higherContrast', on)}
 	/>
 	<Switch
 		label="Reduce motion"
 		description="Nothing on screen fades or moves."
-		checked={appearance.current.reducedMotion}
-		onchange={(on: boolean) => void appearance.set('reducedMotion', on)}
+		checked={value.reducedMotion}
+		onchange={(on: boolean) => onchange('reducedMotion', on)}
 	/>
-	{#if appearance.problem}
-		<Note tone="caution" live="polite">{appearance.problem}</Note>
-	{/if}
 </section>
 
 <style>

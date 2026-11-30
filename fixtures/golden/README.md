@@ -104,6 +104,18 @@ Recognition is replaced by stored segments: `fixtures/media/<fixture>.segments.j
 | `short-clip` | 6 s WAV, 8 kHz | No proposal (whole recording becomes the cut); every preset with default options; a document package at 14 pt |
 | `speech-clip` | about 6 s FLAC, 16 kHz, espeak-ng speech | No proposal; a document package with recognised text and timestamps. Its audio is real speech, for an optional recognition smoke test |
 
+### Text analysis cases
+
+The four recordings give only three proposals between them, so `common/text_analysis_cases.json` adds synthetic cases for `core/bibleref.py`, `core/detector.py` and `core/structure.py`, built by `text_analysis_cases.py` from a fixed seed. No recording is involved: each case is lines and a length, and what 1.1.1 returned for them (or the type of the exception it raised).
+
+| Key | What it holds |
+| --- | --- |
+| `references` | About 500 lines for `find_references`: books in several spellings and cases, ordinals, chapters and verses as digits from several scripts and as words, separators, and characters on which Python's `re` and Rust's `regex` disagree (`²`, combining marks, `İ`, `ı`, `ſ`, the Kelvin sign, U+001C, Unicode 15 letters and digits). |
+| `cues` | About 570 lines for `find_cues`, one per case: every cue pattern, near misses, music marks, and the same characters. |
+| `services` | 33 synthetic services, each with `propose` (and its `max_candidates`) and `analyze`: the legacy unit-test scenarios, typical services, no cues, long and short talks, two similar runs, four runs, a sermon that runs to the end of the recording, lines that end or start after the recording, song-like repeats, sparse lines, many notes, several end cues at one time, float drift and unsorted overlapping lines, no lines, and ten random services. |
+
+`common/python_text_classes.json` records which characters Python 3.11's `re` counts as `\w`, `\d` and `\s` (Unicode 14.0) and which non-ASCII characters IGNORECASE matches to an ASCII letter. The Rust port maps text to those classes before matching and checks its tables against this file.
+
 ## Determinism and normalised values
 
 Run twice, the script gives identical files. That needs these fixes, all applied without changing the legacy code:
@@ -137,6 +149,9 @@ Found while capturing. These are 1.1.1 behaviour, kept as is in the goldens:
 - **Package audio comes from the original recording,** not from `sermon.mp3`, and its duration is checked to 25 ms against the cut length; with FFmpeg 8.1, `ffprobe` reports `sermon.mp3` and `full_service.mp3` at the cut and recording lengths, to the millisecond (see `probe.json`). FFmpeg 6.1.1 reported them 72 to 97 ms longer: the encoder padding.
 - **Proposals are wide on purpose.** In `service-a` the end runs to the benediction after the closing song, because the last end cue within five minutes of the talking run wins.
 - **A range only records its first verse.** "James chapter five, verses seven through eleven" is labelled `James 5:7`.
+- **A proposal can end after the recording.** `propose` stretches the length to the last line's end, so a line the recogniser times past the end gives a proposal that cannot be approved (`core/pipeline.py:269`; services "last line ends after the recording", "a line starts after the recording ends"). Rounding to 0.01 s can do the same ("float drift, ties and unsorted lines").
+- **Some spellings stop the analysis.** `find_references` matches "Pſalm", "İsaiah" and "Phılippians" (IGNORECASE folds those letters) but then fails to look the book up and raises `StopIteration`, which stops `find_cues` and the whole service analysis.
+- **Number words take the first that fits.** "chapter seventeen" reads as chapter 7, because `seven` comes before `seventeen` in the pattern and nothing after it has to match.
 
 ## Files
 
@@ -149,6 +164,8 @@ Found while capturing. These are 1.1.1 behaviour, kept as is in the goldens:
 | `common/bibleref_cases.json` | find_references and bible_tags cases beyond those in the fixtures. |
 | `common/canonical_json_cases.json` | Canonical JSON and fingerprint cases: key order, non-ASCII, integral floats, big ints, errors. |
 | `common/fileutil_cases.json` | safe_name (with max lengths), job_folder_name, is_supported and unique_folder cases. |
+| `common/python_text_classes.json` | Which characters Python 3.11's re treats as \w, \d and \s, and which match an ASCII letter ignoring case. |
+| `common/text_analysis_cases.json` | find_references, find_cues, propose and analyze over synthetic lines and services (text_analysis_cases.py). |
 | `common/timeutil_cases.json` | to_seconds, parse_time, timestamp, srt_timestamp, human_duration and clock: inputs, outputs, errors. |
 | `fingerprints.json` | Canonical-JSON SHA-256 (core/checkpoints.py fingerprint) of every other JSON file here, as parsed by Python. |
 | `service-a/bible_references.json` | find_references for every service line that has one. |

@@ -244,7 +244,10 @@ fn hidden_entries_settings_and_vocabulary() {
     assert_settings_round_trip(&imported);
     let reader = imported.store.reader().unwrap();
     for (id, (_, _, hidden)) in &rows {
-        assert_eq!(reader.project(id).unwrap().unwrap().hidden, *hidden, "{id}");
+        let project = reader.project(id).unwrap().unwrap();
+        assert_eq!(project.hidden, *hidden, "{id}");
+        // 1.1.1 kept no time for a removal, so none is made up.
+        assert_eq!(project.removed_at_ms, None, "{id}");
     }
     assert_eq!(rows.values().filter(|r| r.2).count(), 1);
     assert_eq!(reader.project_count(false).unwrap(), 2);
