@@ -159,21 +159,10 @@ pub struct Language {
     pub name: String,
 }
 
-/// The languages offered, in the order shown. English first, as in 1.1.1.
-pub const LANGUAGES: [(&str, &str); 12] = [
-    ("en", "English"),
-    ("auto", "Work it out"),
-    ("yo", "Yoruba"),
-    ("fr", "French"),
-    ("es", "Spanish"),
-    ("pt", "Portuguese"),
-    ("de", "German"),
-    ("sw", "Swahili"),
-    ("ha", "Hausa"),
-    ("ko", "Korean"),
-    ("zh", "Chinese"),
-    ("nl", "Dutch"),
-];
+/// The languages offered, in the order shown. The first release recognises
+/// English only (owner, 2026-11-30); the sheet hides the choice while there is
+/// one.
+pub const LANGUAGES: [(&str, &str); 1] = [("en", "English")];
 
 /// What the sheet starts with.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

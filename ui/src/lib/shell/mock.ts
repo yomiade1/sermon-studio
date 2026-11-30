@@ -571,12 +571,7 @@ export function install(): void {
 		return {
 			...lastDetails,
 			language: 'en',
-			languages: [
-				{ code: 'en', name: 'English' },
-				{ code: 'auto', name: 'Work it out' },
-				{ code: 'yo', name: 'Yoruba' },
-				{ code: 'fr', name: 'French' }
-			],
+			languages: [{ code: 'en', name: 'English' }],
 			speed: 'balanced'
 		};
 	}

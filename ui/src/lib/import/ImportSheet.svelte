@@ -319,7 +319,9 @@
 			<details class="options">
 				<summary>Recognition options</summary>
 				<div class="grid2">
-					<Select label="Language" options={languages} bind:value={flow.language} />
+					{#if languages.length > 1}
+						<Select label="Language" options={languages} bind:value={flow.language} />
+					{/if}
 					<Select
 						label="Speed or accuracy"
 						options={SPEEDS}

@@ -540,7 +540,11 @@ fn defaults_remember_the_last_preacher_and_church() {
     assert_eq!(first.language, "en");
     assert_eq!(first.speed, Speed::Balanced);
     assert_eq!(first.languages[0].name, "English");
-    assert!(first.languages.iter().any(|l| l.code == "auto"));
+    assert_eq!(
+        first.languages.len(),
+        1,
+        "English only in the first release"
+    );
 
     s.pick(vec![s.file("a.wav", "sound")]);
     let checked = s.check(s.choose("files").unwrap().id);
@@ -681,7 +685,7 @@ fn start_processing_really_starts_the_job_and_keeps_the_choices() {
     s.pick(vec![s.file("2026-11-29 Morning.mp4", "video 88")]);
     let batch = s.check(s.choose("files").unwrap().id);
     let mut asked = request(&batch, true, "");
-    asked["recognition"] = json!({ "language": "yo", "speed": "faster" });
+    asked["recognition"] = json!({ "language": "en", "speed": "faster" });
     let done = s.start(asked).unwrap();
     let id = done.added[0].clone();
     let deadline = std::time::Instant::now() + Duration::from_secs(10);
@@ -710,7 +714,7 @@ fn start_processing_really_starts_the_job_and_keeps_the_choices() {
     assert_eq!(
         record.choice,
         Some(JobChoice {
-            language: "yo".into(),
+            language: "en".into(),
             speed: "faster".into(),
         })
     );

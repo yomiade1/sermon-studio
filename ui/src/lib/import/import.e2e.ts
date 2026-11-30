@@ -70,7 +70,8 @@ test('the sidebar button: choose a file, check the guesses, start processing', a
 	await axe(page, 'one recording');
 
 	await dialog.getByText('Recognition options').click();
-	await dialog.getByRole('combobox', { name: 'Language' }).selectOption('auto');
+	// English is the only language in the first release, so there is no choice to show.
+	await expect(dialog.getByRole('combobox', { name: 'Language' })).toHaveCount(0);
 	await dialog.getByRole('combobox', { name: /Speed or accuracy/ }).selectOption('faster');
 	await axe(page, 'recognition options');
 	await title.fill('Grace in the storm');
@@ -83,7 +84,7 @@ test('the sidebar button: choose a file, check the guesses, start processing', a
 	);
 	await expectRow(page, 'Grace in the storm', '29 November 2026');
 	const queued = await page.evaluate(() => window.__ssMock!.queued);
-	expect(queued).toEqual([{ project: 'new-1', language: 'auto', speed: 'faster' }]);
+	expect(queued).toEqual([{ project: 'new-1', language: 'en', speed: 'faster' }]);
 });
 
 test('Ctrl+O, then Add without processing', async ({ page }) => {
