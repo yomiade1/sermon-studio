@@ -113,7 +113,7 @@ test.describe('opening at the next step', () => {
 		const foundTitle = (await found.locator('h3').textContent()) ?? '';
 		await row(page, foundTitle).click();
 		await expect(page).toHaveURL(/\/workspace\/transcript\?id=.*&at=12%3A34/);
-		await expect(page.getByRole('main')).toContainText('It will open at 12:34');
+		await expect(page.getByRole('main')).toContainText(/Line [\d,]+ of 1,500 · 12:[23]\d/);
 	});
 
 	test('a locked step says why; Ctrl+2 to 4 and the arrows move between steps', async ({

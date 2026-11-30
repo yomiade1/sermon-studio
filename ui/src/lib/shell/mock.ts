@@ -17,6 +17,7 @@
  * Processing, a sermon's page, the details sheet and Settings' setup checks
  * are answered by `activity/mock.ts`, reached as `window.__ssMock.sermon`;
  * the workspace's commands by `workspace/mock.ts`, as `__ssMock.workspace`;
+ * the Transcript page's by `transcript/mock.ts`, as `__ssMock.transcript`.
  * Passages to check by `passages/fake.ts`.
  *
  * Tests reach it through `window.__ssMock`.
@@ -26,6 +27,7 @@ import { mockIPC } from '@tauri-apps/api/mocks';
 import { NOT_MINE, sermonMock, type SermonMockControl } from '../activity/mock';
 import { makePeaks, sliceFrom } from '../waveform/synthetic';
 import { workspaceMock, type WorkspaceMockControl } from '../workspace/mock';
+import { transcriptMock, type TranscriptMockControl } from '../transcript/mock';
 import { fakePassages } from '../passages/fake';
 import {
 	boundariesMock,
@@ -269,6 +271,8 @@ interface MockControl {
 	sermon: SermonMockControl;
 	/** The workspace: folders opened, the file check, the layout. */
 	workspace: WorkspaceMockControl;
+	/** The Transcript page: saves, the text as saved, failures. */
+	transcript: TranscriptMockControl;
 	/** The Boundaries page: sections, approvals and their lines. */
 	boundaries: BoundariesMockControl;
 }
@@ -302,6 +306,7 @@ export function install(): void {
 			return row && /%|^Preparing|^Listening|^Finding/.test(row.status) ? (row.percent ?? 0) : null;
 		}
 	});
+	const transcript = transcriptMock(params);
 	// Passages to check: the same short sermon for every recording.
 	const passages = fakePassages();
 	const boundaries = boundariesMock({
@@ -326,6 +331,7 @@ export function install(): void {
 		cancelled: [],
 		sermon: sermon.control,
 		workspace: workspace.control,
+		transcript: transcript.control,
 		boundaries: boundaries.control
 	};
 	window.__ssMock = control;
@@ -708,6 +714,8 @@ export function install(): void {
 				if (answered !== NOT_MINE) return answered;
 				const forWorkspace = await workspace.answer(cmd, args);
 				if (forWorkspace !== NOT_MINE) return forWorkspace;
+				const forTranscript = await transcript.answer(cmd, args);
+				if (forTranscript !== NOT_MINE) return forTranscript;
 				if (cmd.startsWith('passages_')) return passages.answer(cmd, args);
 				const forBoundaries = await boundaries.answer(cmd, args);
 				if (forBoundaries !== NOT_MINE) return forBoundaries;

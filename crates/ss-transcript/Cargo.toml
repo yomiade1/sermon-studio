@@ -12,6 +12,8 @@ publish = false
 [dependencies]
 ss-core = { path = "../ss-core" }
 ss-store = { path = "../ss-store" }
+# The spelling check: Hunspell dictionaries (vendor/dictionaries), compiled in.
+spellbook = "=0.4.2"
 thiserror = { workspace = true }
 tracing = { workspace = true }
 

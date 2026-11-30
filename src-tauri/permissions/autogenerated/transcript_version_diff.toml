@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-version-diff"
+description = "Enables the transcript_version_diff command without any pre-configured scope."
+commands.allow = ["transcript_version_diff"]
+
+[[permission]]
+identifier = "deny-transcript-version-diff"
+description = "Denies the transcript_version_diff command without any pre-configured scope."
+commands.deny = ["transcript_version_diff"]

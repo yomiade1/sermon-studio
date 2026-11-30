@@ -428,3 +428,82 @@ fn compaction_keeps_what_versions_need_and_forgets_lost_steps() {
     assert_eq!(reader.changes(&project, 0, 1000).unwrap().len(), 3);
     assert!(reader.history_state(cut).unwrap().undo.is_none());
 }
+
+#[test]
+fn the_undo_floor_keeps_each_cuts_newest_steps() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store(dir.path());
+    let (project, cut, cues) = service_a(&store);
+    let reader = store.reader().unwrap();
+    assert_eq!(reader.undo_floor(&project, 5).unwrap(), None);
+    // Each step writes two lines, so two log entries.
+    let mut firsts = Vec::new();
+    for i in 0..8 {
+        let seq = edit(
+            &store,
+            cut,
+            "typing",
+            0,
+            vec![
+                text_edit(cues[0], None, &format!("A{i}")),
+                text_edit(cues[1], None, &format!("B{i}")),
+            ],
+        )
+        .unwrap();
+        firsts.push(seq);
+    }
+    assert_eq!(reader.undo_floor(&project, 8).unwrap(), None);
+    let floor = reader.undo_floor(&project, 5).unwrap().unwrap();
+    // A step's logged position is its last entry; it starts one before.
+    assert_eq!(floor, firsts[3] - 1);
+    let latest = reader.latest_change(&project).unwrap();
+    one(
+        &store,
+        Change::CompactChanges {
+            project: project.clone(),
+            keep: latest - floor + 1,
+        },
+    )
+    .unwrap();
+    // Exactly the newest five steps undo.
+    for _ in 0..5 {
+        assert!(one(&store, Change::UndoEdit { cut }).unwrap().is_some());
+    }
+    assert_eq!(one(&store, Change::UndoEdit { cut }).unwrap(), None);
+    assert_eq!(texts(&store, cut)[0], "A2");
+}
+
+#[test]
+fn a_dictionary_word_joins_names_and_words_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store(dir.path());
+    let (project, _, _) = service_a(&store);
+    let reader = store.reader().unwrap();
+    let add = |list: &str, term: &str| {
+        store.apply(
+            vec![Change::AddVocabularyTerm {
+                project: project.clone(),
+                list: list.into(),
+                term: term.into(),
+            }],
+            Durability::Normal,
+        )
+    };
+    let before = reader.vocabulary_list(&project, "church_terms").unwrap();
+    add("church_terms", "Zarephath").unwrap();
+    add("church_terms", " zarephath ").unwrap();
+    let after = reader.vocabulary_list(&project, "church_terms").unwrap();
+    assert_eq!(after.len(), before.len() + 1);
+    assert_eq!(after.last().unwrap(), "Zarephath");
+    assert!(
+        reader
+            .vocabulary_terms()
+            .unwrap()
+            .contains(&"Zarephath".to_owned())
+    );
+    assert!(matches!(
+        add("church_terms", " "),
+        Err(StoreError::Refused(_))
+    ));
+    assert!(matches!(add("other", "x"), Err(StoreError::Refused(_))));
+}

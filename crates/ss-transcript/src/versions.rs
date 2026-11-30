@@ -198,8 +198,13 @@ impl Editor {
     ///
     /// As [`Editor::version_lines`].
     pub fn version_diff(&self, version: i64) -> Result<Vec<LineDiff>, TranscriptError> {
-        Ok(self
-            .version_lines(version)?
+        Ok(self.diff_with(self.version_lines(version)?))
+    }
+
+    /// The lines that differ between `lines` (every line, in order, as at
+    /// some point) and now.
+    pub(crate) fn diff_with(&self, lines: Vec<(i64, LineState)>) -> Vec<LineDiff> {
+        lines
             .into_iter()
             .zip(self.transcript.cues())
             .filter_map(|((cue, then), now)| {
@@ -211,7 +216,7 @@ impl Editor {
                     now,
                 })
             })
-            .collect())
+            .collect()
     }
 
     /// Puts every line back as it was when the version was named, as one
@@ -222,8 +227,18 @@ impl Editor {
     /// As [`Editor::version_lines`]; refused, with nothing changed, if a
     /// line changed meanwhile.
     pub fn go_back(&mut self, store: &Store, version: i64) -> Result<Vec<i64>, TranscriptError> {
-        let edits: Vec<CueEdit> = self
-            .version_lines(version)?
+        let lines = self.version_lines(version)?;
+        self.go_back_to(store, lines)
+    }
+
+    /// Puts every line back as in `lines` (every line, in order), as one
+    /// edit of kind [`EditKind::GoBack`]. Returns the lines that changed.
+    pub(crate) fn go_back_to(
+        &mut self,
+        store: &Store,
+        lines: Vec<(i64, LineState)>,
+    ) -> Result<Vec<i64>, TranscriptError> {
+        let edits: Vec<CueEdit> = lines
             .into_iter()
             .zip(self.transcript.cues())
             .filter_map(|((cue, then), now)| {

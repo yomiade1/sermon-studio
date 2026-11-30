@@ -89,6 +89,17 @@ pub enum Change {
     /// version reads them; so is each version's own entry. Undo steps whose
     /// entries were dropped are forgotten.
     CompactChanges { project: String, keep: i64 },
+    /// Adds a word or name to one of a project's Names and words lists
+    /// (`vocabulary`, 1.1.1 `vocabulary.<list>`), at the end. Nothing
+    /// changes when the list has it already (any capitals). Refused for an
+    /// unknown list, an empty term, one over 200 characters, or a list that
+    /// has 1,000 terms (1.1.1 `validate_profile`). Not logged: the
+    /// transcript's Undo does not take a word out of the lists.
+    AddVocabularyTerm {
+        project: String,
+        list: String,
+        term: String,
+    },
     /// A person's edit of one sermon's lines: new words and, when going
     /// back to a version, new times, for the lines it touches only. Logged
     /// line by line and recorded as one undo step of `kind` (dropping
@@ -827,6 +838,14 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
         }
         Change::CompactChanges { project, keep } => {
             edits::compact(conn, project, *keep)?;
+            Ok(None)
+        }
+        Change::AddVocabularyTerm {
+            project,
+            list,
+            term,
+        } => {
+            edits::add_vocabulary_term(conn, project, list, term)?;
             Ok(None)
         }
         Change::EditCues {
