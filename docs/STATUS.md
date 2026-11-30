@@ -81,6 +81,8 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-29 | Removed sermons are never cleared out on their own; record when each was removed and list the newest first | Owner |
 | 2026-11-30 | The six P2-05 pipeline differences approved; thresholds kept (re-recognise past 1 s, silence search 20 s, sermon chunk at least 60 s) | Owner |
 | 2026-11-30 | FFmpeg archives to be kept as a GitHub release in this repository, with `SS_FFMPEG_MIRROR` set to it (owner to upload) | Owner |
+| 2026-11-30 | Import: the service date is required; new project folders go where 1.1.1 puts them (the output folder setting, or `Documents\SermonStudio\output`) | Owner |
+| 2026-11-30 | First release recognises English only (answers open question 2 in part); the import sheet's language list is cut to English after P2-06 lands | Owner |
 
 ## Open questions for the owner
 
