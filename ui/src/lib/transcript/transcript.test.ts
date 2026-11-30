@@ -50,6 +50,7 @@ describe('the page’s words and numbers', () => {
 		expect(stepLabel('Undo', 'typing')).toBe('Undo typing');
 		expect(stepLabel('Redo', 'replace')).toBe('Redo Replace all');
 		expect(stepLabel('Undo', 'goBack')).toBe('Undo going back to a version');
+		expect(stepLabel('Undo', 'review')).toBe('Undo checking');
 		expect(stepLabel('Undo', null)).toBe('Undo');
 	});
 

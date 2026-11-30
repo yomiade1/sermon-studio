@@ -375,7 +375,7 @@ export function transcriptMock(params: URLSearchParams) {
 			heardWords: heardPlaces(l),
 			edited: l.edited
 		}));
-		return { cut: 1, name: 'Sermon', offset: 0, lines: out, history: history() };
+		return { cut: 1, cutId: 'cut_1', name: 'Sermon', offset: 0, lines: out, history: history() };
 	}
 
 	function refused(message: string): never {
@@ -413,6 +413,9 @@ export function transcriptMock(params: URLSearchParams) {
 				apply(edits.map((e) => ({ id: e.id, text: e.after })));
 				return outcome(edits.map((e) => e.id));
 			}
+			case 'transcript_refresh':
+				// Passages to check has its own made-up sermon in the mock: nothing to bring in.
+				return outcome([]);
 			case 'transcript_undo':
 			case 'transcript_redo': {
 				const redo = cmd === 'transcript_redo';

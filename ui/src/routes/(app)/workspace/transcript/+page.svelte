@@ -65,6 +65,7 @@
 	import Switch from '#lib/components/Switch.svelte';
 	import { toast } from '#lib/components/toasts.svelte.js';
 	import type { SegmentOption } from '#lib/components/types.js';
+	import { PassagesPanel, passages } from '#lib/passages/index.js';
 	import { player } from '#lib/player/index.js';
 	import { commands } from '#lib/shell/bridge.js';
 	import { describeError } from '#lib/shell/library.svelte.js';
@@ -151,6 +152,7 @@
 	let paragraphs: ParagraphView[] | null = $state.raw(null);
 	let readPlaying = $state(-1);
 	let versionsOpen = $state(false);
+	let passagesOpen = $state(true);
 	let versions: VersionItem[] | null = $state.raw(null);
 	let compared: { id: string; lines: LineDiffView[] | null } | null = $state.raw(null);
 	let versionProblem: string | null = $state(null);
@@ -438,10 +440,55 @@
 		applyUpdates(result.data.lines, true);
 		paragraphs = null;
 		if (mode === 'readable') void loadReadable();
+		// Undoing a check changes Passages to check too.
+		if (kind === 'review' && passagesOpen) void passages.load(id, data.cutId);
 		const label = stepLabel(redo ? 'Redo' : 'Undo', kind).replace(/^(Undo|Redo) /, '');
 		say(
 			`${redo ? 'Redone' : 'Undone'}: ${label}. ${plural(result.data.lines.length, 'line')} changed.`
 		);
+	}
+
+	// -------------------------------------------------------------------------
+	// Passages to check
+	// -------------------------------------------------------------------------
+
+	/** Brings in lines Passages to check changed, and the sermon's one undo history. */
+	async function refreshFromCore() {
+		if (!data) return;
+		await saver.flush();
+		const result = await commands.transcriptRefresh(data.cut);
+		if (result.status === 'error') return;
+		history = result.data.history;
+		if (result.data.lines.length) {
+			applyUpdates(result.data.lines, true);
+			paragraphs = null;
+			if (mode === 'readable') void loadReadable();
+		}
+	}
+
+	// Each Keep, Change, Use the suggestion or Undo there says what it did.
+	let passagesSeen: unknown = null;
+	$effect(() => {
+		const view = passages.view;
+		if (view === passagesSeen) return;
+		const first = passagesSeen === null;
+		passagesSeen = view;
+		if (!first && view) void refreshFromCore();
+	});
+
+	function showPassageLine(line: number) {
+		if (mode !== 'corrected') void setMode('corrected');
+		if (!corrected || line < 0 || line >= corrected.view.state.doc.lines) return;
+		const l = corrected.view.state.doc.line(line + 1);
+		corrected.view.dispatch({
+			selection: EditorSelection.range(l.from, l.to),
+			effects: EditorView.scrollIntoView(l.from, { y: 'center' })
+		});
+	}
+
+	function listenPassage(startMs: number, endMs: number) {
+		if (!data) return;
+		void player.playRange((data.offset + startMs) / 1000, (data.offset + endMs) / 1000);
 	}
 
 	// -------------------------------------------------------------------------
@@ -983,6 +1030,16 @@
 			<Button
 				size="sm"
 				variant="quiet"
+				icon="check"
+				aria-expanded={passagesOpen}
+				aria-controls="transcript-side"
+				onclick={() => (passagesOpen = !passagesOpen)}
+			>
+				Passages to check
+			</Button>
+			<Button
+				size="sm"
+				variant="quiet"
 				icon="list"
 				aria-expanded={versionsOpen}
 				aria-controls="transcript-side"
@@ -1037,7 +1094,7 @@
 			and replaces.
 		</p>
 
-		<div class="tx" class:with-side={versionsOpen}>
+		<div class="tx" class:with-side={versionsOpen || passagesOpen}>
 			<div class="main">
 				<div class="editor" hidden={mode !== 'corrected'} bind:this={correctedHost}></div>
 				{#if heardShown}
@@ -1060,8 +1117,13 @@
 					{#if spellingReady}<span>{plural(spellLeft, 'spelling')} to check</span>{/if}
 				</p>
 			</div>
-			<!-- The side column: Earlier versions here; P3-06's Passages to check mounts beside it. -->
-			<aside id="transcript-side" class="side" aria-label="Transcript tools" hidden={!versionsOpen}>
+			<!-- The side column: Passages to check (P3-06) and Earlier versions. -->
+			<aside
+				id="transcript-side"
+				class="side"
+				aria-label="Transcript tools"
+				hidden={!versionsOpen && !passagesOpen}
+			>
 				{#if versionsOpen}
 					<VersionsPanel
 						{versions}
@@ -1073,6 +1135,14 @@
 						ongoback={(v: string) => void goBack(v)}
 						onshow={showLine}
 						onclose={() => (versionsOpen = false)}
+					/>
+				{/if}
+				{#if passagesOpen}
+					<PassagesPanel
+						project={id}
+						cut={data.cutId}
+						listen={listenPassage}
+						onshow={showPassageLine}
 					/>
 				{/if}
 			</aside>

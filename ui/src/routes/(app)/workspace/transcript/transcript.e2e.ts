@@ -169,7 +169,10 @@ test.describe('saving', () => {
 test.describe('undo and redo', () => {
 	test('say what they undo, and keep the caret and the page where they were', async ({ page }) => {
 		await openTranscript(page);
-		await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+		// The toolbar's Undo (Passages to check has its own, on the same history).
+		const undo = page.locator('button[aria-keyshortcuts="Control+Z"]');
+		await expect(undo).toHaveAccessibleName('Undo');
+		await expect(undo).toBeDisabled();
 		await caretTo(page, 400);
 		const before = await text(page, 400);
 		await page.keyboard.type(' indeed');
@@ -367,6 +370,34 @@ test.describe('earlier versions', () => {
 		await page.getByRole('button', { name: 'Undo going back to a version' }).click();
 		await expect.poll(() => saved(page, 5)).toBe(`${before} again`);
 		expect(await text(page, 5)).toBe(`${before} again`);
+	});
+});
+
+test.describe('passages to check', () => {
+	test('sit beside the transcript; Listen shows the line and plays it', async ({ page }) => {
+		await openTranscript(page);
+		const panel = page.getByRole('region', { name: 'Passages to check' });
+		await expect(panel).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Passages to check' })).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+		await expect
+			.poll(() => page.evaluate(() => window.__ssPlayer?.status), { timeout: 15_000 })
+			.toBe('ready');
+		const listen = panel.getByRole('button', { name: /^Listen: / }).first();
+		await listen.click();
+		await expect
+			.poll(async () => {
+				const s = await selection(page);
+				return s ? s.head - s.anchor : 0;
+			})
+			.toBeGreaterThan(0);
+		await expect.poll(() => page.evaluate(() => window.__ssPlayer?.playing)).toBe(true);
+		await page.evaluate(() => window.__ssPlayer?.pause());
+		await everyLook(page, 'passages beside the transcript');
+		await page.getByRole('button', { name: 'Passages to check' }).click();
+		await expect(panel).toHaveCount(0);
 	});
 });
 
