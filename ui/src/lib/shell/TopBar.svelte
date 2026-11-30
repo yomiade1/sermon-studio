@@ -1,8 +1,9 @@
 <!--
-  The top bar: the app's name, the search and command field (Ctrl+K), help and
-  settings. One of the F6 regions.
+  The top bar: the app's name, the search and command field (Ctrl+K),
+  activity, help and settings. One of the F6 regions.
 -->
 <script lang="ts">
+	import ActivityButton from '../activity/ActivityButton.svelte';
 	import Icon from '../components/Icon.svelte';
 	import IconButton from '../components/IconButton.svelte';
 
@@ -11,9 +12,11 @@
 		onhelp: () => void;
 		onsettings: () => void;
 		onmenu: () => void;
+		/** Opens a sermon's page, from Activity. */
+		onshow: (project: string) => void;
 	}
 
-	let { onpalette, onhelp, onsettings, onmenu }: Props = $props();
+	let { onpalette, onhelp, onsettings, onmenu, onshow }: Props = $props();
 </script>
 
 <header class="top" data-region tabindex="-1" aria-label="Top bar">
@@ -28,6 +31,7 @@
 		<kbd>Ctrl K</kbd>
 	</button>
 	<div class="actions">
+		<ActivityButton {onshow} />
 		<IconButton label="Help and keyboard shortcuts" icon="help" onclick={onhelp} />
 		<IconButton label="Settings" icon="settings" onclick={onsettings} />
 	</div>

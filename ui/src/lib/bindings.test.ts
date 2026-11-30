@@ -9,7 +9,9 @@ import { commands, events, type Settings, type SettingsChanged } from './binding
 afterEach(() => clearMocks());
 
 const settings: Settings = {
-	appearance: { theme: 'dark', textSize: 'large', higherContrast: true, reducedMotion: false }
+	appearance: { theme: 'dark', textSize: 'large', higherContrast: true, reducedMotion: false },
+	recognition: { speed: 'mostAccurate', device: 'processor', threads: 2 },
+	files: { outputFolder: '' }
 };
 
 describe('bindings', () => {
