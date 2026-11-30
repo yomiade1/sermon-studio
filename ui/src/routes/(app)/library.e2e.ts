@@ -75,9 +75,10 @@ test.describe('next up', () => {
 		// The one main action on the page.
 		await expect(page.locator('main .btn.primary')).toHaveCount(1);
 		await next.getByRole('button', { name: 'Continue' }).click();
-		await expect(page.getByRole('region', { name: 'Messages' })).toContainText(
-			'Opening a sermon comes in the next version.'
-		);
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'Light in a dark place (1)' })
+		).toBeFocused();
+		await page.getByRole('button', { name: 'Back to the library' }).click();
 		await page.getByRole('button', { name: /^Published/ }).click();
 		await expect(next).toBeHidden();
 		await page.getByRole('button', { name: /^All sermons/ }).click();
@@ -128,9 +129,8 @@ test.describe('search', () => {
 		await expect(page.getByRole('menuitem', { name: 'Open at 12:34' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await button.click();
-		await expect(page.getByRole('region', { name: 'Messages' })).toContainText(
-			'Opening a sermon at 12:34 comes in the next version.'
-		);
+		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+		await expect(page.getByText('This sermon will open at 12:34 in the transcript.')).toBeVisible();
 	});
 
 	test('says when the words are in nearly every transcript', async ({ page }) => {

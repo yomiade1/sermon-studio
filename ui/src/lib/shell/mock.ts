@@ -14,10 +14,14 @@
  * be read, one with "silent" has no sound, and one starting "copy of" is in
  * the library already. Each check takes `importDelay` milliseconds.
  *
+ * Processing, a sermon's page, the details sheet and Settings' setup checks
+ * are answered by `activity/mock.ts`, reached as `window.__ssMock.sermon`.
+ *
  * Tests reach it through `window.__ssMock`.
  */
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC } from '@tauri-apps/api/mocks';
+import { NOT_MINE, sermonMock, type SermonMockControl } from '../activity/mock';
 import type {
 	AppFailed,
 	ImportBatch_Serialize as ImportBatch,
@@ -212,13 +216,15 @@ const DEFAULTS: Settings = {
 		textSize: 'standard',
 		higherContrast: false,
 		reducedMotion: false
-	}
+	},
+	recognition: { speed: 'balanced', device: 'auto', threads: 0 },
+	files: { outputFolder: '' }
 };
 
 function loadSettings(): Settings {
 	try {
 		const saved = sessionStorage.getItem(SETTINGS_KEY);
-		return saved ? (JSON.parse(saved) as Settings) : DEFAULTS;
+		return saved ? { ...DEFAULTS, ...(JSON.parse(saved) as Partial<Settings>) } : DEFAULTS;
 	} catch {
 		return DEFAULTS;
 	}
@@ -249,6 +255,8 @@ interface MockControl {
 	queued: { project: string; language: string; speed: string }[];
 	/** Imports closed without adding. */
 	cancelled: number[];
+	/** Processing, sermon pages, details and setup checks. */
+	sermon: SermonMockControl;
 }
 
 declare global {
@@ -262,6 +270,16 @@ export function install(): void {
 	let rows = makeRows(Number(params.get('mockCount') ?? 1000));
 	let settings = loadSettings();
 	let sequence = 0;
+	const sermon = sermonMock(
+		{
+			row: (id) => rows.find((r) => r.id === id),
+			rows: () => rows.filter((r) => !r.hidden),
+			setStatus: (row, status, tone, percent = null) =>
+				Object.assign(row, { status, tone, percent, group: groupOf(status, tone) }),
+			next: () => ++sequence
+		},
+		params
+	);
 	const control: MockControl = {
 		count: rows.length,
 		delay: Number(params.get('mockDelay') ?? 0),
@@ -277,7 +295,8 @@ export function install(): void {
 		},
 		dragging: (over) => emit('import-dragging', { sequence: ++sequence, over }),
 		queued: [],
-		cancelled: []
+		cancelled: [],
+		sermon: sermon.control
 	};
 	window.__ssMock = control;
 
@@ -601,7 +620,16 @@ export function install(): void {
 			case 'settings_get':
 				return settings;
 			case 'settings_set': {
-				settings = (args as { settings: Settings }).settings;
+				const next = (args as { settings: Settings }).settings;
+				const folder = next.files.outputFolder;
+				if (folder && !/^([a-zA-Z]:\\|\\\\|\/)/.test(folder)) {
+					// eslint-disable-next-line @typescript-eslint/only-throw-error
+					throw {
+						kind: 'unavailable',
+						message: 'Choose a whole folder, such as one in Documents, for your files.'
+					} satisfies LibraryError;
+				}
+				settings = next;
 				try {
 					sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 				} catch {
@@ -637,14 +665,18 @@ export function install(): void {
 			case 'report_problem':
 				control.problems.push((args as { problem: InterfaceProblem }).problem);
 				return null;
-			default:
+			default: {
+				const answered = await sermon.answer(cmd, args);
+				if (answered !== NOT_MINE) return answered;
 				throw new Error(`The mock core has no command ${cmd}`);
+			}
 		}
 	}
 
 	mockIPC((cmd, args) => answer(cmd, (args ?? {}) as Record<string, unknown>), {
 		shouldMockEvents: true
 	});
+	void sermon.begin();
 	// For tests that change the library size after loading.
 	Object.defineProperty(control, 'count', {
 		get: () => rows.length,

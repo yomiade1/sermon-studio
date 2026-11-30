@@ -9,6 +9,11 @@
 -->
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { activity } from '../activity/activity.svelte';
+	import { openSermon } from '../activity/open';
 	import Button from '../components/Button.svelte';
 	import CommandPalette from '../components/CommandPalette.svelte';
 	import Note from '../components/Note.svelte';
@@ -16,9 +21,10 @@
 	import Toaster from '../components/Toaster.svelte';
 	import type { Command } from '../components/types';
 	import DropHint from '../import/DropHint.svelte';
+	import DetailsSheet from '../details/DetailsSheet.svelte';
 	import ImportSheet from '../import/ImportSheet.svelte';
 	import { followImports, importer } from '../import/import.svelte';
-	import AppearanceSettings from './AppearanceSettings.svelte';
+	import SettingsSheet from '../settings/SettingsSheet.svelte';
 	import Recovery from './Recovery.svelte';
 	import Shortcuts from './Shortcuts.svelte';
 	import Sidebar from './Sidebar.svelte';
@@ -72,9 +78,13 @@
 		{ id: 'help', label: 'Keyboard shortcuts', icon: 'help', keywords: ['help', 'keys'] }
 	];
 
+	/** A sermon's page is open, not the Library. */
+	const onSermon = $derived(page.url.pathname.endsWith('/sermon'));
+
 	function showFilter(filter: LibraryFilter) {
 		sheets.sidebar = false;
 		void library.setFilter(filter);
+		if (onSermon) void goto(resolve('/(app)'));
 	}
 
 	function focusSearch() {
@@ -160,6 +170,7 @@
 			await commands.appReady('firstPaint');
 			stops.push(await library.follow());
 			stops.push(await followImports());
+			stops.push(await activity.follow());
 			void library.loadCounts();
 			await library.reload();
 			await tick();
@@ -186,6 +197,7 @@
 			onhelp={() => (sheets.help = true)}
 			onsettings={() => (sheets.settings = true)}
 			onmenu={() => (sheets.sidebar = !sheets.sidebar)}
+			onshow={(id: string) => void openSermon(id)}
 		/>
 		<Sidebar
 			filter={library.filter}
@@ -197,7 +209,12 @@
 			onhelp={() => (sheets.help = true)}
 			onclose={() => (sheets.sidebar = false)}
 		/>
-		<main class="main" data-region tabindex="-1" aria-label={FILTER_TITLES[library.filter]}>
+		<main
+			class="main"
+			data-region
+			tabindex="-1"
+			aria-label={onSermon ? 'Sermon' : FILTER_TITLES[library.filter]}
+		>
 			{@render children()}
 		</main>
 	</div>
@@ -205,12 +222,8 @@
 	<CommandPalette bind:open={sheets.palette} commands={PALETTE} onrun={run} />
 	<ImportSheet />
 	<DropHint shown={importer.dragging} />
-	<Sheet bind:open={sheets.settings} title="Settings">
-		<AppearanceSettings />
-		{#snippet footer()}
-			<Button variant="primary" onclick={() => (sheets.settings = false)}>Done</Button>
-		{/snippet}
-	</Sheet>
+	<SettingsSheet bind:open={sheets.settings} />
+	<DetailsSheet />
 	<Sheet bind:open={sheets.help} title="Help and shortcuts">
 		<Shortcuts />
 		{#snippet footer()}

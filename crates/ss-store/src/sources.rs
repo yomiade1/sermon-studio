@@ -340,4 +340,61 @@ mod tests {
         assert_eq!(recent.preacher, "Second");
         assert_eq!(recent.church, "Example Church");
     }
+
+    #[test]
+    fn where_details_came_from_is_kept_and_written_back() {
+        use ss_core::json::{Object, Value};
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(&dir.path().join("s.sqlite3")).unwrap();
+        add(
+            &store,
+            new("job_1", "/out/1", source("/in/1.mp4", None), "P"),
+        )
+        .unwrap();
+        let reader = store.reader().unwrap();
+        assert_eq!(
+            reader.metadata_evidence("job_1").unwrap(),
+            Value::Object(Object::new())
+        );
+        let record = |status: &str, value: &str| {
+            let mut o = Object::new();
+            o.insert("status", status);
+            o.insert("value", value);
+            Value::Object(o)
+        };
+        let set = |field: &str, evidence: Value| {
+            store
+                .apply(
+                    vec![Change::SetMetadataEvidence {
+                        project: "job_1".into(),
+                        field: field.into(),
+                        evidence,
+                    }],
+                    Durability::Normal,
+                )
+                .unwrap();
+        };
+        set("passage", record("approved inference", "Romans 8:28"));
+        set("title", record("manual", "Grace"));
+        set("passage", record("manual", "Romans 8"));
+        let kept = reader.metadata_evidence("job_1").unwrap();
+        let kept = kept.as_object().unwrap();
+        assert_eq!(kept.keys().collect::<Vec<_>>(), ["passage", "title"]);
+        assert_eq!(
+            kept.get("passage").unwrap().get("value").unwrap().as_str(),
+            Some("Romans 8")
+        );
+        // It goes back into the 1.1.1 manifest.
+        let manifest = reader.legacy_manifest("job_1").unwrap();
+        assert_eq!(
+            manifest
+                .get("metadata_evidence")
+                .and_then(|e| e.get("title"))
+                .and_then(|t| t.get("status"))
+                .and_then(Value::as_str),
+            Some("manual")
+        );
+        assert!(reader.metadata_evidence("nobody").is_err());
+        assert_eq!(reader.error_message("job_1").unwrap(), None);
+    }
 }

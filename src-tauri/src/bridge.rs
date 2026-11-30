@@ -22,7 +22,7 @@ use crate::library::{
     self, Activity, Library, LibraryCounts, LibraryCursor, LibraryError, LibraryFilter,
     LibraryPage, LibrarySort, ListRequest,
 };
-use crate::settings::{self, Settings};
+use crate::settings::{self, Settings, SpeechPrefs};
 use crate::startup::{ReadyMark, Startup};
 
 /// Header written at the top of the generated bindings.
@@ -32,6 +32,8 @@ const BINDINGS_HEADER: &str = "// Generated from src-tauri/src/bridge.rs. Regene
 /// a test checks the two lists and the capability file agree.
 pub const COMMANDS: &[&str] = &[
     "app_ready",
+    "details_get",
+    "details_set",
     "import_cancel",
     "import_check",
     "import_choose",
@@ -45,11 +47,18 @@ pub const COMMANDS: &[&str] = &[
     "library_count",
     "library_list",
     "library_next_up",
+    "model_import_pack",
+    "project_find_recording",
     "project_remove",
     "project_restore",
+    "project_save_report",
+    "project_view",
     "report_problem",
+    "settings_choose_output",
     "settings_get",
     "settings_set",
+    "setup_check",
+    "setup_status",
 ];
 
 /// Lists every command and event once. `collect_commands!` needs the runtime type
@@ -60,6 +69,8 @@ macro_rules! bridge_builder {
             .error_handling(ErrorHandlingMode::Result)
             .commands(tauri_specta::collect_commands![
                 app_ready::<$runtime>,
+                crate::sermon::details_get,
+                crate::sermon::details_set::<$runtime>,
                 crate::import::import_cancel,
                 crate::import::import_check::<$runtime>,
                 crate::import::import_choose,
@@ -73,11 +84,18 @@ macro_rules! bridge_builder {
                 library_count,
                 library_list,
                 crate::library_actions::library_next_up,
+                crate::setup::model_import_pack,
+                crate::sermon::project_find_recording::<$runtime>,
                 crate::library_actions::project_remove::<$runtime>,
                 crate::library_actions::project_restore::<$runtime>,
+                crate::sermon::project_save_report,
+                crate::sermon::project_view,
                 report_problem,
+                crate::setup::settings_choose_output,
                 settings_get,
                 settings_set::<$runtime>,
+                crate::setup::setup_check,
+                crate::setup::setup_status,
             ])
             .events(tauri_specta::collect_events![
                 AppFailed,
@@ -252,19 +270,25 @@ pub async fn settings_get(library: State<'_, Library>) -> Result<Settings, Libra
         .await
 }
 
-/// Saves the settings and tells every window.
+/// Saves every setting, one row each, and tells every window. Recognition
+/// settings apply from the next recording recognised.
 ///
 /// # Errors
 ///
-/// [`LibraryError`] if the library cannot be opened or saved.
+/// [`LibraryError`] for an output folder that is not a whole folder path,
+/// or if the library cannot be opened or saved.
 #[tauri::command]
 #[specta::specta]
 pub async fn settings_set<R: Runtime>(
     app: AppHandle<R>,
     library: State<'_, Library>,
     sequence: State<'_, EventSequence>,
+    prefs: State<'_, SpeechPrefs>,
     settings: Settings,
 ) -> Result<Settings, LibraryError> {
+    settings::check(&settings).map_err(|error| LibraryError::Unavailable {
+        message: error.to_string(),
+    })?;
     let changes = settings::changes(&settings);
     library
         .write(move |store| {
@@ -274,9 +298,10 @@ pub async fn settings_set<R: Runtime>(
         })
         .await?;
     tracing::info!("settings saved");
+    prefs.set(settings.recognition);
     let event = SettingsChanged {
         sequence: sequence.next(),
-        settings,
+        settings: settings.clone(),
     };
     if let Err(error) = event.emit(&app) {
         tracing::warn!(%error, "the settings change could not be sent");
@@ -306,7 +331,12 @@ mod tests {
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
 
-    use crate::settings::{Appearance, TextSize, Theme};
+    use tauri::Manager;
+
+    use crate::import::Speed;
+    use crate::settings::{
+        Appearance, DeviceChoice, FileSettings, RecognitionSettings, TextSize, Theme,
+    };
     use crate::tests::{app, invoke, window};
 
     use super::*;
@@ -460,6 +490,14 @@ mod tests {
                 higher_contrast: true,
                 reduced_motion: true,
             },
+            recognition: RecognitionSettings {
+                speed: Speed::MostAccurate,
+                device: DeviceChoice::Processor,
+                threads: 2,
+            },
+            files: FileSettings {
+                output_folder: dir.path().join("sermons").to_string_lossy().into_owned(),
+            },
         };
         let reply = invoke(
             &main,
@@ -468,6 +506,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(serde_json::from_value::<Settings>(reply).unwrap(), wanted);
+        // The speech engine follows at once.
+        assert_eq!(app.state::<SpeechPrefs>().get(), wanted.recognition);
         let first = heard.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(first.settings, wanted);
 
@@ -500,6 +540,22 @@ mod tests {
             reader.setting("font_size_pt").unwrap().unwrap().as_i64(),
             Some(14)
         );
+        assert_eq!(
+            reader.setting("beam_size").unwrap().unwrap().as_i64(),
+            Some(8)
+        );
+        assert_eq!(
+            reader.setting("cpu_threads").unwrap().unwrap().as_i64(),
+            Some(2)
+        );
+        assert_eq!(
+            reader.setting("speech_device").unwrap().unwrap().as_str(),
+            Some("cpu")
+        );
+        assert_eq!(
+            reader.setting("output_dir").unwrap().unwrap().as_str(),
+            Some(wanted.files.output_folder.as_str())
+        );
         assert_eq!(settings::read(&reader).unwrap(), wanted);
     }
 
@@ -515,6 +571,25 @@ mod tests {
         )
         .unwrap_err();
         assert!(error.is_string(), "{error}");
+        // A folder that is not a whole path is refused, and nothing is saved.
+        let mut half = Settings::default();
+        half.files.output_folder = "sermons".into();
+        half.recognition.threads = 3;
+        let error = invoke(
+            &main,
+            "settings_set",
+            serde_json::json!({ "settings": half }),
+        )
+        .unwrap_err();
+        let error: LibraryError = serde_json::from_value(error).unwrap();
+        assert!(
+            matches!(error, LibraryError::Unavailable { .. }),
+            "{error:?}"
+        );
+        let saved: Settings =
+            serde_json::from_value(invoke(&main, "settings_get", serde_json::json!({})).unwrap())
+                .unwrap();
+        assert_eq!(saved, Settings::default());
     }
 
     #[test]
@@ -634,6 +709,18 @@ mod tests {
             "jobFinished",
             "jobFailed",
             "export type JobList",
+            "settingsChooseOutput: (",
+            "setupStatus: (",
+            "setupCheck: (",
+            "modelImportPack: (",
+            "projectView: (",
+            "projectFindRecording: (",
+            "projectSaveReport: (",
+            "detailsGet: (",
+            "detailsSet: (",
+            "export type SetupStatus",
+            "export type SermonView",
+            "export type SermonDetails",
         ] {
             assert!(bindings.contains(needle), "{needle} missing:\n{bindings}");
         }

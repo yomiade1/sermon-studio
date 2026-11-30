@@ -10,6 +10,25 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/**  The interface has drawn: show the window, and note how long it took. */
 	appReady: (mark: ReadyMark, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", { mark }, options),
+	/**
+	 *  The recording details, and the details heard in the recording.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or has no such sermon.
+	 */
+	detailsGet: (id: string, options?: InvokeOptions) => typedError<SermonDetails, LibraryError>(__TAURI_INVOKE("details_get", { id }, options)),
+	/**
+	 *  Saves the recording details. `used` names the heard details the person
+	 *  chose (by their `id` from [`details_get`]). Nothing changes if nothing
+	 *  was changed.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] for a missing date, a detail that is too long, or a
+	 *  library that cannot be saved.
+	 */
+	detailsSet: (id: string, details: Details, used: number[], options?: InvokeOptions) => typedError<Details, LibraryError>(__TAURI_INVOKE("details_set", { id, details, used }, options)),
 	/**  Closes an import without adding anything, and stops checking it. */
 	importCancel: (batch: number, options?: InvokeOptions) => __TAURI_INVOKE<void>("import_cancel", { batch }, options),
 	/**
@@ -125,6 +144,26 @@ export const commands = {
 	 */
 	libraryNextUp: (options?: InvokeOptions) => typedError<NextUp_Serialize | null, LibraryError>(__TAURI_INVOKE("library_next_up", undefined, options)),
 	/**
+	 *  Asks for a model pack and installs it: a pack must be signed by the
+	 *  Sermon Studio publisher and hold only pinned model files. Until the
+	 *  publisher key exists (Phase 4) every pack is refused as unsigned.
+	 *  `None` when the person cancelled.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the install stopped.
+	 */
+	modelImportPack: (options?: InvokeOptions) => typedError<PackOutcome | null, LibraryError>(__TAURI_INVOKE("model_import_pack", undefined, options)),
+	/**
+	 *  Asks for the recording, checks it is the same one, points the sermon at
+	 *  it and carries on processing.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or saved.
+	 */
+	projectFindRecording: (id: string, options?: InvokeOptions) => typedError<FindOutcome | null, LibraryError>(__TAURI_INVOKE("project_find_recording", { id }, options)),
+	/**
 	 *  Removes sermons from the Library. Their recordings and files are kept,
 	 *  and `project_restore` puts them back. All are removed, or none.
 	 * 
@@ -141,8 +180,31 @@ export const commands = {
 	 *  [`LibraryError`] if the library cannot be saved, or a sermon is not in it.
 	 */
 	projectRestore: (ids: string[], options?: InvokeOptions) => typedError<LibraryUpdate, LibraryError>(__TAURI_INVOKE("project_restore", { ids }, options)),
+	/**
+	 *  Saves a report for support about this sermon's processing, where the
+	 *  person chooses. `None` when the person cancelled.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the report could not be made or saved.
+	 */
+	projectSaveReport: (id: string, options?: InvokeOptions) => typedError<ReportSaved | null, LibraryError>(__TAURI_INVOKE("project_save_report", { id }, options)),
+	/**
+	 *  A sermon's page: its title, status and, when processing failed, why.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or has no such sermon.
+	 */
+	projectView: (id: string, options?: InvokeOptions) => typedError<SermonView_Serialize, LibraryError>(__TAURI_INVOKE("project_view", { id }, options)),
 	/**  Logs a problem in the interface. */
 	reportProblem: (problem: InterfaceProblem, options?: InvokeOptions) => __TAURI_INVOKE<void>("report_problem", { problem }, options),
+	/**
+	 *  Asks for a folder to put new recordings' folders in. Gives the folder to
+	 *  show in Settings, which saves it with the rest; `None` when the person
+	 *  cancelled.
+	 */
+	settingsChooseOutput: (options?: InvokeOptions) => typedError<string | null, LibraryError>(__TAURI_INVOKE("settings_choose_output", undefined, options)),
 	/**
 	 *  The saved settings.
 	 * 
@@ -152,13 +214,33 @@ export const commands = {
 	 */
 	settingsGet: (options?: InvokeOptions) => typedError<Settings, LibraryError>(__TAURI_INVOKE("settings_get", undefined, options)),
 	/**
-	 *  Saves the settings and tells every window.
+	 *  Saves every setting, one row each, and tells every window. Recognition
+	 *  settings apply from the next recording recognised.
 	 * 
 	 *  # Errors
 	 * 
-	 *  [`LibraryError`] if the library cannot be opened or saved.
+	 *  [`LibraryError`] for an output folder that is not a whole folder path,
+	 *  or if the library cannot be opened or saved.
 	 */
 	settingsSet: (settings: Settings, options?: InvokeOptions) => typedError<Settings, LibraryError>(__TAURI_INVOKE("settings_set", { settings }, options)),
+	/**
+	 *  Checks FFmpeg's and the speech model's files against their pins now
+	 *  (Check the files). Takes a few seconds.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the check stopped.
+	 */
+	setupCheck: (options?: InvokeOptions) => typedError<SetupStatus, LibraryError>(__TAURI_INVOKE("setup_check", undefined, options)),
+	/**
+	 *  What Settings shows about FFmpeg, the speech model and the processor.
+	 *  Only looks; hashes nothing.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the look stopped.
+	 */
+	setupStatus: (options?: InvokeOptions) => typedError<SetupStatus, LibraryError>(__TAURI_INVOKE("setup_status", undefined, options)),
 };
 
 /** Events */
@@ -192,6 +274,74 @@ export type Appearance = {
 	higherContrast: boolean,
 	/**  No movement on screen. */
 	reducedMotion: boolean,
+};
+
+/**  One of the recording details. */
+export type DetailField = "title" | "church" | "preacher" | "serviceDate" | "passage" | "series" | "topics";
+
+/**  The recording details, as the sheet edits them. */
+export type Details = {
+	title: string,
+	church: string,
+	preacher: string,
+	/**  `YYYY-MM-DD`. */
+	serviceDate: string,
+	passage: string,
+	series: string,
+	topics: string,
+};
+
+/**  Where recognition runs. */
+export type DeviceChoice = 
+/**  The graphics card when one can be used, else the processor. */
+"auto" | 
+/**  The processor only. */
+"processor" | 
+/**
+ *  The graphics card. The speech engine still falls back to the
+ *  processor when the card cannot be used, so recognition never fails
+ *  for want of one.
+ */
+"graphicsCard";
+
+/**  Why processing stopped, and what can be done. */
+export type Failure = {
+	/**  What went wrong, in words for a volunteer. */
+	message: string,
+	/**  The recording is not where it was: Find the recording. */
+	recordingMissing: boolean,
+	/**  The recording's file name (not its folder). */
+	recordingName: string,
+};
+
+/**  Where files go. */
+export type FileSettings = {
+	/**
+	 *  The folder each new recording's folder is made in. Empty for the
+	 *  usual one (`Documents\SermonStudio\output`).
+	 */
+	outputFolder: string,
+};
+
+/**  What Find the recording did. */
+export type FindOutcome = {
+	found: boolean,
+	/**  In words for a volunteer. */
+	message: string,
+};
+
+/**  A detail heard in the recording. */
+export type Heard = {
+	/**  Its number in this list, to say which was used. */
+	id: number,
+	field: DetailField,
+	value: string,
+	/**  When it was said, as on a clock: "12:34". */
+	time: string,
+	/**  The same in words for screen readers. */
+	spokenTime: string,
+	/**  The words of the line it was said in. */
+	said: string,
 };
 
 /**  The recordings one import holds. */
@@ -741,6 +891,33 @@ export type NextUp_Serialize = {
 	what: string,
 };
 
+/**  What importing a model pack did. */
+export type PackOutcome = {
+	installed: boolean,
+	/**  In words for a volunteer. */
+	message: string,
+};
+
+/**  One part, and what to say about it. */
+export type PartStatus = {
+	readiness: Readiness,
+	/**  In words for a volunteer. */
+	words: string,
+};
+
+/**  How ready one part is. */
+export type Readiness = 
+/**  There, and its files were checked this session and are unchanged. */
+"checked" | 
+/**  There, with the right sizes. It is checked before each use. */
+"found" | 
+/**  Not there. */
+"missing" | 
+/**  There, but not the files Sermon Studio trusts. */
+"changed" | 
+/**  This computer cannot use it. */
+"notSupported";
+
 /**  How far the interface has got. */
 export type ReadyMark = 
 /**  The shell is on the page: show the window. */
@@ -755,15 +932,94 @@ export type Recognition = {
 	speed: Speed,
 };
 
+/**
+ *  How recordings are recognised, unless a recording was given its own
+ *  speed when it was imported.
+ */
+export type RecognitionSettings = {
+	speed: Speed,
+	device: DeviceChoice,
+	/**
+	 *  Processor threads; 0 for as many as suit this computer (one fewer
+	 *  than it has). More than that is held to it when recognition starts.
+	 */
+	threads: number,
+};
+
+/**  A report was saved. */
+export type ReportSaved = {
+	/**  The report's file name (not its folder). */
+	fileName: string,
+};
+
+/**  The details sheet's contents. */
+export type SermonDetails = {
+	details: Details,
+	/**  Details heard in the recording, in the order they were said. */
+	heard: Heard[],
+};
+
+/**  A sermon, for its page. */
+export type SermonView = SermonView_Serialize | SermonView_Deserialize;
+
+/**  A sermon, for its page. */
+export type SermonView_Deserialize = {
+	id: string,
+	title: string,
+	/**  "29 November 2026 · Preacher One", as in the Library. */
+	details: string,
+	/**  "Boundaries to check", as in the Library. */
+	status: string,
+	tone: StatusTone,
+	/**  Its processing stopped at a working step and has not finished. */
+	unfinished: boolean,
+	/**  Set when processing failed. */
+	failure?: Failure | null,
+};
+
+/**  A sermon, for its page. */
+export type SermonView_Serialize = {
+	id: string,
+	title: string,
+	/**  "29 November 2026 · Preacher One", as in the Library. */
+	details: string,
+	/**  "Boundaries to check", as in the Library. */
+	status: string,
+	tone: StatusTone,
+	/**  Its processing stopped at a working step and has not finished. */
+	unfinished: boolean,
+	/**  Set when processing failed. */
+	failure: Failure | null,
+};
+
 /**  Every setting the interface uses. */
 export type Settings = {
 	appearance: Appearance,
+	recognition: RecognitionSettings,
+	files: FileSettings,
 };
 
 /**  The settings changed, perhaps in another window. */
 export type SettingsChanged = {
 	sequence: number,
 	settings: Settings,
+};
+
+/**  What Settings shows about this computer. */
+export type SetupStatus = {
+	/**  The audio and video tool (FFmpeg). */
+	ffmpeg: PartStatus,
+	/**  The speech recognition model. */
+	model: PartStatus,
+	/**  Whether the processor can run the speech engine (it needs AVX2). */
+	processor: PartStatus,
+	/**
+	 *  The most threads recognition uses here: one fewer than the computer
+	 *  has.
+	 */
+	mostThreads: number,
+	/**  Where new recordings' folders go when the settings name no folder. */
+	usualOutputFolder: string,
 };
 
 /**  Speed or accuracy, as in the recognition settings. */

@@ -4,16 +4,15 @@
   only rows that are shown are acted on. Removing a sermon gives an Undo
   toast, and Recently removed puts it back.
 
-  Opening a sermon comes with the workspace; until then Open, Continue and a
-  found line say so in a toast.
+  Open, Continue and a found line go to the sermon's page.
 -->
 <script lang="ts">
 	import Button from '../components/Button.svelte';
 	import Field from '../components/Field.svelte';
 	import Note from '../components/Note.svelte';
 	import Select from '../components/Select.svelte';
+	import { openSermon } from '../activity/open';
 	import { importer } from '../import/import.svelte';
-	import { toast } from '../components/toasts.svelte';
 	import type { LibrarySort } from './bridge';
 	import LibraryList from './LibraryList.svelte';
 	import {
@@ -50,11 +49,7 @@
 	let sort: LibrarySort = $state(library.sort);
 
 	function open(item: Row) {
-		toast(
-			item.line
-				? `Opening a sermon at ${item.line.time} comes in the next version.`
-				: 'Opening a sermon comes in the next version.'
-		);
+		void openSermon(item.id, item.line?.time);
 	}
 
 	function act(item: Row, action: RowAction) {

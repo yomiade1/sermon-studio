@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 
 pub mod bridge;
+pub mod dialogs;
 mod error;
 pub mod import;
 pub mod jobs;
@@ -23,7 +24,9 @@ pub mod library_actions;
 pub mod logging;
 mod navigation;
 mod panic;
+pub mod sermon;
 pub mod settings;
+pub mod setup;
 pub mod startup;
 #[cfg(any(test, feature = "test-switches"))]
 pub mod testing;
@@ -55,6 +58,9 @@ pub struct Options {
     /// Where new projects' folders go when the settings name no output
     /// folder. `None` uses [`OUTPUT_FOLDER`] in the Documents folder.
     pub output: Option<PathBuf>,
+    /// The speech models folder. `None` uses `models` in the app's local
+    /// data folder.
+    pub models: Option<PathBuf>,
 }
 
 /// The output folder in the Documents folder, as 1.1.1 has it.
@@ -101,6 +107,8 @@ pub fn build<R: Bridged>(
         .manage(import::Inspector::default())
         .manage(import::Queue::default())
         .manage(jobs::Jobs::default())
+        .manage(dialogs::Chooser::default())
+        .manage(settings::SpeechPrefs::default())
         .on_window_event(import::on_window_event::<R>)
         .invoke_handler(bridge.invoke_handler())
         .build(context)
@@ -131,16 +139,21 @@ pub fn build<R: Bridged>(
     };
     app.manage(import::Imports::new(output.clone()));
     // The job queue, and Start processing in the import sheet hands to it.
-    let models = app
-        .path()
-        .app_local_data_dir()
-        .map_err(AppError::Run)?
-        .join("models");
+    let models = match options.models {
+        Some(models) => models,
+        None => app
+            .path()
+            .app_local_data_dir()
+            .map_err(AppError::Run)?
+            .join("models"),
+    };
+    app.manage(setup::Setup::new(models.clone(), None, output.clone()));
+    let prefs = app.state::<settings::SpeechPrefs>().inner().clone();
     let library = app.state::<Library>().handle();
     let jobs = app.state::<jobs::Jobs>();
     jobs.install(
         app.handle(),
-        jobs::app_runner(library.clone(), models, output),
+        jobs::app_runner(library.clone(), models, output, prefs.clone()),
     )
     .map_err(|error| AppError::Run(error.into()))?;
     app.state::<import::Queue>()
@@ -151,6 +164,15 @@ pub fn build<R: Bridged>(
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         if handle.state::<Library>().warm().await {
+            // The engine follows the saved recognition settings.
+            let saved = handle
+                .state::<Library>()
+                .read(|reader| settings::read(reader).map_err(Into::into))
+                .await;
+            match saved {
+                Ok(saved) => prefs.set(saved.recognition),
+                Err(error) => tracing::warn!(%error, "the recognition settings could not be read"),
+            }
             let sequence = handle.state::<EventSequence>().next();
             if let Err(error) = (LibraryChanged { sequence }).emit(&handle) {
                 tracing::warn!(%error, "the library change could not be sent");
@@ -218,11 +240,15 @@ pub fn run(started: Instant) -> Result<(), AppError> {
             library: library_override(),
             log: true,
             output: None,
+            models: None,
         },
     )?;
     #[cfg(windows)]
     app.state::<import::Picker>()
         .set(import::dialog_picker(app.handle().clone()));
+    #[cfg(windows)]
+    app.state::<dialogs::Chooser>()
+        .set(dialogs::dialog_chooser(app.handle().clone()));
     panic::install(app.handle().clone());
 
     // If the interface never says it has drawn, show the window anyway.
@@ -281,6 +307,7 @@ pub(crate) mod tests {
                 library: Some(dir.path().join(LIBRARY_FILE)),
                 log: false,
                 output: Some(dir.path().join("output")),
+                models: Some(dir.path().join("models")),
             },
         )
         .unwrap()

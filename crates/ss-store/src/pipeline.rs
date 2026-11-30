@@ -382,6 +382,30 @@ pub(crate) fn set_duration(conn: &Connection, project: &str, duration_ms: i64) -
     Ok(())
 }
 
+/// `SetMetadataEvidence`.
+pub(crate) fn set_metadata_evidence(
+    conn: &Connection,
+    project: &str,
+    field: &str,
+    evidence: &Value,
+) -> Result<()> {
+    let mut shape = project_shape(conn, project)?;
+    let mut kept = shape
+        .rest
+        .remove(EVIDENCE)
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default();
+    kept.insert(field, evidence.clone());
+    shape.rest.insert(EVIDENCE, Value::Object(kept));
+    shape.absent.retain(|k| k != EVIDENCE);
+    conn.prepare_cached("UPDATE projects SET extra = ?2 WHERE id = ?1")?
+        .execute(params![project, shape.to_extra()])?;
+    Ok(())
+}
+
+/// Where 1.1.1 keeps where each detail came from.
+const EVIDENCE: &str = "metadata_evidence";
+
 /// `SetJobChoice`.
 pub(crate) fn set_job_choice(conn: &Connection, project: &str, choice: &JobChoice) -> Result<()> {
     let n = conn
@@ -467,6 +491,37 @@ impl Reader {
                 })
             })
             .optional()?)
+    }
+
+    /// Why processing last failed, in words for a volunteer, if it did.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn error_message(&self, project: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .prepare_cached("SELECT error_message FROM projects WHERE id = ?1")?
+            .query_row([project], |r| r.get::<_, Option<String>>(0))
+            .optional()?
+            .flatten()
+            .filter(|m| !m.trim().is_empty()))
+    }
+
+    /// Where each detail came from (1.1.1 `metadata_evidence`), by field: an
+    /// empty object when nothing is kept.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors, or [`StoreError::NotFound`] for an unknown project.
+    pub fn metadata_evidence(&self, project: &str) -> Result<Value> {
+        let shape = project_shape(&self.conn, project)?;
+        Ok(shape
+            .rest
+            .get(EVIDENCE)
+            .filter(|v| v.as_object().is_some())
+            .cloned()
+            .unwrap_or_else(|| Value::Object(ss_core::json::Object::new())))
     }
 
     /// The service's lines, in order.

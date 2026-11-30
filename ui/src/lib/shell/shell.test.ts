@@ -11,6 +11,7 @@ import RowMenu from './RowMenu.svelte';
 import Sidebar from './Sidebar.svelte';
 import { ROW_STATES, removedWords } from './mock';
 import { appearance, applyAppearance, DEFAULT_APPEARANCE } from './appearance.svelte';
+import { DEFAULT_SETTINGS } from '../settings/settings.svelte';
 import type { LibraryFilter, LibrarySort, Settings } from './bridge';
 import {
 	FIRST_PAGE,
@@ -291,9 +292,32 @@ describe('appearance', () => {
 		expect(root.getAttributeNames()).toEqual([]);
 	});
 
-	it('saves a change and shows it at once', async () => {
+	it('shows the choices it is given and reports each change', async () => {
+		const changes: [string, unknown][] = [];
+		const user = userEvent.setup();
+		const { container } = render(AppearanceSettings, {
+			value: { ...DEFAULT_APPEARANCE, theme: 'dark' },
+			onchange: (key: string, value: unknown) => changes.push([key, value])
+		});
+		await expectNoAxeViolations(container);
+		expect(screen.getByRole('radio', { name: 'Dark' }).getAttribute('aria-checked')).toBe('true');
+		await user.click(screen.getByRole('radio', { name: 'Large' }));
+		await user.click(screen.getByRole('switch', { name: 'Higher contrast' }));
+		expect(changes).toEqual([
+			['textSize', 'large'],
+			['higherContrast', true]
+		]);
+	});
+
+	it('switching light and dark saves at once, keeping the other settings', async () => {
 		const saved: Settings[] = [];
+		const all: Settings = {
+			appearance: { ...DEFAULT_APPEARANCE },
+			recognition: { speed: 'faster', device: 'processor', threads: 2 },
+			files: { outputFolder: 'D:\\Sermons' }
+		};
 		mockIPC((cmd, args) => {
+			if (cmd === 'settings_get') return all;
 			if (cmd === 'settings_set') {
 				const s = (args as { settings: Settings }).settings;
 				saved.push(s);
@@ -301,32 +325,23 @@ describe('appearance', () => {
 			}
 			throw new Error(cmd);
 		});
-		const user = userEvent.setup();
-		const { container } = render(AppearanceSettings);
-		await expectNoAxeViolations(container);
-		await user.click(screen.getByRole('radio', { name: 'Large' }));
-		expect(document.documentElement.dataset.textSize).toBe('large');
-		await user.click(screen.getByRole('switch', { name: 'Higher contrast' }));
-		expect(document.documentElement.dataset.contrast).toBe('more');
-		await vi.waitFor(() => expect(saved).toHaveLength(2));
-		expect(saved[1].appearance).toEqual({
-			...DEFAULT_APPEARANCE,
-			textSize: 'large',
-			higherContrast: true
-		});
+		await appearance.load();
+		await appearance.set('theme', 'dark');
+		expect(document.documentElement.dataset.theme).toBe('dark');
+		expect(saved).toEqual([{ ...all, appearance: { ...DEFAULT_APPEARANCE, theme: 'dark' } }]);
 		applyAppearance(DEFAULT_APPEARANCE);
 		appearance.current = { ...DEFAULT_APPEARANCE };
 	});
 
 	it('says when a change could not be saved', async () => {
-		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
-		mockIPC(() => Promise.reject({ kind: 'unavailable', message: 'No disk.' }));
-		const user = userEvent.setup();
-		render(AppearanceSettings);
-		await user.click(screen.getByRole('radio', { name: 'Dark' }));
-		expect(
-			await screen.findByText('That change shows now, but it could not be saved.')
-		).toBeTruthy();
+		mockIPC((cmd) => {
+			if (cmd === 'settings_get') return { ...DEFAULT_SETTINGS };
+			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+			return Promise.reject({ kind: 'unavailable', message: 'No disk.' });
+		});
+		await appearance.load();
+		await appearance.set('theme', 'dark');
+		expect(appearance.problem).toBe('That change shows now, but it could not be saved.');
 		applyAppearance(DEFAULT_APPEARANCE);
 		appearance.current = { ...DEFAULT_APPEARANCE };
 		appearance.problem = null;

@@ -145,6 +145,17 @@ pub enum Change {
     /// Adds a project for a new recording, queued and not yet processed.
     /// Refused when the id or folder is taken or the details are not valid.
     AddProject { project: NewProject },
+    /// Records where one detail came from (1.1.1 `metadata_evidence[field]`):
+    /// typed by a person (`"status": "manual"`) or heard in the recording
+    /// and chosen by a person (`"approved inference"`), replacing what was
+    /// kept for that field. Kept with the project's other 1.1.1 members, so
+    /// it writes back to `job_manifest.json`. Not logged: the details change
+    /// it goes with is.
+    SetMetadataEvidence {
+        project: String,
+        field: String,
+        evidence: Value,
+    },
 }
 
 /// What a request did: for each change, the change-log position it was
@@ -701,6 +712,14 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
         }
         Change::AddProject { project } => {
             sources::add_project(conn, project, now)?;
+            Ok(None)
+        }
+        Change::SetMetadataEvidence {
+            project,
+            field,
+            evidence,
+        } => {
+            pipeline::set_metadata_evidence(conn, project, field, evidence)?;
             Ok(None)
         }
     }
