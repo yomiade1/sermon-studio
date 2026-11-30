@@ -57,6 +57,9 @@ use crate::stages::{
 /// The settings key of the usual language, as 1.1.1 keeps it.
 pub const LANGUAGE_SETTING: &str = "language";
 
+/// The settings key of the output folder, as 1.1.1 keeps it.
+pub const OUTPUT_SETTING: &str = "output_dir";
+
 /// How fast or how carefully to recognise, as chosen on import or in the
 /// settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -231,7 +234,8 @@ impl Recognizer for DynRecognizer<'_> {
 /// Folders the job uses.
 #[derive(Debug, Clone, Default)]
 pub struct Layout {
-    /// Where a 1.1.1 project's new files go (in this build's data folder).
+    /// Where a 1.1.1 project's new files go when the settings name no
+    /// output folder ([`OUTPUT_SETTING`]).
     pub output: PathBuf,
     /// Further folders to look in for a moved recording.
     pub search: Vec<PathBuf>,
@@ -434,9 +438,17 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
             .map(|n| n.to_string_lossy().into_owned())
             .filter(|n| !n.is_empty())
             .unwrap_or_else(|| ss_core::names::job_folder_name(Path::new(&record.source_path)));
-        std::fs::create_dir_all(&self.layout.output).map_err(unavailable)?;
-        let folder = ss_core::names::create_unique_folder(&self.layout.output, &name)
-            .map_err(unavailable)?;
+        let output = store
+            .reader()
+            .and_then(|reader| reader.setting(OUTPUT_SETTING))
+            .map_err(store_error)?
+            .as_ref()
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map_or_else(|| self.layout.output.clone(), PathBuf::from);
+        std::fs::create_dir_all(&output).map_err(unavailable)?;
+        let folder = ss_core::names::create_unique_folder(&output, &name).map_err(unavailable)?;
         adopt_legacy_audio(store, record, &folder);
         apply(
             store,
