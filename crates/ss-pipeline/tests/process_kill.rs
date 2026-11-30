@@ -607,89 +607,54 @@ fn the_app_killed_at_five_random_points_resumes_and_finishes_the_same() {
         let (from, to) = span(&timeline, first, last);
         // Somewhere inside the step, not at its very edges.
         let fraction = 0.05 + 0.85 * (splitmix(&mut seed_state) % 10_000) as f64 / 10_000.0;
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let offset = Duration::from_millis(((to - from) as f64 * fraction) as u64);
-
-        let dir = work.path().join(format!("kill-{k}"));
-        std::fs::create_dir_all(&dir).unwrap();
-        gate_library(&dir, &source);
-        let mut child = spawn_gate_worker(&dir, &ffmpeg, "start");
-        let deadline = Instant::now() + Duration::from_secs(240);
-        let seen = loop {
-            if gate_events(&dir).iter().any(|(_, w)| w.starts_with(first)) {
-                break Instant::now();
-            }
-            assert!(
-                child.try_wait().unwrap().is_none(),
-                "kill {k}: the worker ended before {first:?}"
-            );
-            assert!(Instant::now() < deadline, "kill {k}: worker stalled");
-            std::thread::sleep(Duration::from_millis(1));
-        };
-        while seen.elapsed() < offset {
-            std::thread::sleep(Duration::from_millis(1));
-        }
-        assert!(
-            child.try_wait().unwrap().is_none(),
-            "kill {k}: the worker finished before it could be killed"
-        );
-        child.kill().unwrap();
-        child.wait().unwrap();
-        let steps = gate_events(&dir);
-        let landed = steps
-            .iter()
-            .rev()
-            .find(|(_, w)| w.starts_with("stage") || w == "started")
-            .map_or("before the job started", |(_, w)| w.as_str())
-            .to_owned();
-        let heard = recognitions(&dir);
-        // What the killed run had saved.
-        let saved = {
-            let reader = Reader::open(&dir.join("library.sqlite3")).unwrap();
-            let has = |key| {
-                reader
-                    .receipt(GATE_PROJECT, key)
-                    .unwrap()
-                    .is_some_and(|r| r.get("status").and_then(Value::as_str) == Some("completed"))
+        // Recognition is aimed by chunk, not by the clock: part way through
+        // chunk `chunk`, while the recognizer is working on it.
+        let chunk = 1 + usize::try_from(splitmix(&mut seed_state)).unwrap() % chunks;
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            // A run can be quicker than the uninterrupted one was (that one
+            // may have shared the computer with other tests), so a point
+            // aimed by the clock can fall after its step. Then it is a kill
+            // somewhere else, checked all the same, and it is aimed again,
+            // earlier in the step.
+            let scale = 0.5_f64.powi(attempt - 1);
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let offset = if aim == Aim::Recognition {
+                Duration::from_millis(
+                    (GATE_CHUNK_DELAY.as_millis() as f64 * fraction * scale) as u64,
+                )
+            } else {
+                Duration::from_millis(((to - from) as f64 * fraction * scale) as u64)
             };
-            format!(
-                "working audio {}, {} chunk(s), transcript {}, proposals {}",
-                has(keys::SERVICE_AUDIO),
-                saved_chunks(&reader, GATE_PROJECT),
-                has(keys::SERVICE_TRANSCRIPT),
-                has(keys::SERVICE_PROPOSALS)
-            )
-        };
-        println!(
-            "kill {k}: aimed at {aim:?} + {offset:?} ({:.0}% of it); landed in {landed:?} after {heard} chunk(s) started; saved: {saved}",
-            fraction * 100.0
-        );
-        assert!(
-            !steps.iter().any(|(_, w)| w.starts_with("finished")),
-            "kill {k}: the job had finished"
-        );
-        if aim != Aim::Anywhere {
-            assert_eq!(landed, first, "kill {k}: aimed at {aim:?}");
+            let landed = gate_kill_and_resume(
+                &format!("kill {k}"),
+                &work.path().join(format!("kill-{k}-{attempt}")),
+                &source,
+                &ffmpeg,
+                if aim == Aim::Recognition {
+                    Anchor::Chunk(chunk)
+                } else {
+                    Anchor::Step(first)
+                },
+                offset,
+                &expected,
+                chunks,
+            );
+            println!(
+                "kill {k}: aimed at {aim:?}{} + {offset:?} ({:.0}% of it); landed in {landed:?}",
+                if aim == Aim::Recognition {
+                    format!(" (chunk {chunk})")
+                } else {
+                    String::new()
+                },
+                fraction * scale * 100.0
+            );
+            if aim == Aim::Anywhere || landed == first {
+                break;
+            }
+            assert!(attempt < 4, "kill {k}: could not land in {aim:?}");
         }
-
-        // The next start carries on and finishes.
-        let mut child = spawn_gate_worker(&dir, &ffmpeg, "resume");
-        wait_for_exit(&mut child, &format!("kill {k}, restart"));
-        let results = gate_results(&dir);
-        for (got, want) in results.iter().zip(&expected) {
-            assert_eq!(got, want, "kill {k} ({aim:?}): results differ");
-        }
-        assert_eq!(results.len(), expected.len());
-        // At most the chunk that was being recognised is heard again.
-        let all = recognitions(&dir);
-        println!(
-            "kill {k}: restart heard {} chunk(s); {all} in all for {chunks}",
-            all - heard
-        );
-        assert!(
-            all <= chunks + 1,
-            "kill {k}: {all} recognitions for {chunks} chunks"
-        );
     }
 
     // The original was only read.
@@ -697,4 +662,110 @@ fn the_app_killed_at_five_random_points_resumes_and_finishes_the_same() {
         ss_core::json::sha256_hex(&std::fs::read(&source).unwrap()),
         original
     );
+}
+
+/// Where a kill's delay is counted from.
+#[derive(Debug, Clone, Copy)]
+enum Anchor {
+    /// The step whose line starts with this.
+    Step(&'static str),
+    /// The start of recognising this chunk (1-based).
+    Chunk(usize),
+}
+
+/// Starts the worker on a new library in `dir`, kills it `offset` after
+/// `anchor`, starts it again and checks it finishes with `expected`,
+/// hearing at most one chunk again. Returns the step the kill landed in,
+/// or "finished" when the job ended before the kill.
+#[allow(clippy::too_many_arguments)]
+fn gate_kill_and_resume(
+    name: &str,
+    dir: &Path,
+    source: &Path,
+    ffmpeg: &Path,
+    anchor: Anchor,
+    offset: Duration,
+    expected: &[String],
+    chunks: usize,
+) -> String {
+    std::fs::create_dir_all(dir).unwrap();
+    gate_library(dir, source);
+    let mut child = spawn_gate_worker(dir, ffmpeg, "start");
+    let deadline = Instant::now() + Duration::from_secs(240);
+    let seen = loop {
+        let reached = match anchor {
+            Anchor::Step(first) => gate_events(dir).iter().any(|(_, w)| w.starts_with(first)),
+            Anchor::Chunk(n) => recognitions(dir) >= n,
+        };
+        if reached {
+            break Instant::now();
+        }
+        assert!(
+            child.try_wait().unwrap().is_none(),
+            "{name}: the worker ended before {anchor:?}"
+        );
+        assert!(Instant::now() < deadline, "{name}: worker stalled");
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    while seen.elapsed() < offset && child.try_wait().unwrap().is_none() {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    if let Some(status) = child.try_wait().unwrap() {
+        assert!(status.success(), "{name}: the worker failed ({status})");
+        assert_eq!(gate_results(dir), expected, "{name}: results differ");
+        return "finished".to_owned();
+    }
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let steps = gate_events(dir);
+    if steps.iter().any(|(_, w)| w.starts_with("finished")) {
+        // Killed as it was ending: nothing is left to carry on.
+        assert_eq!(gate_results(dir), expected, "{name}: results differ");
+        return "finished".to_owned();
+    }
+    let landed = steps
+        .iter()
+        .rev()
+        .find(|(_, w)| w.starts_with("stage") || w == "started")
+        .map_or("before the job started", |(_, w)| w.as_str())
+        .to_owned();
+    let heard = recognitions(dir);
+    // What the killed run had saved.
+    let saved = {
+        let reader = Reader::open(&dir.join("library.sqlite3")).unwrap();
+        let has = |key| {
+            reader
+                .receipt(GATE_PROJECT, key)
+                .unwrap()
+                .is_some_and(|r| r.get("status").and_then(Value::as_str) == Some("completed"))
+        };
+        format!(
+            "working audio {}, {} chunk(s), transcript {}, proposals {}",
+            has(keys::SERVICE_AUDIO),
+            saved_chunks(&reader, GATE_PROJECT),
+            has(keys::SERVICE_TRANSCRIPT),
+            has(keys::SERVICE_PROPOSALS)
+        )
+    };
+
+    // The next start carries on and finishes.
+    let mut child = spawn_gate_worker(dir, ffmpeg, "resume");
+    wait_for_exit(&mut child, &format!("{name}, restart"));
+    let results = gate_results(dir);
+    for (got, want) in results.iter().zip(expected) {
+        assert_eq!(got, want, "{name} (in {landed}): results differ");
+    }
+    assert_eq!(results.len(), expected.len());
+    // At most the chunk that was being recognised is heard again.
+    let all = recognitions(dir);
+    println!(
+        "{name}: killed in {landed:?} after {heard} chunk(s) started; saved: {saved}; \
+         the restart heard {} chunk(s), {all} in all for {chunks}, and finished the same",
+        all - heard
+    );
+    assert!(
+        all <= chunks + 1,
+        "{name}: {all} recognitions for {chunks} chunks"
+    );
+    landed
 }
