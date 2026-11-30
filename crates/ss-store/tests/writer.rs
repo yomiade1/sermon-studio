@@ -3,6 +3,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use ss_core::json::{self, Value};
@@ -17,8 +19,14 @@ fn fixtures() -> PathBuf {
 
 /// A store holding the `clean` fixture library (`service-a` and `short-clip`).
 fn store_with_projects(dir: &Path) -> Store {
+    store_on_slow_disk(dir, Duration::ZERO)
+}
+
+/// [`store_with_projects`], with each sync of a full-durability commit
+/// slowed by `delay`.
+fn store_on_slow_disk(dir: &Path, delay: Duration) -> Store {
     let legacy = fixtures().join("legacy/clean");
-    let store = Store::open(&dir.join("library.sqlite3")).unwrap();
+    let store = Store::open_with_flush_delay(&dir.join("library.sqlite3"), delay).unwrap();
     // The fixture is only read: the importer copies it first.
     let source = LegacySource::new(legacy.join("app"))
         .moved("/tmp/ss-legacy-fixtures/clean", &legacy)
@@ -596,4 +604,98 @@ fn a_receipt_save_replaces_one_row_in_place_and_is_not_logged() {
         Durability::Normal,
     );
     assert!(matches!(refused, Err(StoreError::NotFound { .. })));
+}
+
+/// Plan section 8 while a recording is processed: its stage boundaries
+/// (receipts, [`Durability::Full`]) are synced continuously on a disk where
+/// a sync takes 50 ms, as on the Windows CI runners. A person's one-line
+/// save never waits for those syncs, and each receipt is answered only
+/// after its sync.
+#[test]
+fn a_save_does_not_wait_for_a_slow_sync_of_a_stage_boundary() {
+    const SYNC: Duration = Duration::from_millis(50);
+    let dir = tempfile::tempdir().unwrap();
+    let store = Arc::new(store_on_slow_disk(dir.path(), SYNC));
+    let (id, _, cues) = service_a(&store);
+    let stop = Arc::new(AtomicBool::new(false));
+
+    // Two pipelines' worth of receipts, back to back.
+    let receipts: Vec<_> = (0..2)
+        .map(|n| {
+            let (store, stop, id) = (Arc::clone(&store), Arc::clone(&stop), id.clone());
+            std::thread::spawn(move || {
+                let mut answered = Vec::new();
+                let mut i = 0;
+                while !stop.load(Ordering::Relaxed) {
+                    let record =
+                        json::parse(&format!(r#"{{"status": "completed", "n": {i}}}"#)).unwrap();
+                    let started = Instant::now();
+                    store
+                        .apply(
+                            vec![Change::SetReceipt {
+                                project: id.clone(),
+                                key: format!("cut_{n}/chunk_{}", i % 20),
+                                record,
+                            }],
+                            Durability::Full,
+                        )
+                        .unwrap();
+                    answered.push(started.elapsed());
+                    i += 1;
+                }
+                answered
+            })
+        })
+        .collect();
+
+    let mut saves = Vec::with_capacity(400);
+    for i in 0..400 {
+        let cue = cues[i % cues.len()];
+        let started = Instant::now();
+        store
+            .apply(
+                vec![Change::SetCueText {
+                    cue,
+                    text: format!("Edited line {i} while the recording is processed."),
+                }],
+                Durability::Normal,
+            )
+            .unwrap();
+        saves.push(started.elapsed());
+        // A person does not save without a pause.
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    stop.store(true, Ordering::Relaxed);
+    let answered: Vec<Duration> = receipts
+        .into_iter()
+        .flat_map(|t| t.join().unwrap())
+        .collect();
+
+    // A refused stage boundary has nothing to sync and is answered at once.
+    let started = Instant::now();
+    let refused = store.apply(
+        vec![Change::SetReceipt {
+            project: "job_missing".into(),
+            key: "service/chunks".into(),
+            record: json::parse("{}").unwrap(),
+        }],
+        Durability::Full,
+    );
+    assert!(matches!(refused, Err(StoreError::NotFound { .. })));
+    assert!(started.elapsed() < SYNC, "{:?}", started.elapsed());
+
+    saves.sort();
+    let (p95, max) = (percentile(&saves, 0.95), saves[saves.len() - 1]);
+    println!(
+        "{} saves beside {} receipts synced in 50 ms: save p95 {p95:?}, max {max:?}; \
+         receipts answered after {:?} at the least",
+        saves.len(),
+        answered.len(),
+        answered.iter().min().unwrap()
+    );
+    // The receipts kept coming the whole time, and none was answered
+    // before its sync.
+    assert!(answered.len() >= 10, "{} receipts", answered.len());
+    assert!(answered.iter().all(|t| *t >= SYNC), "{answered:?}");
+    assert!(p95 < Duration::from_millis(5), "p95 {p95:?}");
 }
