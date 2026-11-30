@@ -158,3 +158,12 @@ Receipts keep 1.1.1's shape, key names and fingerprints: every `input_fingerprin
 - **1.1.1** fingerprints its float seconds, including drift such as `371.40999999999997`.
 - **Rebuild** keeps times as whole milliseconds (P1-04 entry 5), so the `service/transcript` data fingerprint, the `segments` fingerprint in `service/proposals` and the proposals' evidence times are computed from `371.41`. To the millisecond the proposals are 1.1.1's (`proposals_use_the_working_audio_length`).
 - **Stored data:** new receipts only. Receipts 1.1.1 wrote are kept and compared with the same values 1.1.1 had.
+
+## P2-06 Job queue
+
+### 1. A continued 1.1.1 project gets a new work folder beside the old one: PROPOSED
+
+- **1.1.1** writes every new file into the project's own folder.
+- **Rebuild** never writes into a 1.1.1 project folder (legacy data is read-only). The first time an imported 1.1.1 project is processed, it makes a new folder in the output folder (the `output_dir` setting, or the default), named as 1.1.1 names folders with the next free suffix (for example `service-a_flac_2`), and saves it as the project's work folder. 1.1.1's `full_service.mp3` and `waveform_peaks.npy` are copied there so its receipts still hold and its finished chunks are not recognised again.
+- **Why:** the importer copies and never modifies a 1.1.1 library, project folder or package.
+- **Stored data:** the 1.1.1 folder is unchanged, byte for byte (tested). New files appear only in the new folder.
