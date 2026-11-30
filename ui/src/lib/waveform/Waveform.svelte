@@ -409,6 +409,9 @@
 	const inSection = (s: Section) => s.endMs > shownStart && s.startMs < shownEnd;
 </script>
 
+<!-- Leaving the window ends a drag without a change. -->
+<svelte:window onblur={() => drag && cancelDrag()} />
+
 <div class="waveform" role="group" aria-label={label}>
 	<div class="tools" role="group" aria-label="Waveform tools">
 		<Button size="sm" onclick={zoomIn}>Zoom in</Button>
@@ -456,6 +459,7 @@
 			onpointermove={pointerMove}
 			onpointerup={pointerUp}
 			onpointercancel={cancelDrag}
+			onlostpointercapture={cancelDrag}
 		></div>
 		{#each ['start', 'end'] as const as edge (edge)}
 			{@const value = edge === 'start' ? shownStart : shownEnd}
@@ -477,6 +481,7 @@
 				onpointermove={pointerMove}
 				onpointerup={pointerUp}
 				onpointercancel={cancelDrag}
+				onlostpointercapture={cancelDrag}
 				onfocus={() => setShown(reveal(shown, committed, durationMs))}
 			>
 				<span class="flag num" aria-hidden="true">{flagText(edge, value)}</span>
