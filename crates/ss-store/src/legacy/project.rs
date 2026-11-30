@@ -678,7 +678,7 @@ pub fn compose(conn: &Connection, id: &str) -> Result<Value> {
     };
     let turns = read_lines(
         conn,
-        "SELECT start_ms, end_ms, speaker, extra FROM speaker_turns WHERE project = ?1 ORDER BY ord",
+        "SELECT start_ms, end_ms, speaker, extra FROM speaker_turns WHERE project = ?1 ORDER BY start_ms, ord",
         &id,
         "speaker",
     )?;

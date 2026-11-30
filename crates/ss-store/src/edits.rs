@@ -22,6 +22,7 @@ use ss_core::json::{self, Value};
 use crate::error::{Result, StoreError};
 use crate::read::Reader;
 use crate::review::{self, REVIEW_ITEM, ReviewMark};
+use crate::speakers;
 use crate::writer::{cue_at, log, set_cue_text, set_cue_times};
 
 /// The longest version name, in characters (1.1.1 `save_version`).
@@ -269,6 +270,8 @@ fn merges(
 enum Logged {
     Cue(i64, CueValue),
     Review(i64, String, Value),
+    /// A speaker change: its kind, target and row (`crate::speakers`).
+    Speaker(String, String, Value),
 }
 
 impl Logged {
@@ -279,6 +282,7 @@ impl Logged {
                 a == b && std::mem::discriminant(x) == std::mem::discriminant(y)
             }
             (Self::Review(c, k, _), Self::Review(d, l, _)) => c == d && k == l,
+            (Self::Speaker(k, t, _), Self::Speaker(l, u, _)) => k == l && t == u,
             _ => false,
         }
     }
@@ -304,7 +308,7 @@ fn step_values(
     }
     let mut stmt = conn.prepare_cached(
         "SELECT kind, target, before, after FROM changes
-         WHERE project = ?1 AND seq BETWEEN ?2 AND ?3 AND kind IN ('cue.text', 'cue.times', 'review.item') ORDER BY seq",
+         WHERE project = ?1 AND seq BETWEEN ?2 AND ?3 AND kind IN ('cue.text', 'cue.times', 'review.item', 'speaker.label', 'speaker.turn', 'speaker.info') ORDER BY seq",
     )?;
     let rows = stmt
         .query_map(params![project, first, last], |r| {
@@ -319,7 +323,15 @@ fn step_values(
     let damaged = || refused("A saved change could not be read.");
     let mut out: StepValues = Vec::new();
     for (kind, target, before, after) in rows {
-        let (before, after) = if kind == REVIEW_ITEM {
+        let (before, after) = if speakers::is_speaker_kind(&kind) {
+            let value = |text: Option<&str>| -> Result<Value> {
+                Ok(json::parse(text.ok_or_else(damaged)?)?)
+            };
+            (
+                Logged::Speaker(kind.clone(), target.clone(), value(before.as_deref())?),
+                Logged::Speaker(kind, target, value(after.as_deref())?),
+            )
+        } else if kind == REVIEW_ITEM {
             let (cut, key) = review::parse_target(&target).ok_or_else(damaged)?;
             let value = |text: Option<&str>| -> Result<Value> {
                 Ok(json::parse(text.ok_or_else(damaged)?)?)
@@ -344,17 +356,28 @@ fn step_values(
 }
 
 /// What the thing a logged value is about holds now.
-fn current_logged(conn: &Connection, like: &Logged) -> Result<Logged> {
+fn current_logged(conn: &Connection, project: &str, like: &Logged) -> Result<Logged> {
     Ok(match like {
         Logged::Cue(cue, value) => Logged::Cue(*cue, current_value(conn, *cue, value)?),
         Logged::Review(cut, key, _) => {
             Logged::Review(*cut, key.clone(), review::current(conn, *cut, key)?)
         }
+        Logged::Speaker(kind, target, _) => Logged::Speaker(
+            kind.clone(),
+            target.clone(),
+            speakers::current(conn, project, kind, target)?,
+        ),
     })
 }
 
 /// Writes a logged value back, logging it. `None` when nothing changed.
-fn write_logged(conn: &Connection, from: &Logged, to: &Logged, now: i64) -> Result<Option<i64>> {
+fn write_logged(
+    conn: &Connection,
+    project: &str,
+    from: &Logged,
+    to: &Logged,
+    now: i64,
+) -> Result<Option<i64>> {
     match (from, to) {
         (_, Logged::Cue(cue, value)) => write_value(conn, *cue, value, now),
         (Logged::Review(_, _, before), Logged::Review(cut, key, after)) => {
@@ -374,16 +397,25 @@ fn write_logged(conn: &Connection, from: &Logged, to: &Logged, now: i64) -> Resu
             )
             .map(Some)
         }
-        (Logged::Cue(..), Logged::Review(..)) => Err(refused("A saved change could not be read.")),
+        (_, Logged::Speaker(kind, target, value)) => {
+            speakers::write_back(conn, project, kind, target, value, now)
+        }
+        _ => Err(refused("A saved change could not be read.")),
     }
 }
 
 /// Writes a step back (`undo`) or again. Refused, with nothing written,
 /// when a line (or mark) no longer has the value the step left (or found).
-fn replay(conn: &Connection, values: &StepValues, undo: bool, now: i64) -> Result<Option<i64>> {
+fn replay(
+    conn: &Connection,
+    project: &str,
+    values: &StepValues,
+    undo: bool,
+    now: i64,
+) -> Result<Option<i64>> {
     for (before, after) in values {
         let expected = if undo { after } else { before };
-        if current_logged(conn, expected)? != *expected {
+        if current_logged(conn, project, expected)? != *expected {
             return Err(refused(if undo {
                 "A line this would undo has changed since, so nothing was undone."
             } else {
@@ -403,7 +435,7 @@ fn replay(conn: &Connection, values: &StepValues, undo: bool, now: i64) -> Resul
         } else {
             (before, after)
         };
-        if let Some(seq) = write_logged(conn, from, to, now)? {
+        if let Some(seq) = write_logged(conn, project, from, to, now)? {
             last = Some(seq);
         }
     }
@@ -426,7 +458,7 @@ pub(crate) fn undo(conn: &Connection, cut: i64, now: i64) -> Result<Option<i64>>
         forget_steps_before(conn, cut, id)?;
         return Ok(None);
     };
-    let seq = replay(conn, &values, true, now)?;
+    let seq = replay(conn, &project, &values, true, now)?;
     conn.prepare_cached("UPDATE edit_steps SET undone = 1 WHERE id = ?1")?
         .execute([id])?;
     Ok(seq)
@@ -449,7 +481,7 @@ pub(crate) fn redo(conn: &Connection, cut: i64, now: i64) -> Result<Option<i64>>
             .execute([cut])?;
         return Ok(None);
     };
-    let seq = replay(conn, &values, false, now)?;
+    let seq = replay(conn, &project, &values, false, now)?;
     conn.prepare_cached("UPDATE edit_steps SET undone = 0 WHERE id = ?1")?
         .execute([id])?;
     Ok(seq)
