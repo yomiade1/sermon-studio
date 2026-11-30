@@ -18,12 +18,16 @@ const COMMANDS: &[&str] = &[
     "job_pause",
     "job_resume",
     "job_start",
+    "layout_get",
+    "layout_set",
     "library_count",
     "library_list",
     "library_next_up",
     "model_import_pack",
+    "output_open_folder",
     "peaks_get",
     "project_find_recording",
+    "project_open_folder",
     "project_remove",
     "project_restore",
     "project_save_report",
@@ -34,6 +38,10 @@ const COMMANDS: &[&str] = &[
     "settings_set",
     "setup_check",
     "setup_status",
+    "workspace_check_files",
+    "workspace_open",
+    "workspace_repair_files",
+    "workspace_so_far",
 ];
 
 fn main() {

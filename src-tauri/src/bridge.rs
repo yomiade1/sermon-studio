@@ -44,12 +44,16 @@ pub const COMMANDS: &[&str] = &[
     "job_pause",
     "job_resume",
     "job_start",
+    "layout_get",
+    "layout_set",
     "library_count",
     "library_list",
     "library_next_up",
     "model_import_pack",
+    "output_open_folder",
     "peaks_get",
     "project_find_recording",
+    "project_open_folder",
     "project_remove",
     "project_restore",
     "project_save_report",
@@ -60,6 +64,10 @@ pub const COMMANDS: &[&str] = &[
     "settings_set",
     "setup_check",
     "setup_status",
+    "workspace_check_files",
+    "workspace_open",
+    "workspace_repair_files",
+    "workspace_so_far",
 ];
 
 /// Lists every command and event once. `collect_commands!` needs the runtime type
@@ -98,6 +106,14 @@ macro_rules! bridge_builder {
                 settings_set::<$runtime>,
                 crate::setup::setup_check,
                 crate::setup::setup_status,
+                crate::workspace::layout_get,
+                crate::workspace::layout_set,
+                crate::workspace::output_open_folder,
+                crate::workspace::project_open_folder,
+                crate::workspace::workspace_check_files,
+                crate::workspace::workspace_open,
+                crate::workspace::workspace_repair_files,
+                crate::workspace::workspace_so_far,
             ])
             .events(tauri_specta::collect_events![
                 AppFailed,
@@ -723,6 +739,16 @@ mod tests {
             "export type SetupStatus",
             "export type SermonView",
             "export type SermonDetails",
+            "workspaceOpen: (",
+            "workspaceCheckFiles: (",
+            "workspaceRepairFiles: (",
+            "workspaceSoFar: (",
+            "projectOpenFolder: (",
+            "outputOpenFolder: (",
+            "layoutGet: (",
+            "layoutSet: (",
+            "export type WorkspaceView",
+            "export type FileCheck",
         ] {
             assert!(bindings.contains(needle), "{needle} missing:\n{bindings}");
         }

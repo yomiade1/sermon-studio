@@ -252,6 +252,80 @@ export const commands = {
 	 *  [`LibraryError`] if the look stopped.
 	 */
 	setupStatus: (options?: InvokeOptions) => typedError<SetupStatus, LibraryError>(__TAURI_INVOKE("setup_status", undefined, options)),
+	/**
+	 *  The workspace's layout as it was left.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read.
+	 */
+	layoutGet: (options?: InvokeOptions) => typedError<Layout, LibraryError>(__TAURI_INVOKE("layout_get", undefined, options)),
+	/**
+	 *  Saves the workspace's layout: only the settings rows that changed.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be saved.
+	 */
+	layoutSet: (layout: Layout, options?: InvokeOptions) => typedError<null, LibraryError>(__TAURI_INVOKE("layout_set", { layout }, options)),
+	/**
+	 *  Opens the output folder, where new recordings' folders go, in File
+	 *  Explorer. It is made if it is not there yet.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read.
+	 */
+	outputOpenFolder: (options?: InvokeOptions) => typedError<FolderOutcome_Serialize, LibraryError>(__TAURI_INVOKE("output_open_folder", undefined, options)),
+	/**
+	 *  Opens the sermon's folder (1.1.1's Open the recording's folder: the
+	 *  folder its files are made in) in File Explorer.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or has no such sermon.
+	 */
+	projectOpenFolder: (id: string, options?: InvokeOptions) => typedError<FolderOutcome_Serialize, LibraryError>(__TAURI_INVOKE("project_open_folder", { id }, options)),
+	/**
+	 *  Check this recording's files: the working audio and the waveform
+	 *  against their receipts, and whether the original is where it was.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or has no such sermon.
+	 */
+	workspaceCheckFiles: (id: string, options?: InvokeOptions) => typedError<FileCheck, LibraryError>(__TAURI_INVOKE("workspace_check_files", { id }, options)),
+	/**
+	 *  A sermon for the workspace: its heading, its five steps and the page to
+	 *  open it at.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or has no such sermon.
+	 */
+	workspaceOpen: (id: string, options?: InvokeOptions) => typedError<WorkspaceView_Serialize, LibraryError>(__TAURI_INVOKE("workspace_open", { id }, options)),
+	/**
+	 *  Makes the working audio and its peaks again from the original, as a job
+	 *  in the queue: one at a time with the other light work, with progress,
+	 *  Pause and Stop. Nothing else of the sermon changes, and the original
+	 *  is only read.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or the job could not be
+	 *  queued.
+	 */
+	workspaceRepairFiles: (id: string, options?: InvokeOptions) => typedError<RepairOutcome, LibraryError>(__TAURI_INVOKE("workspace_repair_files", { id }, options)),
+	/**
+	 *  The lines recognised so far while the service is listened to: each
+	 *  part of about five minutes is added as it is saved. The last line may
+	 *  still change.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read.
+	 */
+	workspaceSoFar: (id: string, options?: InvokeOptions) => typedError<SoFar, LibraryError>(__TAURI_INVOKE("workspace_so_far", { id }, options)),
 };
 
 /** Events */
@@ -287,6 +361,15 @@ export type Appearance = {
 	reducedMotion: boolean,
 };
 
+/**  A file the check looks at. */
+export type CheckedFile = 
+/**  The original recording. It is only read, never changed. */
+"original" | 
+/**  `full_service.mp3`, the working copy everything plays. */
+"workingAudio" | 
+/**  `waveform_peaks.npy`, the picture of the sound. */
+"waveform";
+
 /**  One of the recording details. */
 export type DetailField = "title" | "church" | "preacher" | "serviceDate" | "passage" | "series" | "topics";
 
@@ -319,6 +402,27 @@ export type Failure = {
 	recordingName: string,
 };
 
+/**  What Check this recording's files found. */
+export type FileCheck = {
+	files: FileResult[],
+	/**  A working file is missing or changed. */
+	needsRepair: boolean,
+	/**  Repair can be started. When it cannot, `summary` says why. */
+	canRepair: boolean,
+	/**  One sentence about the whole check. */
+	summary: string,
+};
+
+/**  One file's result. */
+export type FileResult = {
+	file: CheckedFile,
+	/**  "Working audio". */
+	name: string,
+	state: FileState,
+	/**  What it means, in words for a volunteer. */
+	words: string,
+};
+
 /**  Where files go. */
 export type FileSettings = {
 	/**
@@ -328,11 +432,42 @@ export type FileSettings = {
 	outputFolder: string,
 };
 
+/**  What the check found for a file. */
+export type FileState = 
+/**
+ *  It is the file its receipt describes (or, for the original, it is
+ *  where it was).
+ */
+"good" | 
+/**  It is not there. */
+"missing" | 
+/**  It is there but is not the file its receipt describes. */
+"changed" | 
+/**  It has not been made yet: the recording has not been processed. */
+"notMade";
+
 /**  What Find the recording did. */
 export type FindOutcome = {
 	found: boolean,
 	/**  In words for a volunteer. */
 	message: string,
+};
+
+/**  What opening a folder did, in words for a volunteer. */
+export type FolderOutcome = FolderOutcome_Serialize | FolderOutcome_Deserialize;
+
+/**  What opening a folder did, in words for a volunteer. */
+export type FolderOutcome_Deserialize = {
+	opened: boolean,
+	/**  Set when it was not opened. */
+	message?: string | null,
+};
+
+/**  What opening a folder did, in words for a volunteer. */
+export type FolderOutcome_Serialize = {
+	opened: boolean,
+	/**  Set when it was not opened. */
+	message: string | null,
 };
 
 /**  A detail heard in the recording. */
@@ -697,6 +832,18 @@ export type Language = {
 	name: string,
 };
 
+/**  The workspace's layout, as the person left it. */
+export type Layout = {
+	/**  The side panel's width in pixels, from [`SIDE_MIN`] to [`SIDE_MAX`]. */
+	sideWidth: number,
+	/**  The side panel (steps and files) is open. */
+	sideOpen: boolean,
+	/**  The Steps disclosure is open. */
+	stepsOpen: boolean,
+	/**  The Files disclosure is open. */
+	filesOpen: boolean,
+};
+
 /**  Something in the Library changed. Read the list and the counts again. */
 export type LibraryChanged = {
 	sequence: number,
@@ -903,6 +1050,9 @@ export type PackOutcome = {
 	message: string,
 };
 
+/**  A page of the workspace. */
+export type Page = "boundaries" | "transcript" | "publish";
+
 /**  One part, and what to say about it. */
 export type PartStatus = {
 	readiness: Readiness,
@@ -964,6 +1114,13 @@ export type RecognitionSettings = {
 	 *  than it has). More than that is held to it when recognition starts.
 	 */
 	threads: number,
+};
+
+/**  What Repair did. */
+export type RepairOutcome = {
+	started: boolean,
+	/**  In words for a volunteer. */
+	message: string,
 };
 
 /**  A report was saved. */
@@ -1042,6 +1199,23 @@ export type SetupStatus = {
 	usualOutputFolder: string,
 };
 
+/**  The transcript so far. */
+export type SoFar = {
+	/**  The newest lines, oldest first, at most [`SO_FAR_LINES`]. */
+	lines: SoFarLine[],
+	/**  Parts of about five minutes recognised so far. */
+	partsDone: number,
+};
+
+/**  A line recognised so far. */
+export type SoFarLine = {
+	/**  "12:34", from the start of the service. */
+	time: string,
+	/**  The same in words, for screen readers. */
+	spokenTime: string,
+	text: string,
+};
+
 /**  Speed or accuracy, as in the recognition settings. */
 export type Speed = "faster" | "balanced" | "mostAccurate";
 
@@ -1056,6 +1230,47 @@ export type StatusTone =
 /**  Nothing to do yet. */
 "neutral";
 
+/**  A step, as the step list shows it. */
+export type Step = Step_Serialize | Step_Deserialize;
+
+/**  One of 1.1.1's five steps. */
+export type StepKey = "prepareAudio" | "analyseService" | "boundaries" | "transcript" | "publish";
+
+/**  Where a step is. */
+export type StepState = "done" | 
+/**  The first step not done yet. */
+"current" | "toDo";
+
+/**  A step, as the step list shows it. */
+export type Step_Deserialize = {
+	key: StepKey,
+	/**  "Boundaries". */
+	name: string,
+	/**  What happens in it: "You confirm where the sermon starts and ends". */
+	about: string,
+	state: StepState,
+	/**
+	 *  Why its page cannot be opened yet. Always `None` for the two steps
+	 *  that processing does, which have no page.
+	 */
+	locked?: string | null,
+};
+
+/**  A step, as the step list shows it. */
+export type Step_Serialize = {
+	key: StepKey,
+	/**  "Boundaries". */
+	name: string,
+	/**  What happens in it: "You confirm where the sermon starts and ends". */
+	about: string,
+	state: StepState,
+	/**
+	 *  Why its page cannot be opened yet. Always `None` for the two steps
+	 *  that processing does, which have no page.
+	 */
+	locked: string | null,
+};
+
 /**  How big the words are, on top of the Windows text size. */
 export type TextSize = 
 /**  100%. */
@@ -1069,6 +1284,37 @@ export type TextSize =
 export type Theme = 
 /**  The same as Windows. */
 "auto" | "light" | "dark";
+
+/**  A sermon, as the workspace shows it. */
+export type WorkspaceView = WorkspaceView_Serialize | WorkspaceView_Deserialize;
+
+/**  A sermon, as the workspace shows it. */
+export type WorkspaceView_Deserialize = {
+	/**  The heading and state, as the Phase 2 sermon page had them. */
+	sermon: SermonView_Deserialize,
+	/**  The five steps, in order. */
+	steps: Step_Deserialize[],
+	/**
+	 *  The page to open: the first step that needs the person and can be
+	 *  done now, or Publish once all are done. `None` until the service
+	 *  has been analysed: the workspace then shows the processing state.
+	 */
+	next?: Page | null,
+};
+
+/**  A sermon, as the workspace shows it. */
+export type WorkspaceView_Serialize = {
+	/**  The heading and state, as the Phase 2 sermon page had them. */
+	sermon: SermonView_Serialize,
+	/**  The five steps, in order. */
+	steps: Step_Serialize[],
+	/**
+	 *  The page to open: the first step that needs the person and can be
+	 *  done now, or Publish once all are done. `None` until the service
+	 *  has been analysed: the workspace then shows the processing state.
+	 */
+	next: Page | null,
+};
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

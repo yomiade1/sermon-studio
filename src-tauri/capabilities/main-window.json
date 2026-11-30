@@ -21,12 +21,16 @@
 		"allow-job-pause",
 		"allow-job-resume",
 		"allow-job-start",
+		"allow-layout-get",
+		"allow-layout-set",
 		"allow-library-count",
 		"allow-library-list",
 		"allow-library-next-up",
 		"allow-model-import-pack",
+		"allow-output-open-folder",
 		"allow-peaks-get",
 		"allow-project-find-recording",
+		"allow-project-open-folder",
 		"allow-project-remove",
 		"allow-project-restore",
 		"allow-project-save-report",
@@ -36,6 +40,10 @@
 		"allow-settings-get",
 		"allow-settings-set",
 		"allow-setup-check",
-		"allow-setup-status"
+		"allow-setup-status",
+		"allow-workspace-check-files",
+		"allow-workspace-open",
+		"allow-workspace-repair-files",
+		"allow-workspace-so-far"
 	]
 }

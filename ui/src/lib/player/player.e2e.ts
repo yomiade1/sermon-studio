@@ -51,7 +51,7 @@ async function recordMediaKeys(page: Page) {
 }
 
 async function open(page: Page, id = SERMON) {
-	await page.goto(`/sermon?id=${id}`);
+	await page.goto(`/workspace?id=${id}`);
 	await expect(page.getByRole('region', { name: 'Player' })).toBeVisible();
 }
 

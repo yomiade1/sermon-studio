@@ -162,9 +162,12 @@ test.describe('a sermon being processed', () => {
 		await expect(main.getByRole('heading', { name: 'Working on this recording' })).toBeVisible();
 
 		await mock(page).finish('synthetic-00000');
-		await expect(
-			main.getByRole('heading', { level: 2, name: 'Boundaries to check' })
-		).toBeVisible();
+		// Finished: the workspace moves on to the next step.
+		await expect(main.getByRole('tab', { name: /Boundaries/ })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(main.getByRole('heading', { level: 2, name: 'Boundaries' })).toBeVisible();
 		await page.getByRole('button', { name: 'Back to the library' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'All sermons' })).toBeVisible();
 	});
