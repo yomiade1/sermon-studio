@@ -105,6 +105,7 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-30 | The four P2-09 differences approved; Settings offers Auto or Processor only for now; in-app model download comes with Updates in Phase 4 | Owner |
 | 2026-11-30 | The five P3-02 transcript differences approved; undo keeps 1,000 steps a sermon (named versions always kept); 1.1.1's named versions and hand-shaped Readable text become versions in the rebuild (with the editor) | Owner |
 | 2026-11-30 | P3-04 and P3-06 differences approved (a corrected section's boundaries can move after asking; marks kept beside 1.1.1's); after Approve the page goes to Transcript; close-ups use true word times | Owner |
+| 2026-11-30 | Transcript editor: Add to dictionary uses a library-wide "Added words" list (not Church names); plain click places the cursor and Alt+click plays; saved versions can be deleted, with Undo. PR #6 merged | Owner |
 | 2026-11-30 | Phase 2 gate passed with open checklist lines scheduled: a new P3-10 (workspace shell and Phase 2 carry-overs); watched folders stay in Phase 4. PR #5 merged | Owner |
 
 ## Open questions for the owner
