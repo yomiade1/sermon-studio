@@ -25,6 +25,7 @@ pub mod library_actions;
 pub mod logging;
 mod navigation;
 mod panic;
+pub mod passages;
 pub mod peaks;
 pub mod protocol_media;
 pub mod sermon;
