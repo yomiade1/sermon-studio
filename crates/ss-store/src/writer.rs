@@ -20,6 +20,7 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use ss_core::json::{self, Value};
 use ss_core::{SermonMetadata, Stage};
 
+use crate::edits::{self, CueEdit};
 use crate::error::{Result, StoreError};
 use crate::flush::{self, Shared};
 use crate::legacy::shape::Shape;
@@ -83,9 +84,38 @@ pub enum Change {
         mtime_ns: i64,
         sha256: String,
     },
-    /// Drops a project's oldest change-log entries beyond `keep`, except
-    /// any a named version points at.
+    /// Drops a project's oldest change-log entries beyond `keep`. Entries
+    /// from the oldest named version on are kept, since going back to a
+    /// version reads them; so is each version's own entry. Undo steps whose
+    /// entries were dropped are forgotten.
     CompactChanges { project: String, keep: i64 },
+    /// A person's edit of one sermon's lines: new words and, when going
+    /// back to a version, new times, for the lines it touches only. Logged
+    /// line by line and recorded as one undo step of `kind` (dropping
+    /// anything that could be redone). With `merge_ms` above zero, an edit
+    /// of the same kind and the same lines within that many milliseconds of
+    /// the last step joins it, so one Undo reverses a burst of typing.
+    /// Refused, with nothing changed, when a line is not in the cut or its
+    /// words are no longer the `before` the edit was made from.
+    EditCues {
+        cut: i64,
+        kind: String,
+        merge_ms: i64,
+        edits: Vec<CueEdit>,
+    },
+    /// Undoes the cut's latest undo step that has not been undone. Logged.
+    /// Nothing happens when there is none, or its log entries were
+    /// compacted away. Refused when a line it touched has changed since.
+    UndoEdit { cut: i64 },
+    /// Redoes the cut's earliest undone step. Logged; as [`Change::UndoEdit`].
+    RedoEdit { cut: i64 },
+    /// Names the cut's transcript as it is now (a change-log position).
+    /// Marks the cut as edited by a person, so a named version is never
+    /// replaced by new recognition. Refused for an empty name or one over
+    /// 200 characters.
+    SaveVersion { cut: i64, name: String },
+    /// Removes a named version. Not logged.
+    DeleteVersion { version: i64 },
     /// Saves one processing receipt (1.1.1 `processing_records[key]`),
     /// replacing the one with the same key and keeping its position. Not
     /// logged: a receipt says what the pipeline did, not what a person
@@ -474,7 +504,7 @@ fn apply_all(conn: &Connection, changes: &[Change]) -> Result<Applied> {
     Ok(Applied { logged })
 }
 
-fn log(
+pub(crate) fn log(
     conn: &Connection,
     project: &str,
     at: i64,
@@ -512,16 +542,16 @@ fn forget(extra: Option<String>, keys: &[&str]) -> Result<Option<String>> {
     Ok(shape.to_extra())
 }
 
-struct CueAt {
-    project: String,
-    cut: i64,
-    text: String,
-    start_ms: i64,
-    end_ms: i64,
-    extra: Option<String>,
+pub(crate) struct CueAt {
+    pub(crate) project: String,
+    pub(crate) cut: i64,
+    pub(crate) text: String,
+    pub(crate) start_ms: i64,
+    pub(crate) end_ms: i64,
+    pub(crate) extra: Option<String>,
 }
 
-fn cue_at(conn: &Connection, cue: i64) -> Result<CueAt> {
+pub(crate) fn cue_at(conn: &Connection, cue: i64) -> Result<CueAt> {
     conn.prepare_cached(
         "SELECT k.project, c.cut, c.text, c.start_ms, c.end_ms, c.extra FROM cues c JOIN cuts k ON k.key = c.cut WHERE c.id = ?1",
     )?
@@ -546,64 +576,77 @@ fn project_extra(conn: &Connection, project: &str) -> Result<Option<String>> {
         .ok_or(StoreError::NotFound { what: "recording" })
 }
 
+/// Sets a cue's words, marking the cue and its cut as edited by a person,
+/// and logs the change. `None` when the text is already `text`.
+pub(crate) fn set_cue_text(
+    conn: &Connection,
+    cue: i64,
+    text: &str,
+    now: i64,
+) -> Result<Option<i64>> {
+    let at = cue_at(conn, cue)?;
+    if at.text == text {
+        return Ok(None);
+    }
+    let extra = forget(at.extra, &["text"])?;
+    conn.prepare_cached("UPDATE cues SET text = ?2, human_edited = 1, extra = ?3 WHERE id = ?1")?
+        .execute(params![cue, text, extra])?;
+    conn.prepare_cached("UPDATE cuts SET human_edited = 1 WHERE key = ?1 AND human_edited = 0")?
+        .execute([at.cut])?;
+    let seq = log(
+        conn,
+        &at.project,
+        now,
+        "cue.text",
+        &cue.to_string(),
+        &Value::from(at.text),
+        &Value::from(text),
+    )?;
+    Ok(Some(seq))
+}
+
+/// Sets a cue's start and end and logs the change. `None` when they are
+/// already those times.
+pub(crate) fn set_cue_times(
+    conn: &Connection,
+    cue: i64,
+    start_ms: i64,
+    end_ms: i64,
+    now: i64,
+) -> Result<Option<i64>> {
+    if start_ms < 0 || end_ms <= start_ms {
+        return Err(StoreError::Refused(
+            "The end time must come after the start time.".into(),
+        ));
+    }
+    let at = cue_at(conn, cue)?;
+    if (at.start_ms, at.end_ms) == (start_ms, end_ms) {
+        return Ok(None);
+    }
+    let extra = forget(at.extra, &["start", "end"])?;
+    conn.prepare_cached("UPDATE cues SET start_ms = ?2, end_ms = ?3, extra = ?4 WHERE id = ?1")?
+        .execute(params![cue, start_ms, end_ms, extra])?;
+    let pair = |a: i64, b: i64| Value::Array(vec![Value::from(a), Value::from(b)]);
+    let seq = log(
+        conn,
+        &at.project,
+        now,
+        "cue.times",
+        &cue.to_string(),
+        &pair(at.start_ms, at.end_ms),
+        &pair(start_ms, end_ms),
+    )?;
+    Ok(Some(seq))
+}
+
 fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
     match change {
-        Change::SetCueText { cue, text } => {
-            let at = cue_at(conn, *cue)?;
-            if at.text == *text {
-                return Ok(None);
-            }
-            let extra = forget(at.extra, &["text"])?;
-            conn.prepare_cached(
-                "UPDATE cues SET text = ?2, human_edited = 1, extra = ?3 WHERE id = ?1",
-            )?
-            .execute(params![cue, text, extra])?;
-            conn.prepare_cached(
-                "UPDATE cuts SET human_edited = 1 WHERE key = ?1 AND human_edited = 0",
-            )?
-            .execute([at.cut])?;
-            let seq = log(
-                conn,
-                &at.project,
-                now,
-                "cue.text",
-                &cue.to_string(),
-                &Value::from(at.text),
-                &Value::from(text.as_str()),
-            )?;
-            Ok(Some(seq))
-        }
+        Change::SetCueText { cue, text } => set_cue_text(conn, *cue, text, now),
         Change::SetCueTimes {
             cue,
             start_ms,
             end_ms,
-        } => {
-            if *start_ms < 0 || end_ms <= start_ms {
-                return Err(StoreError::Refused(
-                    "The end time must come after the start time.".into(),
-                ));
-            }
-            let at = cue_at(conn, *cue)?;
-            if (at.start_ms, at.end_ms) == (*start_ms, *end_ms) {
-                return Ok(None);
-            }
-            let extra = forget(at.extra, &["start", "end"])?;
-            conn.prepare_cached(
-                "UPDATE cues SET start_ms = ?2, end_ms = ?3, extra = ?4 WHERE id = ?1",
-            )?
-            .execute(params![cue, start_ms, end_ms, extra])?;
-            let pair = |a: i64, b: i64| Value::Array(vec![Value::from(a), Value::from(b)]);
-            let seq = log(
-                conn,
-                &at.project,
-                now,
-                "cue.times",
-                &cue.to_string(),
-                &pair(at.start_ms, at.end_ms),
-                &pair(*start_ms, *end_ms),
-            )?;
-            Ok(Some(seq))
-        }
+        } => set_cue_times(conn, *cue, *start_ms, *end_ms, now),
         Change::SetMetadata { project, metadata } => {
             metadata
                 .validate()
@@ -732,12 +775,20 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             Ok(None)
         }
         Change::CompactChanges { project, keep } => {
-            conn.prepare_cached(
-                "DELETE FROM changes WHERE project = ?1
-                   AND seq <= (SELECT MAX(seq) FROM changes WHERE project = ?1) - ?2
-                   AND seq NOT IN (SELECT change_seq FROM versions WHERE project = ?1)",
-            )?
-            .execute(params![project, (*keep).max(0)])?;
+            edits::compact(conn, project, *keep)?;
+            Ok(None)
+        }
+        Change::EditCues {
+            cut,
+            kind,
+            merge_ms,
+            edits,
+        } => edits::edit_cues(conn, *cut, kind, *merge_ms, edits, now),
+        Change::UndoEdit { cut } => edits::undo(conn, *cut, now),
+        Change::RedoEdit { cut } => edits::redo(conn, *cut, now),
+        Change::SaveVersion { cut, name } => edits::save_version(conn, *cut, name, now),
+        Change::DeleteVersion { version } => {
+            edits::delete_version(conn, *version)?;
             Ok(None)
         }
         Change::SetReceipt {

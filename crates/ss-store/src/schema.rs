@@ -176,6 +176,23 @@ CREATE TABLE versions (
     created_at_ms INTEGER NOT NULL
 );
 
+CREATE INDEX versions_cut ON versions(cut, id);
+
+-- One undo step: a person's edit of one cut, as the run of change-log
+-- entries it wrote (`first_seq` to `last_seq`). `undone` steps can be
+-- redone; a new edit drops them.
+CREATE TABLE edit_steps (
+    id INTEGER PRIMARY KEY,
+    project TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    cut INTEGER NOT NULL REFERENCES cuts(key) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    first_seq INTEGER NOT NULL,
+    last_seq INTEGER NOT NULL,
+    undone INTEGER NOT NULL DEFAULT 0,
+    at_ms INTEGER NOT NULL
+);
+CREATE INDEX edit_steps_cut ON edit_steps(cut, id);
+
 CREATE TABLE changes (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     project TEXT NOT NULL,
@@ -479,9 +496,44 @@ const UNRELEASED_COLUMNS: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// Adds any [`UNRELEASED_COLUMNS`] a version 3 store made by an earlier
-/// development build lacks.
+/// Tables and indexes added to version 3 before it was released, by name,
+/// with the SQL that adds each to a store made before it. Adding one in
+/// place changes no row.
+const UNRELEASED_OBJECTS: &[(&str, &str)] = &[
+    (
+        "versions_cut",
+        "CREATE INDEX IF NOT EXISTS versions_cut ON versions(cut, id)",
+    ),
+    (
+        "edit_steps",
+        "CREATE TABLE IF NOT EXISTS edit_steps (
+            id INTEGER PRIMARY KEY,
+            project TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            cut INTEGER NOT NULL REFERENCES cuts(key) ON DELETE CASCADE,
+            kind TEXT NOT NULL,
+            first_seq INTEGER NOT NULL,
+            last_seq INTEGER NOT NULL,
+            undone INTEGER NOT NULL DEFAULT 0,
+            at_ms INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS edit_steps_cut ON edit_steps(cut, id);",
+    ),
+];
+
+/// Adds any [`UNRELEASED_COLUMNS`] and [`UNRELEASED_OBJECTS`] a version 3
+/// store made by an earlier development build lacks.
 fn add_unreleased_columns(conn: &Connection) -> Result<()> {
+    for (name, sql) in UNRELEASED_OBJECTS {
+        let found: Option<i64> = conn
+            .query_row("SELECT 1 FROM sqlite_master WHERE name = ?1", [name], |r| {
+                r.get(0)
+            })
+            .optional()?;
+        if found.is_none() {
+            conn.execute_batch(sql)?;
+            tracing::info!(name, "store table or index added");
+        }
+    }
     for (table, column, sql) in UNRELEASED_COLUMNS {
         let found: Option<i64> = conn
             .query_row(
@@ -609,6 +661,29 @@ mod tests {
             .unwrap();
         assert!(hidden);
         assert_eq!(at, None);
+    }
+
+    #[test]
+    fn a_version_3_store_without_undo_steps_gains_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("store.sqlite3");
+        drop(open_writer(&path).unwrap());
+        {
+            // As an earlier development build made it.
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch("DROP TABLE edit_steps; DROP INDEX versions_cut;")
+                .unwrap();
+        }
+        let (conn, opened) = open_writer(&path).unwrap();
+        assert!(opened.backup.is_none());
+        let names: Vec<String> = conn
+            .prepare("SELECT name FROM sqlite_master WHERE name IN ('edit_steps', 'edit_steps_cut', 'versions_cut') ORDER BY name")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(names, ["edit_steps", "edit_steps_cut", "versions_cut"]);
     }
 
     #[test]

@@ -1,0 +1,566 @@
+//! A person's edits of a sermon's lines: change sets, undo steps and named
+//! versions, all kept in the change log (`docs/PLAN.md` section 3.4).
+//!
+//! - [`crate::Change::EditCues`] writes the lines an edit touches, logs
+//!   each, and records the run of log entries as one undo step
+//!   (`edit_steps`).
+//! - [`crate::Change::UndoEdit`] and [`crate::Change::RedoEdit`] write a
+//!   step's lines back from the log's `before` and `after` values. They are
+//!   logged too, so the log always says how every line got its words, and
+//!   the steps survive closing the app or a crash with the rows they
+//!   describe.
+//! - A named version ([`crate::Change::SaveVersion`]) is a log position: the
+//!   transcript as it was is the lines now with every later line change
+//!   written back. [`Reader::cue_changes`] gives those changes.
+//!
+//! The rules for which words go to which line live in `ss-transcript`; this
+//! module only stores what it is given.
+
+use rusqlite::{Connection, OptionalExtension, params};
+use ss_core::json::{self, Value};
+
+use crate::error::{Result, StoreError};
+use crate::read::Reader;
+use crate::writer::{cue_at, log, set_cue_text, set_cue_times};
+
+/// The longest version name, in characters (1.1.1 `save_version`).
+pub const MAX_VERSION_NAME: usize = 200;
+
+/// The change-log kind that holds a line's words (`cue.times` holds its
+/// times).
+const CUE_TEXT: &str = "cue.text";
+
+/// What one edit does to one line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CueEdit {
+    /// The line (`cues.id`).
+    pub cue: i64,
+    /// The words the edit was made from. When given, the edit is refused if
+    /// the line no longer has them.
+    pub before: Option<String>,
+    /// New words, if they change.
+    pub text: Option<String>,
+    /// New start and end in milliseconds, if they change.
+    pub times: Option<(i64, i64)>,
+}
+
+/// One undo step, as offered to a person.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UndoStep {
+    pub id: i64,
+    /// What kind of edit it was, as the caller named it.
+    pub kind: String,
+    /// When it was last changed.
+    pub at_ms: i64,
+}
+
+/// What Undo and Redo would do for one cut now.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HistoryState {
+    pub undo: Option<UndoStep>,
+    pub redo: Option<UndoStep>,
+}
+
+/// A named version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VersionRow {
+    pub id: i64,
+    pub cut: i64,
+    pub name: String,
+    /// The transcript is as it was after this change-log entry.
+    pub change_seq: i64,
+    pub created_at_ms: i64,
+}
+
+/// A line's words or times, as logged.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CueValue {
+    Text(String),
+    Times(i64, i64),
+}
+
+/// One logged change of a line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CueChange {
+    pub seq: i64,
+    pub cue: i64,
+    pub before: CueValue,
+    pub after: CueValue,
+}
+
+fn refused(message: &str) -> StoreError {
+    StoreError::Refused(message.to_owned())
+}
+
+fn cut_project(conn: &Connection, cut: i64) -> Result<String> {
+    conn.prepare_cached("SELECT project FROM cuts WHERE key = ?1")?
+        .query_row([cut], |r| r.get(0))
+        .optional()?
+        .ok_or(StoreError::NotFound { what: "sermon" })
+}
+
+fn parse_value(kind: &str, text: Option<&str>) -> Result<CueValue> {
+    let damaged = || refused("A saved change could not be read.");
+    let value = json::parse(text.ok_or_else(damaged)?)?;
+    match kind {
+        CUE_TEXT => Ok(CueValue::Text(
+            value.as_str().ok_or_else(damaged)?.to_owned(),
+        )),
+        _ => {
+            let pair = value.as_array().ok_or_else(damaged)?;
+            match (
+                pair.first().and_then(Value::as_i64),
+                pair.get(1).and_then(Value::as_i64),
+            ) {
+                (Some(a), Some(b)) if pair.len() == 2 => Ok(CueValue::Times(a, b)),
+                _ => Err(damaged()),
+            }
+        }
+    }
+}
+
+fn write_value(conn: &Connection, cue: i64, value: &CueValue, now: i64) -> Result<Option<i64>> {
+    match value {
+        CueValue::Text(text) => set_cue_text(conn, cue, text, now),
+        CueValue::Times(start, end) => set_cue_times(conn, cue, *start, *end, now),
+    }
+}
+
+fn current_value(conn: &Connection, cue: i64, like: &CueValue) -> Result<CueValue> {
+    let at = cue_at(conn, cue)?;
+    Ok(match like {
+        CueValue::Text(_) => CueValue::Text(at.text),
+        CueValue::Times(..) => CueValue::Times(at.start_ms, at.end_ms),
+    })
+}
+
+/// [`crate::Change::EditCues`].
+pub(crate) fn edit_cues(
+    conn: &Connection,
+    cut: i64,
+    kind: &str,
+    merge_ms: i64,
+    edits: &[CueEdit],
+    now: i64,
+) -> Result<Option<i64>> {
+    let project = cut_project(conn, cut)?;
+    // Check every line first, so a refused edit writes nothing even
+    // outside the writer's savepoint.
+    for edit in edits {
+        let at = cue_at(conn, edit.cue)?;
+        if at.cut != cut {
+            return Err(StoreError::NotFound { what: "line" });
+        }
+        if edit.before.as_ref().is_some_and(|b| *b != at.text) {
+            return Err(refused(
+                "This line changed while you were editing it, so your change was not saved. Check the line and try again.",
+            ));
+        }
+        if let Some((start, end)) = edit.times
+            && (start < 0 || end <= start)
+        {
+            return Err(refused("The end time must come after the start time."));
+        }
+    }
+    let mut seqs = Vec::new();
+    let mut targets = Vec::new();
+    for edit in edits {
+        let mut changed = false;
+        if let Some(text) = &edit.text
+            && let Some(seq) = set_cue_text(conn, edit.cue, text, now)?
+        {
+            seqs.push(seq);
+            changed = true;
+        }
+        if let Some((start, end)) = edit.times
+            && let Some(seq) = set_cue_times(conn, edit.cue, start, end, now)?
+        {
+            seqs.push(seq);
+            changed = true;
+        }
+        if changed {
+            targets.push(edit.cue.to_string());
+        }
+    }
+    let (Some(&first), Some(&last)) = (seqs.iter().min(), seqs.iter().max()) else {
+        return Ok(None);
+    };
+    // A new edit ends what could be redone.
+    let dropped = conn
+        .prepare_cached("DELETE FROM edit_steps WHERE cut = ?1 AND undone = 1")?
+        .execute([cut])?;
+    if dropped == 0 && merge_ms > 0 && merges(conn, &project, cut, kind, merge_ms, &targets, now)? {
+        conn.prepare_cached(
+            "UPDATE edit_steps SET last_seq = ?2, at_ms = ?3
+             WHERE id = (SELECT MAX(id) FROM edit_steps WHERE cut = ?1)",
+        )?
+        .execute(params![cut, last, now])?;
+    } else {
+        conn.prepare_cached(
+            "INSERT INTO edit_steps (project, cut, kind, first_seq, last_seq, undone, at_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6)",
+        )?
+        .execute(params![project, cut, kind, first, last, now])?;
+    }
+    Ok(Some(last))
+}
+
+/// Whether an edit of `targets` joins the cut's latest step: the same kind,
+/// the same lines, and soon enough after it.
+fn merges(
+    conn: &Connection,
+    project: &str,
+    cut: i64,
+    kind: &str,
+    merge_ms: i64,
+    targets: &[String],
+    now: i64,
+) -> Result<bool> {
+    let latest: Option<(String, i64, i64, i64)> = conn
+        .prepare_cached(
+            "SELECT kind, first_seq, last_seq, at_ms FROM edit_steps WHERE cut = ?1 ORDER BY id DESC LIMIT 1",
+        )?
+        .query_row([cut], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+        .optional()?;
+    let Some((latest_kind, first, last, at)) = latest else {
+        return Ok(false);
+    };
+    if latest_kind != kind || now.saturating_sub(at) > merge_ms {
+        return Ok(false);
+    }
+    let mut before: Vec<String> = conn
+        .prepare_cached(
+            "SELECT DISTINCT target FROM changes WHERE project = ?1 AND seq BETWEEN ?2 AND ?3",
+        )?
+        .query_map(params![project, first, last], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut now_targets = targets.to_vec();
+    before.sort();
+    now_targets.sort();
+    now_targets.dedup();
+    Ok(before == now_targets)
+}
+
+/// A step's changes: for each line and kind, the value before the step and
+/// after it, in the order first changed.
+type StepValues = Vec<(i64, CueValue, CueValue)>;
+
+fn step_values(
+    conn: &Connection,
+    project: &str,
+    first: i64,
+    last: i64,
+) -> Result<Option<StepValues>> {
+    let exists: Option<i64> = conn
+        .prepare_cached("SELECT 1 FROM changes WHERE seq = ?1 AND project = ?2")?
+        .query_row(params![first, project], |r| r.get(0))
+        .optional()?;
+    if exists.is_none() {
+        // Compacted away: the step can no longer be undone.
+        return Ok(None);
+    }
+    let mut stmt = conn.prepare_cached(
+        "SELECT kind, target, before, after FROM changes
+         WHERE project = ?1 AND seq BETWEEN ?2 AND ?3 AND kind IN ('cue.text', 'cue.times') ORDER BY seq",
+    )?;
+    let rows = stmt
+        .query_map(params![project, first, last], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Option<String>>(2)?,
+                r.get::<_, Option<String>>(3)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut out: StepValues = Vec::new();
+    for (kind, target, before, after) in rows {
+        let cue: i64 = target
+            .parse()
+            .map_err(|_| refused("A saved change could not be read."))?;
+        let before = parse_value(&kind, before.as_deref())?;
+        let after = parse_value(&kind, after.as_deref())?;
+        let same = |v: &CueValue| std::mem::discriminant(v) == std::mem::discriminant(&before);
+        match out.iter_mut().find(|(c, b, _)| *c == cue && same(b)) {
+            Some(entry) => entry.2 = after,
+            None => out.push((cue, before, after)),
+        }
+    }
+    Ok(Some(out))
+}
+
+/// Writes a step back (`undo`) or again. Refused, with nothing written,
+/// when a line no longer has the value the step left (or found).
+fn replay(conn: &Connection, values: &StepValues, undo: bool, now: i64) -> Result<Option<i64>> {
+    for (cue, before, after) in values {
+        let expected = if undo { after } else { before };
+        if current_value(conn, *cue, expected)? != *expected {
+            return Err(refused(if undo {
+                "A line this would undo has changed since, so nothing was undone."
+            } else {
+                "A line this would redo has changed since, so nothing was redone."
+            }));
+        }
+    }
+    let mut last = None;
+    let ordered: Box<dyn Iterator<Item = &(i64, CueValue, CueValue)>> = if undo {
+        Box::new(values.iter().rev())
+    } else {
+        Box::new(values.iter())
+    };
+    for (cue, before, after) in ordered {
+        if let Some(seq) = write_value(conn, *cue, if undo { before } else { after }, now)? {
+            last = Some(seq);
+        }
+    }
+    Ok(last)
+}
+
+/// [`crate::Change::UndoEdit`].
+pub(crate) fn undo(conn: &Connection, cut: i64, now: i64) -> Result<Option<i64>> {
+    let project = cut_project(conn, cut)?;
+    let step: Option<(i64, i64, i64)> = conn
+        .prepare_cached(
+            "SELECT id, first_seq, last_seq FROM edit_steps WHERE cut = ?1 AND undone = 0 ORDER BY id DESC LIMIT 1",
+        )?
+        .query_row([cut], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .optional()?;
+    let Some((id, first, last)) = step else {
+        return Ok(None);
+    };
+    let Some(values) = step_values(conn, &project, first, last)? else {
+        forget_steps_before(conn, cut, id)?;
+        return Ok(None);
+    };
+    let seq = replay(conn, &values, true, now)?;
+    conn.prepare_cached("UPDATE edit_steps SET undone = 1 WHERE id = ?1")?
+        .execute([id])?;
+    Ok(seq)
+}
+
+/// [`crate::Change::RedoEdit`].
+pub(crate) fn redo(conn: &Connection, cut: i64, now: i64) -> Result<Option<i64>> {
+    let project = cut_project(conn, cut)?;
+    let step: Option<(i64, i64, i64)> = conn
+        .prepare_cached(
+            "SELECT id, first_seq, last_seq FROM edit_steps WHERE cut = ?1 AND undone = 1 ORDER BY id LIMIT 1",
+        )?
+        .query_row([cut], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .optional()?;
+    let Some((id, first, last)) = step else {
+        return Ok(None);
+    };
+    let Some(values) = step_values(conn, &project, first, last)? else {
+        conn.prepare_cached("DELETE FROM edit_steps WHERE cut = ?1 AND undone = 1")?
+            .execute([cut])?;
+        return Ok(None);
+    };
+    let seq = replay(conn, &values, false, now)?;
+    conn.prepare_cached("UPDATE edit_steps SET undone = 0 WHERE id = ?1")?
+        .execute([id])?;
+    Ok(seq)
+}
+
+/// Drops a step whose log entries are gone, and every older one.
+fn forget_steps_before(conn: &Connection, cut: i64, id: i64) -> Result<()> {
+    conn.prepare_cached("DELETE FROM edit_steps WHERE cut = ?1 AND id <= ?2")?
+        .execute(params![cut, id])?;
+    Ok(())
+}
+
+/// [`crate::Change::SaveVersion`].
+pub(crate) fn save_version(
+    conn: &Connection,
+    cut: i64,
+    name: &str,
+    now: i64,
+) -> Result<Option<i64>> {
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > MAX_VERSION_NAME {
+        return Err(refused("Use a version name between 1 and 200 characters."));
+    }
+    let project = cut_project(conn, cut)?;
+    let seq = log(
+        conn,
+        &project,
+        now,
+        "transcript.version",
+        &cut.to_string(),
+        &Value::Null,
+        &Value::from(name),
+    )?;
+    conn.prepare_cached(
+        "INSERT INTO versions (project, cut, name, change_seq, created_at_ms) VALUES (?1, ?2, ?3, ?4, ?5)",
+    )?
+    .execute(params![project, cut, name, seq, now])?;
+    // A named version must not disappear under new recognition.
+    conn.prepare_cached("UPDATE cuts SET human_edited = 1 WHERE key = ?1 AND human_edited = 0")?
+        .execute([cut])?;
+    Ok(Some(seq))
+}
+
+/// [`crate::Change::DeleteVersion`].
+pub(crate) fn delete_version(conn: &Connection, version: i64) -> Result<()> {
+    let n = conn
+        .prepare_cached("DELETE FROM versions WHERE id = ?1")?
+        .execute([version])?;
+    if n == 0 {
+        return Err(StoreError::NotFound { what: "version" });
+    }
+    Ok(())
+}
+
+/// [`crate::Change::CompactChanges`].
+pub(crate) fn compact(conn: &Connection, project: &str, keep: i64) -> Result<()> {
+    conn.prepare_cached(
+        "DELETE FROM changes WHERE project = ?1
+           AND seq <= (SELECT MAX(seq) FROM changes WHERE project = ?1) - ?2
+           AND seq < COALESCE((SELECT MIN(change_seq) FROM versions WHERE project = ?1), seq + 1)
+           AND seq NOT IN (SELECT change_seq FROM versions WHERE project = ?1)",
+    )?
+    .execute(params![project, keep.max(0)])?;
+    conn.prepare_cached(
+        "DELETE FROM edit_steps WHERE project = ?1
+           AND NOT EXISTS (SELECT 1 FROM changes WHERE changes.seq = edit_steps.first_seq)",
+    )?
+    .execute([project])?;
+    Ok(())
+}
+
+impl Reader {
+    /// What Undo and Redo would do for a cut now.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn history_state(&self, cut: i64) -> Result<HistoryState> {
+        let step = |sql: &str| -> Result<Option<UndoStep>> {
+            Ok(self
+                .conn
+                .prepare_cached(sql)?
+                .query_row([cut], |r| {
+                    Ok(UndoStep {
+                        id: r.get(0)?,
+                        kind: r.get(1)?,
+                        at_ms: r.get(2)?,
+                    })
+                })
+                .optional()?)
+        };
+        Ok(HistoryState {
+            undo: step(
+                "SELECT id, kind, at_ms FROM edit_steps WHERE cut = ?1 AND undone = 0 ORDER BY id DESC LIMIT 1",
+            )?,
+            redo: step(
+                "SELECT id, kind, at_ms FROM edit_steps WHERE cut = ?1 AND undone = 1 ORDER BY id LIMIT 1",
+            )?,
+        })
+    }
+
+    /// A cut's named versions, oldest first.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn versions(&self, cut: i64) -> Result<Vec<VersionRow>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT id, cut, name, change_seq, created_at_ms FROM versions WHERE cut = ?1 ORDER BY id",
+        )?;
+        let rows = stmt.query_map([cut], |r| {
+            Ok(VersionRow {
+                id: r.get(0)?,
+                cut: r.get(1)?,
+                name: r.get(2)?,
+                change_seq: r.get(3)?,
+                created_at_ms: r.get(4)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// The project a cut belongs to.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::NotFound`], SQLite errors.
+    pub fn cut_project(&self, cut: i64) -> Result<String> {
+        cut_project(&self.conn, cut)
+    }
+
+    /// The newest change-log position of a project (0 when it has none).
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn latest_change(&self, project: &str) -> Result<i64> {
+        Ok(self
+            .conn
+            .prepare_cached("SELECT COALESCE(MAX(seq), 0) FROM changes WHERE project = ?1")?
+            .query_row([project], |r| r.get(0))?)
+    }
+
+    /// The logged changes of a cut's lines' words and times after
+    /// `after_seq`, oldest first.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors, or a damaged log entry.
+    pub fn cue_changes(&self, cut: i64, after_seq: i64) -> Result<Vec<CueChange>> {
+        let project = cut_project(&self.conn, cut)?;
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT seq, kind, target, before, after FROM changes
+             WHERE project = ?1 AND seq > ?2 AND kind IN ('cue.text', 'cue.times')
+               AND CAST(target AS INTEGER) IN (SELECT id FROM cues WHERE cut = ?3)
+             ORDER BY seq",
+        )?;
+        let rows = stmt
+            .query_map(params![project, after_seq, cut], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, Option<String>>(3)?,
+                    r.get::<_, Option<String>>(4)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        rows.into_iter()
+            .map(|(seq, kind, target, before, after)| {
+                Ok(CueChange {
+                    seq,
+                    cue: target
+                        .parse()
+                        .map_err(|_| refused("A saved change could not be read."))?,
+                    before: parse_value(&kind, before.as_deref())?,
+                    after: parse_value(&kind, after.as_deref())?,
+                })
+            })
+            .collect()
+    }
+
+    /// Every recognised word of a cut, with its line (`cues.id`), in line
+    /// and word order.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn cut_words(&self, cut: i64) -> Result<Vec<(i64, crate::StoredWord)>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT w.cue, w.idx, w.start_ms, w.end_ms, w.text, w.probability
+             FROM words w JOIN cues c ON c.id = w.cue WHERE c.cut = ?1 ORDER BY c.ord, w.idx",
+        )?;
+        let rows = stmt.query_map([cut], |r| {
+            Ok((
+                r.get(0)?,
+                crate::StoredWord {
+                    index: r.get(1)?,
+                    start_ms: r.get(2)?,
+                    end_ms: r.get(3)?,
+                    text: r.get(4)?,
+                    probability: r.get(5)?,
+                },
+            ))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+}
