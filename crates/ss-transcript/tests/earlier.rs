@@ -88,7 +88,7 @@ fn a_deleted_old_version_is_only_hidden_and_comes_back() {
     assert_eq!(old.len(), 2);
 
     editor.hide_old_version(&store, old[0].kind, true).unwrap();
-    assert_eq!(editor.old_versions().unwrap(), [old[1].clone()]);
+    assert_eq!(editor.old_versions().unwrap(), &old[1..]);
     editor
         .hide_old_version(&store, OldVersionKind::Readable, true)
         .unwrap();

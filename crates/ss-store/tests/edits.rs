@@ -396,7 +396,10 @@ fn a_deleted_version_comes_back_until_its_history_is_trimmed() {
         },
     )
     .unwrap();
-    assert_eq!(reader.versions(cut).unwrap(), [version.clone()]);
+    assert_eq!(
+        reader.versions(cut).unwrap(),
+        std::slice::from_ref(&version)
+    );
     // Bringing back one that is listed, or that never was, is not found.
     assert!(matches!(
         one(

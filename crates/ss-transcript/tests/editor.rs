@@ -242,7 +242,7 @@ fn versions_diff_and_go_back() {
     ));
     // Undo brings it back as it was, and it compares as before.
     editor.restore_version(&store, checked.id).unwrap();
-    assert_eq!(editor.versions().unwrap(), [checked.clone()]);
+    assert_eq!(editor.versions().unwrap(), std::slice::from_ref(&checked));
     assert!(editor.version_diff(checked.id).is_ok());
     // Bringing back one that is listed changes nothing; an unknown one is
     // not found.
