@@ -1,6 +1,6 @@
 /**
  * F6 and Shift+F6 move between the parts of the window: the top bar, the
- * sidebar and the page (later also the player), as in Windows apps.
+ * sidebar, the page and the player, as in Windows apps.
  *
  * Each part is marked with `data-region`. Focus goes to the part's first
  * control, or to the part itself (it has tabindex="-1") when it has none.
@@ -26,7 +26,8 @@ export function cycleRegion(back = false, root: ParentNode = document): HTMLElem
 	const all = regions(root);
 	if (all.length === 0) return null;
 	const active = document.activeElement;
-	const at = all.findIndex((r) => active instanceof Node && r.contains(active));
+	// The innermost part: the player sits inside the page.
+	const at = all.findLastIndex((r) => active instanceof Node && r.contains(active));
 	const next =
 		at === -1 ? (back ? all.length - 1 : 0) : (at + (back ? -1 : 1) + all.length) % all.length;
 	const region = all[next];
