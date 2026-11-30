@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vocabulary-add-term"
+description = "Enables the vocabulary_add_term command without any pre-configured scope."
+commands.allow = ["vocabulary_add_term"]
+
+[[permission]]
+identifier = "deny-vocabulary-add-term"
+description = "Denies the vocabulary_add_term command without any pre-configured scope."
+commands.deny = ["vocabulary_add_term"]

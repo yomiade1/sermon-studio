@@ -288,6 +288,15 @@ fn the_commands_answer_through_the_bridge() {
     )
     .unwrap();
     assert!(spelling.is_empty());
+    // Added to Added words, the library's list, not to Church names.
+    let words: crate::vocabulary::VocabularyView = serde_json::from_value(
+        crate::tests::invoke(&window, "vocabulary_get", serde_json::json!({ "cut": cut })).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(words.lists[0].name, "Church names");
+    assert!(words.lists[0].terms.is_empty());
+    assert_eq!(words.lists[4].name, "Added words");
+    assert_eq!(words.lists[4].terms, ["recieve"]);
 
     let replaced: ReplaceOutcome = serde_json::from_value(
         crate::tests::invoke(

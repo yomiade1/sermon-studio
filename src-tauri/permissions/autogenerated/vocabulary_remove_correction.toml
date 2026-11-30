@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vocabulary-remove-correction"
+description = "Enables the vocabulary_remove_correction command without any pre-configured scope."
+commands.allow = ["vocabulary_remove_correction"]
+
+[[permission]]
+identifier = "deny-vocabulary-remove-correction"
+description = "Denies the vocabulary_remove_correction command without any pre-configured scope."
+commands.deny = ["vocabulary_remove_correction"]
