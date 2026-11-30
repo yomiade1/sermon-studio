@@ -8,7 +8,8 @@
 //! ([`tauri_plugin_single_instance`]: a second launch focuses the first window
 //! and exits); the log; the library opens in the background, guarded by an
 //! exclusive lock file beside it ([`library::LibraryLock`]); the file picker
-//! and drag and drop for [`import`]; the job queue ([`jobs`]), which carries
+//! and drag and drop for [`import`]; the player's audio through the
+//! `ss-media` protocol ([`protocol_media`]); the job queue ([`jobs`]), which carries
 //! on with what was being processed once the library is open; the panic hook;
 //! the window stays hidden until the interface has drawn ([`startup`]). On
 //! close, the running job stops before the library closes.
@@ -24,6 +25,7 @@ pub mod library_actions;
 pub mod logging;
 mod navigation;
 mod panic;
+pub mod protocol_media;
 pub mod sermon;
 pub mod settings;
 pub mod setup;
@@ -110,6 +112,10 @@ pub fn build<R: Bridged>(
         .manage(dialogs::Chooser::default())
         .manage(settings::SpeechPrefs::default())
         .on_window_event(import::on_window_event::<R>)
+        .register_asynchronous_uri_scheme_protocol(
+            protocol_media::SCHEME,
+            protocol_media::handle::<R>,
+        )
         .invoke_handler(bridge.invoke_handler())
         .build(context)
         .map_err(AppError::Run)?;
