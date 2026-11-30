@@ -302,12 +302,10 @@ type MakeAction = dyn Fn(&Editor, &[ReviewItem]) -> ReviewAction;
 
 #[test]
 fn every_action_is_reversible() {
-    // Each action on a fresh sermon with two suggestions for its last line,
-    // one of them already used (so using the other replaces it).
-    let actions: [&MakeAction; 8] = [
-        &|_, items| ReviewAction::Keep {
-            id: items[0].id.clone(),
-        },
+    // Each action on a fresh sermon whose Bible reference is kept, with two
+    // suggestions for its last line, one of them already used (so using
+    // the other replaces it).
+    let actions: [&MakeAction; 9] = [
         &|_, items| ReviewAction::Keep {
             id: items[1].id.clone(),
         },
@@ -332,6 +330,14 @@ fn every_action_is_reversible() {
         &|editor, _| ReviewAction::Flag {
             cue: cue(editor, 0),
         },
+        // The used suggestion, waiting again.
+        &|_, items| ReviewAction::Reopen {
+            id: items[2].id.clone(),
+        },
+        // The kept reference, checked again.
+        &|_, items| ReviewAction::Reopen {
+            id: items[0].id.clone(),
+        },
         &|editor, _| ReviewAction::Suggest {
             cue: cue(editor, 1),
             after: "And then something came.".into(),
@@ -351,6 +357,8 @@ fn every_action_is_reversible() {
             },
         );
         suggest(&mut editor, &store, 2, "Grace will carry us.");
+        let reference = listed(&editor)[0].id.clone();
+        act(&mut editor, &store, ReviewAction::Keep { id: reference });
         let items = listed(&editor);
         assert_eq!(items.len(), 4);
         let action = make(&editor, &items);

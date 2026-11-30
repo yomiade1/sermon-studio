@@ -789,6 +789,9 @@ pub enum ReviewAction {
         text: Option<String>,
         listened: bool,
     },
+    /// Mark a checked item as not checked, to check it again. A used
+    /// suggestion goes back to waiting; the line's words stay as they are.
+    Reopen { id: String },
     /// Flag a line as hard to hear.
     Flag { cue: i64 },
     /// Add a wording suggestion for a line (from the wording-suggestion
@@ -909,6 +912,36 @@ pub fn plan(
                     })
                 }
             }
+        }
+        ReviewAction::Reopen { id } => {
+            let item = found(id)?;
+            if !item.resolved {
+                return Ok(Plan {
+                    item: Some(item),
+                    ..Plan::default()
+                });
+            }
+            let mark = match item.source {
+                Source::Wording => {
+                    let mut s = suggestion(id)?.clone();
+                    if s.data.get("source_digest").and_then(Value::as_str)
+                        != Some(source_digest(lines).as_str())
+                    {
+                        return Err(ReviewError::Stale.into());
+                    }
+                    s.data.insert("status", "pending");
+                    for key in ["faithfulness_confirmed", "approved_at", "approval_digest"] {
+                        s.data.remove(key);
+                    }
+                    s.mark()
+                }
+                Source::Passage => passage_mark(item.id.clone(), item.cue, false, "", now),
+            };
+            Ok(Plan {
+                changes: ChangeSet::default(),
+                marks: vec![mark],
+                item: Some(item),
+            })
         }
         ReviewAction::Flag { cue } => {
             let line = lines
