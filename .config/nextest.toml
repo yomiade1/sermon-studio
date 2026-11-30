@@ -1,0 +1,18 @@
+# Speed-budget tests measure wall-clock time, so they run alone: each takes
+# every test thread, and nothing else runs beside it. Without this, heavy tests
+# running at the same time (property tests, FFmpeg decodes) push a budget test
+# over its limit on a busy CI runner, and the failure says nothing about the
+# code. Add a test here when it asserts a time budget.
+
+[[profile.default.overrides]]
+filter = """
+test(search_is_fast_at_a_thousand_recordings)
+| test(one_cue_save_is_under_5_ms)
+| test(a_save_does_not_wait_for_a_slow_sync_of_a_stage_boundary)
+| test(replace_all_over_60000_characters_is_fast)
+| test(editing_another_sermon_while_one_processes_stays_within_the_budgets)
+| test(opening_at_the_next_step_is_fast_with_a_thousand_sermons)
+| test(a_search_is_fast_and_finds_by_word_start)
+| test(/^jobs::gate::/)
+"""
+threads-required = "num-cpus"
