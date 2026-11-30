@@ -68,6 +68,11 @@ tauri-plugin-dialog = { version = "2.8.4", default-features = false }
 # the core. The main window is granted none of its commands. Windows only: its
 # Linux side needs a D-Bus stack the app does not otherwise use.
 tauri-plugin-notification = "2.8.1"
+# Opens the recording's folder and the output folder in File Explorer. Only
+# its functions are called, by the core: the plugin is not registered, so it
+# adds no commands and no link-opening script, and the main window is
+# granted nothing. Windows only: its Linux side needs a D-Bus stack.
+tauri-plugin-opener = "2.7.3"
 
 [dev-dependencies]
 rusqlite.workspace = true

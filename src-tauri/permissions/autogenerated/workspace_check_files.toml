@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workspace-check-files"
+description = "Enables the workspace_check_files command without any pre-configured scope."
+commands.allow = ["workspace_check_files"]
+
+[[permission]]
+identifier = "deny-workspace-check-files"
+description = "Denies the workspace_check_files command without any pre-configured scope."
+commands.deny = ["workspace_check_files"]

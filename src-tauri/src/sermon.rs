@@ -227,7 +227,7 @@ fn file_name(path: &str) -> String {
 }
 
 /// The page's view of `id`.
-fn view(reader: &Reader, id: &str) -> Result<SermonView, LibraryError> {
+pub(crate) fn view(reader: &Reader, id: &str) -> Result<SermonView, LibraryError> {
     let summary = reader.project(id)?.ok_or_else(not_found)?;
     let record = reader.project_record(id)?.ok_or_else(not_found)?;
     let item = library::describe(&summary);

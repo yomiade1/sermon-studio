@@ -30,6 +30,7 @@ pub mod setup;
 pub mod startup;
 #[cfg(any(test, feature = "test-switches"))]
 pub mod testing;
+pub mod workspace;
 
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
@@ -109,7 +110,12 @@ pub fn build<R: Bridged>(
         .manage(jobs::Jobs::default())
         .manage(dialogs::Chooser::default())
         .manage(settings::SpeechPrefs::default())
-        .on_window_event(import::on_window_event::<R>)
+        .manage(workspace::Folders::default())
+        .manage(workspace::Repairs::default())
+        .on_window_event(|window, event| {
+            workspace::on_window_event(window, event);
+            import::on_window_event(window, event);
+        })
         .invoke_handler(bridge.invoke_handler())
         .build(context)
         .map_err(AppError::Run)?;
@@ -153,7 +159,13 @@ pub fn build<R: Bridged>(
     let jobs = app.state::<jobs::Jobs>();
     jobs.install(
         app.handle(),
-        jobs::app_runner(library.clone(), models, output, prefs.clone()),
+        jobs::app_runner(
+            library.clone(),
+            models,
+            output,
+            prefs.clone(),
+            app.state::<workspace::Repairs>().inner().clone(),
+        ),
     )
     .map_err(|error| AppError::Run(error.into()))?;
     app.state::<import::Queue>()
@@ -164,6 +176,8 @@ pub fn build<R: Bridged>(
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         if handle.state::<Library>().warm().await {
+            // The window, still hidden, takes the size it was left at.
+            workspace::restore_window(&handle);
             // The engine follows the saved recognition settings.
             let saved = handle
                 .state::<Library>()
