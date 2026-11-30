@@ -51,7 +51,7 @@ Updated by the orchestrator when a package changes state. States: not started, i
 
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
-| P3-01 Player | in progress | | |
+| P3-01 Player | in review | | `ss-media://` protocol (by project and kind, never a path; ranges; traversal refused; main window only; CSP `media-src` only). Shared player store and transport bar: play, pause, ±10 s, 0.75–2×, volume, previews that stop by themselves, Ctrl+Space and Ctrl+Left/Right while typing, media keys. Seek error at most 9.6 ms (budget 20) on WAV; to repeat on Windows with MP3. Player API counts seconds |
 | P3-02 Transcript model | in progress | | |
 | P3-03 Waveform | in progress | | |
 | P3-10 Workspace shell and Phase 2 carry-overs | in progress | | Added 2026-11-30 |
