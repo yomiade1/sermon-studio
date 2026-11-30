@@ -43,8 +43,7 @@
 	};
 	const DEVICES: SelectOption[] = [
 		{ value: 'auto', label: 'Auto (graphics card when it can be used)' },
-		{ value: 'processor', label: 'Processor only' },
-		{ value: 'graphicsCard', label: 'Graphics card' }
+		{ value: 'processor', label: 'Processor only' }
 	];
 
 	const most = $derived(flow.status?.mostThreads ?? 1);

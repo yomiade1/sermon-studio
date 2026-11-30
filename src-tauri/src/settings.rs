@@ -74,10 +74,9 @@ pub enum DeviceChoice {
     Auto,
     /// The processor only.
     Processor,
-    /// The graphics card. The speech engine still falls back to the
-    /// processor when the card cannot be used, so recognition never fails
-    /// for want of one.
-    GraphicsCard,
+    // A "graphics card only" choice is left out until the graphics-card
+    // benchmark on Windows (owner, 2026-11-30); Auto already uses a card that
+    // works. 1.1.1's "gpu" reads as Auto.
 }
 
 impl DeviceChoice {
@@ -85,14 +84,12 @@ impl DeviceChoice {
         match self {
             Self::Auto => "auto",
             Self::Processor => "cpu",
-            Self::GraphicsCard => "gpu",
         }
     }
 
     fn from_legacy(value: Option<&Value>) -> Self {
         match value.and_then(Value::as_str) {
             Some("cpu") => Self::Processor,
-            Some("gpu") => Self::GraphicsCard,
             _ => Self::Auto,
         }
     }
@@ -229,7 +226,7 @@ pub fn engine_choice(settings: RecognitionSettings) -> (ss_speech::DevicePrefere
     let device = match settings.device {
         DeviceChoice::Processor => ss_speech::DevicePreference::Cpu,
         // The engine tries the graphics card first and falls back.
-        DeviceChoice::Auto | DeviceChoice::GraphicsCard => ss_speech::DevicePreference::Auto,
+        DeviceChoice::Auto => ss_speech::DevicePreference::Auto,
     };
     let threads = match usize::try_from(settings.threads) {
         Ok(0) | Err(_) => ss_speech::threads::max_threads(),
@@ -358,11 +355,7 @@ mod tests {
 
     #[test]
     fn devices_read_back_and_unknown_is_auto() {
-        for device in [
-            DeviceChoice::Auto,
-            DeviceChoice::Processor,
-            DeviceChoice::GraphicsCard,
-        ] {
+        for device in [DeviceChoice::Auto, DeviceChoice::Processor] {
             assert_eq!(
                 DeviceChoice::from_legacy(Some(&Value::from(device.legacy()))),
                 device
@@ -370,6 +363,10 @@ mod tests {
         }
         assert_eq!(
             DeviceChoice::from_legacy(Some(&Value::from("cuda"))),
+            DeviceChoice::Auto
+        );
+        assert_eq!(
+            DeviceChoice::from_legacy(Some(&Value::from("gpu"))),
             DeviceChoice::Auto
         );
     }
@@ -405,7 +402,7 @@ mod tests {
             (ss_speech::DevicePreference::Cpu, 1)
         );
         assert_eq!(
-            choice(DeviceChoice::GraphicsCard, MAX_THREADS).1,
+            choice(DeviceChoice::Auto, MAX_THREADS).1,
             most,
             "held to what suits the computer"
         );

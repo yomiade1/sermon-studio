@@ -296,13 +296,7 @@ export type DeviceChoice =
 /**  The graphics card when one can be used, else the processor. */
 "auto" | 
 /**  The processor only. */
-"processor" | 
-/**
- *  The graphics card. The speech engine still falls back to the
- *  processor when the card cannot be used, so recognition never fails
- *  for want of one.
- */
-"graphicsCard";
+"processor";
 
 /**  Why processing stopped, and what can be done. */
 export type Failure = {
