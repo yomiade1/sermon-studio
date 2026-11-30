@@ -87,6 +87,12 @@ jobs:
           SS_FFMPEG_MIRROR: ${{ vars.SS_FFMPEG_MIRROR }}
         run: bash crates/ss-media/tests/fetch-ffmpeg.sh
 
+      - name: Phase 2 gate with real FFmpeg (the job killed at five random points)
+        # Skipped in the Tests step above, which runs before FFmpeg is fetched.
+        env:
+          SS_FFMPEG_REQUIRED: "1"
+        run: cargo nextest run -p ss-pipeline --test process_kill --locked --no-capture
+
       - name: Dependency policy
         run: cargo deny --locked check
 
@@ -199,6 +205,15 @@ jobs:
         env:
           SS_FFMPEG_MIRROR: ${{ vars.SS_FFMPEG_MIRROR }}
         run: bash crates/ss-media/tests/fetch-ffmpeg.sh
+
+      - name: Phase 2 gate with the bundled FFmpeg (import and edit within budget; killed five times)
+        # Skipped in the Tests step above, which runs before vendor/ffmpeg/dist
+        # is built. The app's tests run only here: Linux CI leaves out ss-app.
+        env:
+          SS_FFMPEG_REQUIRED: "1"
+        run: |
+          cargo nextest run -p ss-app --locked --no-capture -E 'test(/^jobs::gate::/)'
+          cargo nextest run -p ss-pipeline --test process_kill --locked --no-capture
 
       - name: Check the generated bindings are committed
         # The bindings_are_generated test above rewrites ui/src/lib/bindings.ts.
