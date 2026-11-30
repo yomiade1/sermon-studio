@@ -68,11 +68,18 @@ export interface SermonMockControl {
 	reports: string[];
 	/** Details saved, oldest first, with the heard details used. */
 	saved: { id: string; details: Details; used: number[] }[];
+	/**
+	 * Sends `jobProgress`, then `libraryChanged` unless `refresh` is false:
+	 * the core refreshes the Library at most once a second for progress, so a
+	 * test sending progress faster than that passes false and sends
+	 * `__ssMock.changed()` itself.
+	 */
 	progress: (
 		id: string,
 		percent: number,
 		secondsLeft: number | null,
-		step?: string
+		step?: string,
+		refresh?: boolean
 	) => Promise<void>;
 	finish: (id: string, status?: string) => Promise<void>;
 	fail: (id: string, message?: string) => Promise<void>;
@@ -159,19 +166,29 @@ export function sermonMock(library: MockLibrary, params: URLSearchParams) {
 		reportPick: 'sermon-studio-report.json',
 		reports: [],
 		saved: [],
-		progress: async (id, percent, secondsLeft, step = 'Listening to the service') => {
+		progress: async (
+			id,
+			percent,
+			secondsLeft,
+			step = 'Listening to the service',
+			refresh = true
+		) => {
 			const job = jobs.get(id);
 			if (!job) return;
 			Object.assign(job, { phase: 'running', step, percent, secondsLeft });
 			const row = library.row(id);
 			if (row) library.setStatus(row, `${step} · ${percent}%`, 'neutral', percent);
-			await emitJob('job-progress', {
-				sequence: 0,
-				project: id,
-				step,
-				percent,
-				secondsLeft
-			} satisfies JobProgress);
+			await emitJob(
+				'job-progress',
+				{
+					sequence: 0,
+					project: id,
+					step,
+					percent,
+					secondsLeft
+				} satisfies JobProgress,
+				refresh
+			);
 		},
 		finish: async (id, status = 'Boundaries to check') => {
 			jobs.delete(id);
@@ -193,15 +210,19 @@ export function sermonMock(library: MockLibrary, params: URLSearchParams) {
 		}
 	};
 
-	/** Sends a job event with the next job sequence, then `libraryChanged`. */
-	async function emitJob<T extends { sequence: number }>(name: string, payload: T) {
+	/**
+	 * Sends a job event with the next job sequence, then `libraryChanged`
+	 * unless `refresh` is false.
+	 */
+	async function emitJob<T extends { sequence: number }>(name: string, payload: T, refresh = true) {
 		if (skipNext) {
 			skipNext = false;
 			jobSequence += 1;
 		}
 		payload.sequence = ++jobSequence;
 		await emit(name, payload);
-		await emit('library-changed', { sequence: library.next() } satisfies LibraryChanged);
+		if (refresh)
+			await emit('library-changed', { sequence: library.next() } satisfies LibraryChanged);
 	}
 
 	function changed(project: string, phase: JobPhase) {
