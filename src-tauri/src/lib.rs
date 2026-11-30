@@ -8,13 +8,16 @@
 //! ([`tauri_plugin_single_instance`]: a second launch focuses the first window
 //! and exits); the log; the library opens in the background, guarded by an
 //! exclusive lock file beside it ([`library::LibraryLock`]); the file picker
-//! and drag and drop for [`import`]; the panic hook;
-//! the window stays hidden until the interface has drawn ([`startup`]).
+//! and drag and drop for [`import`]; the job queue ([`jobs`]), which carries
+//! on with what was being processed once the library is open; the panic hook;
+//! the window stays hidden until the interface has drawn ([`startup`]). On
+//! close, the running job stops before the library closes.
 #![forbid(unsafe_code)]
 
 pub mod bridge;
 mod error;
 pub mod import;
+pub mod jobs;
 pub mod library;
 pub mod library_actions;
 pub mod logging;
@@ -97,6 +100,7 @@ pub fn build<R: Bridged>(
         .manage(import::Picker::default())
         .manage(import::Inspector::default())
         .manage(import::Queue::default())
+        .manage(jobs::Jobs::default())
         .on_window_event(import::on_window_event::<R>)
         .invoke_handler(bridge.invoke_handler())
         .build(context)
@@ -125,14 +129,38 @@ pub fn build<R: Bridged>(
                 .join("output"),
         },
     };
-    app.manage(import::Imports::new(output));
-    // Open the library now, while the web view loads.
+    app.manage(import::Imports::new(output.clone()));
+    // The job queue, and Start processing in the import sheet hands to it.
+    let models = app
+        .path()
+        .app_local_data_dir()
+        .map_err(AppError::Run)?
+        .join("models");
+    let library = app.state::<Library>().handle();
+    let jobs = app.state::<jobs::Jobs>();
+    jobs.install(
+        app.handle(),
+        jobs::app_runner(library.clone(), models, output),
+    )
+    .map_err(|error| AppError::Run(error.into()))?;
+    app.state::<import::Queue>()
+        .set(std::sync::Arc::new(jobs.handle()));
+    let queue = jobs.handle();
+    // Open the library now, while the web view loads, then carry on with
+    // what was being processed when the app last closed.
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         if handle.state::<Library>().warm().await {
             let sequence = handle.state::<EventSequence>().next();
             if let Err(error) = (LibraryChanged { sequence }).emit(&handle) {
                 tracing::warn!(%error, "the library change could not be sent");
+            }
+            let resumed = tauri::async_runtime::spawn_blocking(move || {
+                jobs::resume_requested(&library, &queue);
+            })
+            .await;
+            if let Err(error) = resumed {
+                tracing::warn!(%error, "processing did not carry on");
             }
         }
     });
@@ -180,6 +208,8 @@ pub fn run(started: Instant) -> Result<(), AppError> {
     let builder = builder.plugin(navigation::plugin());
     #[cfg(windows)]
     let builder = builder.plugin(tauri_plugin_dialog::init());
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_notification::init());
     let app = build(
         builder,
         tauri::generate_context!(),
@@ -211,6 +241,11 @@ pub fn run(started: Instant) -> Result<(), AppError> {
 
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
+            // The running job stops at its next checkpoint, keeping its
+            // finished chunks, and carries on at the next start.
+            if !app.state::<jobs::Jobs>().shutdown(jobs::CLOSE_WAIT) {
+                tracing::warn!("processing did not stop in time");
+            }
             app.state::<Library>().close();
             tracing::info!("Sermon Studio closed");
             if let Some(guard) = app.try_state::<LogGuard>() {

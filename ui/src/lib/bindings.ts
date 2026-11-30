@@ -52,6 +52,48 @@ export const commands = {
 	 */
 	importStart: (request: ImportRequest, options?: InvokeOptions) => typedError<ImportDone, LibraryError>(__TAURI_INVOKE("import_start", { request }, options)),
 	/**
+	 *  Stops a recording's processing, keeping what is done.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when it is not being processed.
+	 */
+	jobCancel: (id: string, options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_cancel", { id }, options)),
+	/**
+	 *  What the queue holds now.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when Sermon Studio is closing.
+	 */
+	jobList: (options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_list", undefined, options)),
+	/**
+	 *  Pauses a recording's processing, keeping what is done.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when it is not being processed.
+	 */
+	jobPause: (id: string, options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_pause", { id }, options)),
+	/**
+	 *  Carries on with a paused recording.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when Sermon Studio is closing.
+	 */
+	jobResume: (id: string, options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_resume", { id }, options)),
+	/**
+	 *  Processes the recordings named, and only them, in that order. Each
+	 *  waits for its turn; one already waiting or running is left as it is,
+	 *  and a paused one carries on.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] when Sermon Studio is closing.
+	 */
+	jobStart: (ids: string[], options?: InvokeOptions) => typedError<JobList_Serialize, LibraryError>(__TAURI_INVOKE("job_start", { ids }, options)),
+	/**
 	 *  How many sermons each sidebar filter holds.
 	 * 
 	 *  # Errors
@@ -125,6 +167,10 @@ export const events = {
 	importDragging: makeEvent<ImportDragging, ImportDragging>("import-dragging"),
 	importOffered: makeEvent<ImportOffered_Serialize, ImportOffered_Deserialize>("import-offered"),
 	importProgress: makeEvent<ImportProgress_Serialize, ImportProgress_Deserialize>("import-progress"),
+	jobChanged: makeEvent<JobChanged_Serialize, JobChanged_Deserialize>("job-changed"),
+	jobFailed: makeEvent<JobFailed, JobFailed>("job-failed"),
+	jobFinished: makeEvent<JobFinished, JobFinished>("job-finished"),
+	jobProgress: makeEvent<JobProgress_Serialize, JobProgress_Deserialize>("job-progress"),
 	libraryChanged: makeEvent<LibraryChanged, LibraryChanged>("library-changed"),
 	settingsChanged: makeEvent<SettingsChanged, SettingsChanged>("settings-changed"),
 };
@@ -354,6 +400,139 @@ export type InterfaceProblem = {
 	kind: string,
 	/**  The file and line in the interface's code, such as `app.js:12`. */
 	location: string,
+};
+
+/**  A recording's place in the queue changed. */
+export type JobChanged = JobChanged_Serialize | JobChanged_Deserialize;
+
+/**  A recording's place in the queue changed. */
+export type JobChanged_Deserialize = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	phase: JobPhase,
+	/**  Why it is being tried again, for [`JobPhase::Retrying`]. */
+	message?: string | null,
+};
+
+/**  A recording's place in the queue changed. */
+export type JobChanged_Serialize = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	phase: JobPhase,
+	/**  Why it is being tried again, for [`JobPhase::Retrying`]. */
+	message: string | null,
+};
+
+/**  A recording could not be processed. */
+export type JobFailed = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	/**  What went wrong, in words for a volunteer. */
+	message: string,
+};
+
+/**  A recording's processing finished. */
+export type JobFinished = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	/**  What its row now says: "Boundaries to check". */
+	status: string,
+};
+
+/**  One recording the queue holds. */
+export type JobItem = JobItem_Serialize | JobItem_Deserialize;
+
+/**  One recording the queue holds. */
+export type JobItem_Deserialize = {
+	project: string,
+	/**  [`JobPhase::Waiting`], [`JobPhase::Running`] or [`JobPhase::Paused`]. */
+	phase: JobPhase,
+	/**  The step, in words, once it has started. */
+	step?: string | null,
+	percent?: number | null,
+	secondsLeft?: number | null,
+};
+
+/**  One recording the queue holds. */
+export type JobItem_Serialize = {
+	project: string,
+	/**  [`JobPhase::Waiting`], [`JobPhase::Running`] or [`JobPhase::Paused`]. */
+	phase: JobPhase,
+	/**  The step, in words, once it has started. */
+	step: string | null,
+	percent: number | null,
+	secondsLeft: number | null,
+};
+
+/**  What the queue holds, in the order the recordings were started. */
+export type JobList = JobList_Serialize | JobList_Deserialize;
+
+/**  What the queue holds, in the order the recordings were started. */
+export type JobList_Deserialize = {
+	jobs: JobItem_Deserialize[],
+	/**  The last job event's sequence: the list is up to date with it. */
+	sequence: number,
+};
+
+/**  What the queue holds, in the order the recordings were started. */
+export type JobList_Serialize = {
+	jobs: JobItem_Serialize[],
+	/**  The last job event's sequence: the list is up to date with it. */
+	sequence: number,
+};
+
+/**  Where a recording is in the queue, as the interface shows it. */
+export type JobPhase = 
+/**  Waiting for its turn. */
+"waiting" | 
+/**  Being processed. */
+"running" | 
+/**  A file was busy; it is tried again shortly. */
+"retrying" | 
+/**  Paused by a person; what was done is kept. */
+"paused" | 
+/**  Stopped by a person; what was done is kept. */
+"stopped" | 
+/**  Stopped because the app is closing; it carries on at the next start. */
+"interrupted";
+
+/**  How far a recording's processing has got. */
+export type JobProgress = JobProgress_Serialize | JobProgress_Deserialize;
+
+/**  How far a recording's processing has got. */
+export type JobProgress_Deserialize = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	/**  The step, in words: "Listening to the service". */
+	step: string,
+	/**  Of that step, 0 to 100, when it is known. */
+	percent?: number | null,
+	/**
+	 *  About how many seconds the step has left, once there is enough to
+	 *  judge.
+	 */
+	secondsLeft?: number | null,
+};
+
+/**  How far a recording's processing has got. */
+export type JobProgress_Serialize = {
+	/**  One more than the last job event's. */
+	sequence: number,
+	project: string,
+	/**  The step, in words: "Listening to the service". */
+	step: string,
+	/**  Of that step, 0 to 100, when it is known. */
+	percent: number | null,
+	/**
+	 *  About how many seconds the step has left, once there is enough to
+	 *  judge.
+	 */
+	secondsLeft: number | null,
 };
 
 /**  A language the speech engine can listen for. */

@@ -23,6 +23,7 @@
 mod error;
 pub mod hash;
 pub mod legacy;
+mod pipeline;
 mod read;
 pub mod schema;
 mod search;
@@ -31,6 +32,10 @@ mod store;
 mod writer;
 
 pub use error::{Result, StoreError};
+pub use pipeline::{
+    CutState, HashedFile, JobChoice, Line, NewCut, ProjectRecord, RecognisedCue, RecognisedWord,
+    StoredWord,
+};
 pub use read::{
     ChangeRecord, Cue, CutSummary, MAX_PAGE, PageCursor, PageQuery, ProjectPage, ProjectSummary,
     Reader, RecoveryItem,

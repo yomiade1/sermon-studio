@@ -8,6 +8,8 @@
 //!   kept ([`checkpoints::CheckpointStore`]).
 //! - [`chunks`]: durable recognition chunks, cut at silences and joined by
 //!   word times, honouring 1.1.1 chunk records.
+//! - [`queue`]: the job queue (start, pause, resume, stop per recording,
+//!   one recognition at a time) and the job that processes a recording.
 //! - [`bibleref`]: Bible references in a line of text.
 //! - [`detector`]: spoken cues and sermon boundary proposals.
 //! - [`structure`]: section labels for each 30 seconds of a service.
@@ -17,6 +19,7 @@ pub mod bibleref;
 pub mod checkpoints;
 pub mod chunks;
 pub mod detector;
+pub mod queue;
 pub mod stages;
 pub mod structure;
 

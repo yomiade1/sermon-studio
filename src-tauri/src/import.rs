@@ -35,7 +35,7 @@ use ss_core::names::{is_supported_name, job_folder_name, unique_name};
 use ss_core::{ProjectId, SermonMetadata};
 use ss_media::hash::{CacheError, HashCache, HashKey, sha256_cached};
 use ss_media::{Cancel, Ffmpeg, MediaError, MediaInfo};
-use ss_store::{Change, Durability, NewProject, Reader, SourceFile, Store};
+use ss_store::{Change, Durability, JobChoice, NewProject, Reader, SourceFile, Store};
 use tauri::{AppHandle, Manager, Runtime, State, Window, WindowEvent};
 use tauri_specta::Event;
 
@@ -134,6 +134,20 @@ pub enum Speed {
     #[default]
     Balanced,
     MostAccurate,
+}
+
+impl Speed {
+    /// The name the library keeps it under.
+    #[must_use]
+    pub fn stored(self) -> &'static str {
+        use ss_pipeline::queue::recording::Speed as Kept;
+        match self {
+            Self::Faster => Kept::Faster,
+            Self::Balanced => Kept::Balanced,
+            Self::MostAccurate => Kept::MostAccurate,
+        }
+        .as_str()
+    }
 }
 
 /// A language the speech engine can listen for.
@@ -369,8 +383,10 @@ pub struct QueueRequest {
     pub recognition: Recognition,
 }
 
-/// Where Start processing hands new sermons. The job queue (P2-06)
-/// implements it; until then [`WaitingList`] only notes them.
+/// Where Start processing hands new sermons: the job queue
+/// ([`crate::jobs::JobsHandle`]). The import has already saved the request
+/// and the recognition choices with each project. Tests use
+/// [`WaitingList`], which only notes them.
 pub trait ProcessingQueue: Send + Sync {
     /// Process `request.project` when its turn comes. Returns at once.
     fn enqueue(&self, request: QueueRequest);
@@ -1037,13 +1053,28 @@ fn add_batch(
         ids.push(id.clone());
         changes.push(Change::AddProject {
             project: NewProject {
-                id,
+                id: id.clone(),
                 folder: folder.to_string_lossy().into_owned(),
                 source,
                 duration_ms: entry.duration_ms,
                 metadata,
             },
         });
+        // How to recognise it, and whether to, kept with it so both
+        // survive closing the app.
+        changes.push(Change::SetJobChoice {
+            project: id.clone(),
+            choice: JobChoice {
+                language: request.recognition.language.clone(),
+                speed: request.recognition.speed.stored().to_owned(),
+            },
+        });
+        if request.process {
+            changes.push(Change::RequestJob {
+                project: id,
+                requested: true,
+            });
+        }
         made.push(folder);
     }
     if !changes.is_empty()
@@ -1273,12 +1304,21 @@ pub async fn import_start<R: Runtime>(
         tracing::warn!(%error, "the library change could not be sent");
     }
     if request.process {
+        // In order, off the async threads: the queue saves to the library.
         let queue = queue.get();
-        for project in &added.ids {
-            queue.enqueue(QueueRequest {
-                project: project.clone(),
-                recognition: request.recognition.clone(),
-            });
+        let ids = added.ids.clone();
+        let recognition = request.recognition.clone();
+        let handed = tauri::async_runtime::spawn_blocking(move || {
+            for project in ids {
+                queue.enqueue(QueueRequest {
+                    project,
+                    recognition: recognition.clone(),
+                });
+            }
+        })
+        .await;
+        if let Err(error) = handed {
+            tracing::warn!(%error, "the new recordings were not started");
         }
     }
     Ok(ImportDone {
