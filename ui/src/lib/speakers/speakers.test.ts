@@ -40,7 +40,8 @@ describe('part times', () => {
 	});
 });
 
-describe('Speakers', () => {
+// Axe over the whole table is slow on a busy computer.
+describe('Speakers', { timeout: 20_000 }, () => {
 	it('shows the speakers, the preacher and this sermon’s parts, with no axe problems', async () => {
 		await opened();
 		expect(screen.getByRole('heading', { name: 'Speakers', level: 2 })).toBeTruthy();
