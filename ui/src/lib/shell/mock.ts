@@ -22,6 +22,7 @@
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC } from '@tauri-apps/api/mocks';
 import { NOT_MINE, sermonMock, type SermonMockControl } from '../activity/mock';
+import { makePeaks, sliceFrom } from '../waveform/synthetic';
 import type {
 	AppFailed,
 	ImportBatch_Serialize as ImportBatch,
@@ -595,6 +596,8 @@ export function install(): void {
 		};
 	}
 
+	let peaks: ReturnType<typeof sliceFrom> | undefined;
+
 	async function answer(cmd: string, args: Record<string, unknown>): Promise<unknown> {
 		control.calls.push({ cmd, args, at: performance.now() });
 		if (control.delay) await new Promise((r) => setTimeout(r, control.delay));
@@ -662,6 +665,12 @@ export function install(): void {
 				return startImport((args as { request: ImportRequest }).request);
 			case 'app_ready':
 				return null;
+			case 'peaks_get': {
+				// Every sermon has the made-up 90-minute service's waveform.
+				peaks ??= sliceFrom(makePeaks());
+				const a = args as { binMs: number; fromMs: number; toMs: number };
+				return peaks(a.binMs, a.fromMs, a.toMs);
+			}
 			case 'report_problem':
 				control.problems.push((args as { problem: InterfaceProblem }).problem);
 				return null;
