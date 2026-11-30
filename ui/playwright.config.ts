@@ -17,9 +17,10 @@ export default defineConfig({
 	},
 	projects: [
 		{ name: 'browser', grepInvert: /@timing/ },
-		// Timings run last, on their own, so other tests do not compete for the CPU.
-		// Retries are set per test in shell.e2e.ts: none for the budget itself.
-		{ name: 'timing', grep: /@timing/, dependencies: ['browser'] }
+		// Timings run last, on their own and one at a time, so other tests do not
+		// compete for the CPU. Retries are set per test in shell.e2e.ts and
+		// processing.e2e.ts: none for the budget itself.
+		{ name: 'timing', grep: /@timing/, dependencies: ['browser'], workers: 1 }
 	],
 	webServer: {
 		command: `pnpm build && pnpm preview --port ${port} --strictPort`,
