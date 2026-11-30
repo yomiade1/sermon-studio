@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use ss_core::Stage;
 use ss_store::{Change, Durability, Reader};
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 use tauri_specta::Event;
 
 use crate::bridge::{EventSequence, LibraryChanged};
@@ -135,7 +135,15 @@ pub async fn project_remove<R: Runtime>(
     sequence: State<'_, EventSequence>,
     ids: Vec<String>,
 ) -> Result<LibraryUpdate, LibraryError> {
-    set_hidden(&app, &library, &sequence, ids, true).await
+    let removed = ids.clone();
+    let update = set_hidden(&app, &library, &sequence, ids, true).await?;
+    // A removed sermon is not processed further; what was done is kept.
+    let jobs = app.state::<crate::jobs::Jobs>().handle();
+    let stopped = tauri::async_runtime::spawn_blocking(move || jobs.cancel(&removed)).await;
+    if let Err(error) = stopped {
+        tracing::warn!(%error, "processing of a removed sermon was not stopped");
+    }
+    Ok(update)
 }
 
 /// Puts removed sermons back in the Library. All are put back, or none.

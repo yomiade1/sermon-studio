@@ -388,8 +388,43 @@ impl Open {
     }
 }
 
+impl ss_pipeline::queue::recording::StoreRef for Open {
+    fn store(&self) -> &Store {
+        &self.store
+    }
+}
+
 /// Read connections kept for reuse. More are opened when they are all busy.
 const READER_POOL: usize = 4;
+
+/// The open store, for work that runs on its own threads (the job queue),
+/// without waiting: nothing while the library is still opening or after
+/// it has closed.
+#[derive(Clone)]
+pub struct LibraryHandle(Arc<Mutex<Option<Arc<Open>>>>);
+
+impl std::fmt::Debug for LibraryHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LibraryHandle").finish_non_exhaustive()
+    }
+}
+
+impl ss_pipeline::queue::recording::StoreSource for LibraryHandle {
+    fn open(
+        &self,
+    ) -> Result<Arc<dyn ss_pipeline::queue::recording::StoreRef>, ss_pipeline::queue::JobError>
+    {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .map(|open| open as Arc<dyn ss_pipeline::queue::recording::StoreRef>)
+            .ok_or_else(|| {
+                // It opens at start-up and closes as the app ends.
+                ss_pipeline::queue::JobError::transient("The library is not open yet.")
+            })
+    }
+}
 
 /// The Library: opened once, in the background, the first time it is needed.
 pub struct Library {
@@ -397,7 +432,7 @@ pub struct Library {
     /// Set once the first attempt to open has finished.
     opening: OnceCell<Result<(), LibraryError>>,
     /// The open store, until [`Library::close`].
-    open: Mutex<Option<Arc<Open>>>,
+    open: Arc<Mutex<Option<Arc<Open>>>>,
 }
 
 impl std::fmt::Debug for Library {
@@ -419,8 +454,14 @@ impl Library {
         Self {
             path,
             opening: OnceCell::new(),
-            open: Mutex::new(None),
+            open: Arc::new(Mutex::new(None)),
         }
+    }
+
+    /// The open store, for the job queue's threads.
+    #[must_use]
+    pub fn handle(&self) -> LibraryHandle {
+        LibraryHandle(Arc::clone(&self.open))
     }
 
     /// Commits everything with a full sync and closes the store. Reads and
@@ -729,7 +770,7 @@ fn short_date(service_date: &str) -> String {
 }
 
 /// What a running stage is called while it works (1.1.1 `STAGE_LABELS`).
-fn working_label(stage: Stage) -> Option<&'static str> {
+pub(crate) fn working_label(stage: Stage) -> Option<&'static str> {
     Some(match stage {
         Stage::PreparingAudio => "Preparing the audio",
         Stage::AnalyzingService => "Listening to the service",
