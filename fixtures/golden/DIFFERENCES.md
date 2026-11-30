@@ -377,3 +377,12 @@ The approved correction of the golden `service-b` sermon (Habakuk → Habakkuk) 
 - **Rebuild:** the core refuses a name that does not end in `.json`, and a place inside the sermon's folders or the library's folder ("Save the list as a .json file, somewhere other than the sermon's or the library's folder."), as it does for reports.
 - **Why:** 1.1.1 project folders and publication packages are never written to.
 - **Stored data:** none.
+
+## P3-09 Lines and timings and Tidy paragraphs
+
+### 1. Wording suggestions (Polishing) dropped: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`core/polishing.py`, "Suggest tidier wording") could ask a local language model, run through `llama-cli` with a model file the person chose, for tidier wording of one line. The suggestion went to the review queue, and a person could use it after listening. It was an optional test feature, off unless turned on.
+- **Rebuild:** there is no way to make a new wording suggestion: no runner, no setting, no command and no button. Wording suggestions already in a project imported from 1.1.1 are still read: Passages to check lists them and a person can still Keep or use them (P3-06), and one already used still reads in the Readable text. The golden review files, which hold such suggestions, are still reproduced.
+- **Why:** a test feature in 1.1.1, needing a large local model; dropped to keep the app small and simple.
+- **Stored data:** none changed. 1.1.1's `transcript_state.polish_proposals` in imported data is kept and written back unchanged, with each suggestion's state as a person leaves it in Passages to check.
