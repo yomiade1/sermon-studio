@@ -161,7 +161,7 @@ Receipts keep 1.1.1's shape, key names and fingerprints: every `input_fingerprin
 
 ## P2-06 Job queue
 
-### 1. A continued 1.1.1 project gets a new work folder beside the old one: PROPOSED
+### 1. A continued 1.1.1 project gets a new work folder beside the old one: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** writes every new file into the project's own folder.
 - **Rebuild** never writes into a 1.1.1 project folder (legacy data is read-only). The first time an imported 1.1.1 project is processed, it makes a new folder in the output folder (the `output_dir` setting, or the default), named as 1.1.1 names folders with the next free suffix (for example `service-a_flac_2`), and saves it as the project's work folder. 1.1.1's `full_service.mp3` and `waveform_peaks.npy` are copied there so its receipts still hold and its finished chunks are not recognised again.
