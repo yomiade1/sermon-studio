@@ -12,6 +12,8 @@
 //!   that is never quadratic, and find and replace as 1.1.1 does it.
 //! - [`undo`]: Undo and Redo from the change log, kept across closing.
 //! - [`versions`]: named versions, what changed since, and going back.
+//! - [`earlier`]: the versions 1.1.1 kept, offered beside them.
+//! - [`spelling`]: the spelling check, with the words people added.
 //!
 //! The editor's commands map onto [`Editor`]: [`Editor::edit_lines`] and
 //! [`Editor::set_cue_text`] (apply an edit), [`Editor::replace_all`],
@@ -22,16 +24,20 @@
 #![forbid(unsafe_code)]
 
 pub mod align;
+pub mod earlier;
 pub mod model;
+pub mod spelling;
 pub mod undo;
 pub mod versions;
 
 pub use align::Find;
+pub use earlier::{OldVersion, OldVersionKind};
 pub use model::{
     ChangeSet, Cue, EditKind, Editor, PARAGRAPH_CHARS, Paragraph, Readable, TextEdit, TimedWord,
     Transcript, Word, paragraphs, readable_text,
 };
-pub use undo::UndoState;
+pub use spelling::{Misspelt, Speller};
+pub use undo::{UNDO_STEPS, UndoState};
 pub use versions::{DiffPart, LineDiff, LineState, Version};
 
 /// What can go wrong editing a transcript. Messages are written for
@@ -50,4 +56,7 @@ pub enum TranscriptError {
     /// Replace all with nothing to find.
     #[error("Type the words to find.")]
     EmptyFind,
+    /// The spelling dictionaries could not be read.
+    #[error("Spelling cannot be checked: the dictionary could not be read.")]
+    NoSpelling,
 }
