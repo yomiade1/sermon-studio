@@ -25,6 +25,7 @@
 		"allow-library-list",
 		"allow-library-next-up",
 		"allow-model-import-pack",
+		"allow-peaks-get",
 		"allow-project-find-recording",
 		"allow-project-remove",
 		"allow-project-restore",

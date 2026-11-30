@@ -22,6 +22,7 @@ const COMMANDS: &[&str] = &[
     "library_list",
     "library_next_up",
     "model_import_pack",
+    "peaks_get",
     "project_find_recording",
     "project_remove",
     "project_restore",
