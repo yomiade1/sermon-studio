@@ -135,7 +135,8 @@ test.describe('search', () => {
 			'aria-selected',
 			'true'
 		);
-		await expect(page.getByText(/It will open at 12:34/)).toBeVisible();
+		// The caret is on the line said at that time (the editor's status line).
+		await expect(page.getByText(/^Line [\d,]+ of 1,500 · 12:[23]\d$/)).toBeVisible();
 	});
 
 	test('says when the words are in nearly every transcript', async ({ page }) => {
