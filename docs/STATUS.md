@@ -2,7 +2,7 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** Phase 2 (owner, 2026-11-29: "continue building"). Phase 1 gate passed with two owner deferrals: the editor's Windows screen-reader check, and required CI on `main`.
+**Current phase:** Phase 3 (Phase 2 gate passed by the owner, 2026-11-30). Phase 1 gate passed with two owner deferrals: the editor's Windows screen-reader check, and required CI on `main`.
 
 **Branching (owner, 2026-11-28):** all work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
@@ -45,11 +45,24 @@ Updated by the orchestrator when a package changes state. States: not started, i
 2. Boundary proposals equal the golden files: passed (`ss-pipeline::golden_text_analysis`, 6 tests).
 3. Killed at five random points, each restart resumes with identical results: passed (`ss-pipeline::process_kill`, seeded kills in decoding, recognition and proposals). "The app" is a worker running the app's job path without its window; the real app binary needs Windows and a window.
 4. No interface stall over 50 ms during processing: passed (`processing.e2e.ts`, longest frame gap 16.8 ms, no long tasks, at normal speed with 20 progress events a second). The older "CPU slowed 4×" scrolling stress test fails on the 4-core development machine and passes in CI.
-5. Checklist sections fully marked: not met. Lines still open: menu bar, toolbar save state, window state, player, Listen, 5-step list, opening at the next step (Phase 3); watched folders and the folder monitor, Open the recording's folder, Open output folder, per-recording check of files, Transcript so far preview (no phase yet).
+5. Checklist sections fully marked: not met; the owner passed the gate with the open lines scheduled (2026-11-30): workspace lines and the five unplaced lines go to the new P3-10, watched folders stay with the Phase 4 folder monitor. Lines still open: menu bar, toolbar save state, window state, player, Listen, 5-step list, opening at the next step (Phase 3); watched folders and the folder monitor, Open the recording's folder, Open output folder, per-recording check of files, Transcript so far preview (no phase yet).
 
 ## Phase 3: Review
 
-Not started. Packages P3-01 to P3-09.
+| Package | State | Pull request | Notes |
+| --- | --- | --- | --- |
+| P3-01 Player | not started | | |
+| P3-02 Transcript model | not started | | |
+| P3-03 Waveform | not started | | |
+| P3-10 Workspace shell and Phase 2 carry-overs | not started | | Added 2026-11-30 |
+| P3-04 Boundaries page | not started | | |
+| P3-05 Transcript editor | not started | | |
+| P3-06 Passages to check | not started | | |
+| P3-07 Speakers | not started | | |
+| P3-08 Names and words | not started | | |
+| P3-09 Lines and timings, tidy paragraphs, wording suggestions | not started | | |
+
+**Gate:** not checked.
 
 ## Phase 4: Publish and trust
 
@@ -90,6 +103,7 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-30 | First release recognises English only (answers open question 2 in part); the import sheet's language list is cut to English after P2-06 lands | Owner |
 | 2026-11-30 | Continued 1.1.1 projects get a new work folder beside the old one (approved); speed choices keep beam widths 1, 5 and 8 | Owner |
 | 2026-11-30 | The four P2-09 differences approved; Settings offers Auto or Processor only for now; in-app model download comes with Updates in Phase 4 | Owner |
+| 2026-11-30 | Phase 2 gate passed with open checklist lines scheduled: a new P3-10 (workspace shell and Phase 2 carry-overs); watched folders stay in Phase 4. PR #5 merged | Owner |
 
 ## Open questions for the owner
 
