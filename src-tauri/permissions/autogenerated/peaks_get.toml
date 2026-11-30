@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-peaks-get"
+description = "Enables the peaks_get command without any pre-configured scope."
+commands.allow = ["peaks_get"]
+
+[[permission]]
+identifier = "deny-peaks-get"
+description = "Denies the peaks_get command without any pre-configured scope."
+commands.deny = ["peaks_get"]

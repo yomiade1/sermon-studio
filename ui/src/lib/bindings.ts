@@ -155,6 +155,17 @@ export const commands = {
 	 */
 	modelImportPack: (options?: InvokeOptions) => typedError<PackOutcome | null, LibraryError>(__TAURI_INVOKE("model_import_pack", undefined, options)),
 	/**
+	 *  The waveform of `project` between `from_ms` and `to_ms`, at about
+	 *  `bin_ms` milliseconds a bin. `None` while the sermon has no waveform yet.
+	 *  At most [`MAX_BINS`] bins come back; ask again from where it stopped.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read, has no such sermon, or the
+	 *  waveform file is damaged.
+	 */
+	peaksGet: (project: string, binMs: number, fromMs: number, toMs: number, options?: InvokeOptions) => typedError<PeakSlice | null, LibraryError>(__TAURI_INVOKE("peaks_get", { project, binMs, fromMs, toMs }, options)),
+	/**
 	 *  Asks for the recording, checks it is the same one, points the sermon at
 	 *  it and carries on processing.
 	 * 
@@ -897,6 +908,21 @@ export type PartStatus = {
 	readiness: Readiness,
 	/**  In words for a volunteer. */
 	words: string,
+};
+
+/**  A stretch of a service's waveform. */
+export type PeakSlice = {
+	/**
+	 *  The length of one bin, in milliseconds: the level asked for, or the
+	 *  finest there is when that is finer.
+	 */
+	binMs: number,
+	/**  The index of the first bin in `values`. */
+	firstBin: number,
+	/**  How many bins this level has for the whole service. */
+	totalBins: number,
+	/**  The loudest sample in each bin, 0 (silence) to 255 (full scale). */
+	values: number[],
 };
 
 /**  How ready one part is. */

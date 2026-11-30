@@ -24,6 +24,7 @@ pub mod library_actions;
 pub mod logging;
 mod navigation;
 mod panic;
+pub mod peaks;
 pub mod sermon;
 pub mod settings;
 pub mod setup;
@@ -109,6 +110,7 @@ pub fn build<R: Bridged>(
         .manage(jobs::Jobs::default())
         .manage(dialogs::Chooser::default())
         .manage(settings::SpeechPrefs::default())
+        .manage(std::sync::Arc::new(peaks::PeaksCache::default()))
         .on_window_event(import::on_window_event::<R>)
         .invoke_handler(bridge.invoke_handler())
         .build(context)
