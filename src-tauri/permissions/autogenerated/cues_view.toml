@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cues-view"
+description = "Enables the cues_view command without any pre-configured scope."
+commands.allow = ["cues_view"]
+
+[[permission]]
+identifier = "deny-cues-view"
+description = "Denies the cues_view command without any pre-configured scope."
+commands.deny = ["cues_view"]

@@ -283,7 +283,7 @@ impl Suggestion {
         Value::Object(o)
     }
 
-    fn mark(&self) -> ReviewMark {
+    pub(crate) fn mark(&self) -> ReviewMark {
         let mut state = self.data.clone();
         state.insert("id", self.id.as_str());
         ReviewMark {
@@ -794,8 +794,10 @@ pub enum ReviewAction {
     Reopen { id: String },
     /// Flag a line as hard to hear.
     Flag { cue: i64 },
-    /// Add a wording suggestion for a line (from the wording-suggestion
-    /// feature).
+    /// Add a wording suggestion for a line, as 1.1.1's Polishing did. The
+    /// rebuild dropped that feature (owner, 2026-11-30): no command or
+    /// screen makes one. Kept so the tests can replay 1.1.1's review of the
+    /// golden sermons, whose files hold suggestions.
     Suggest { cue: i64, after: String },
 }
 
@@ -1059,21 +1061,12 @@ fn approve(
 /// words.
 #[must_use]
 pub fn polished_readable(lines: &[ReviewLine], state: &ReviewState) -> String {
-    let digest = source_digest(lines);
-    let mut texts: Vec<&str> = lines.iter().map(|l| l.text.as_str()).collect();
-    for s in &state.suggestions {
-        if s.status() == "approved"
-            && s.data.get("source_digest").and_then(Value::as_str) == Some(digest.as_str())
-            && let Some(i) = lines.iter().position(|l| l.cue == s.cue)
-        {
-            texts[i] = s.after();
-        }
-    }
+    let texts = crate::polish::polished_texts(lines, state);
     let paras = paragraphs(
         lines
             .iter()
-            .zip(texts)
-            .map(|(l, t)| (seconds_ms(l.start), t)),
+            .zip(&texts)
+            .map(|(l, t)| (seconds_ms(l.start), t.as_str())),
         PARAGRAPH_CHARS,
     );
     readable_text(&paras)

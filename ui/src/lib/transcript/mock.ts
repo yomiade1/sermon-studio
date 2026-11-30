@@ -33,6 +33,7 @@ import type {
 	WordView_Serialize as WordView
 } from '../bindings';
 import { NOT_MINE } from '../activity/mock';
+import type { CuesHost } from '../cues/fake';
 import { clockMs, findIn, spokenMs } from './model';
 
 export interface TranscriptMockControl {
@@ -228,6 +229,8 @@ interface Step {
 	at: number;
 	changes: { id: number; before: string; after: string }[];
 	undone: boolean;
+	/** Undoes (or, with `redo`, makes again) a step that is not a change of words: Lines and timings. */
+	restore?: (redo: boolean) => void;
 }
 
 interface Saved {
@@ -430,6 +433,10 @@ export function transcriptMock(params: URLSearchParams) {
 				const step = redo ? steps.find((s) => s.undone) : steps.findLast((s) => !s.undone);
 				if (!step) return outcome([]);
 				step.undone = !redo;
+				if (step.restore) {
+					step.restore(redo);
+					return outcome([]);
+				}
 				apply(step.changes.map((c) => ({ id: c.id, text: redo ? c.after : c.before })));
 				return outcome(step.changes.map((c) => c.id));
 			}
@@ -552,5 +559,55 @@ export function transcriptMock(params: URLSearchParams) {
 		}
 	}
 
-	return { control, answer };
+	/** The lines and undo history, for Names and words' corrections (`vocabulary/fake.ts`). */
+	const forVocabulary = {
+		lines: () => lines,
+		added: control.added,
+		latest: () => steps.findLast((s) => !s.undone)?.kind ?? null,
+		anyCorrections: () => steps.some((s) => !s.undone && s.kind === 'corrections'),
+		correct(changes: Step['changes']): EditOutcome {
+			record('corrections', changes, false);
+			apply(changes.map((c) => ({ id: c.id, text: c.after })));
+			return outcome(changes.map((c) => c.id));
+		},
+		undo(): EditOutcome {
+			const step = steps.findLast((s) => !s.undone);
+			if (!step) return outcome([]);
+			step.undone = true;
+			apply(step.changes.map((c) => ({ id: c.id, text: c.before })));
+			return outcome(step.changes.map((c) => c.id));
+		}
+	};
+
+	/** Lines and timings (`cues/fake.ts`) works on these lines and this history. */
+	const host: CuesHost<Line> = {
+		lines,
+		make: (id, start, end, text) => {
+			const heardWords = lines
+				.flatMap((l) => l.heardWords)
+				.filter((w) => w.start >= start && w.start < end);
+			return {
+				id,
+				start,
+				end,
+				text,
+				heard: heardWords.map((w) => w.text).join(' '),
+				heardWords,
+				edited: true
+			};
+		},
+		clone: (l) => ({ ...l, heardWords: [...l.heardWords] }),
+		record: (kind, restore) => {
+			record(kind, [], false);
+			const last = steps.at(-1);
+			if (last) last.restore = restore;
+		},
+		history,
+		changed: () => {
+			byId.clear();
+			for (const l of lines) byId.set(l.id, l);
+		}
+	};
+
+	return { control, answer, vocabulary: forVocabulary, host };
 }

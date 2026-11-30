@@ -18,7 +18,10 @@
  * are answered by `activity/mock.ts`, reached as `window.__ssMock.sermon`;
  * the workspace's commands by `workspace/mock.ts`, as `__ssMock.workspace`;
  * the Transcript page's by `transcript/mock.ts`, as `__ssMock.transcript`.
- * Passages to check by `passages/fake.ts`; Speakers by `speakers/fake.ts`.
+ * Passages to check by `passages/fake.ts`; Speakers by `speakers/fake.ts`;
+ * Names and words by `vocabulary/fake.ts` (over the Transcript page's
+ * lines); Lines and timings by `cues/fake.ts` over the Transcript mock's
+ * lines, as `__ssMock.cues`.
  *
  * Tests reach it through `window.__ssMock`.
  */
@@ -30,6 +33,8 @@ import { workspaceMock, type WorkspaceMockControl } from '../workspace/mock';
 import { transcriptMock, type TranscriptMockControl } from '../transcript/mock';
 import { fakePassages } from '../passages/fake';
 import { fakeSpeakers } from '../speakers/fake';
+import { fakeVocabulary, type VocabularyControl } from '../vocabulary/fake';
+import { fakeCues, type CuesFakeControl } from '../cues/fake';
 import {
 	boundariesMock,
 	type BoundariesMockControl
@@ -274,8 +279,12 @@ interface MockControl {
 	workspace: WorkspaceMockControl;
 	/** The Transcript page: saves, the text as saved, failures. */
 	transcript: TranscriptMockControl;
+	/** Lines and timings. */
+	cues: CuesFakeControl;
 	/** The Boundaries page: sections, approvals and their lines. */
 	boundaries: BoundariesMockControl;
+	/** Names and words: lists exported, a failure to give. */
+	vocabulary: VocabularyControl;
 }
 
 declare global {
@@ -311,6 +320,9 @@ export function install(): void {
 	// Passages to check: the same short sermon for every recording.
 	const passages = fakePassages();
 	const speakers = fakeSpeakers();
+	// Names and words: over the Transcript page's made-up sermon.
+	const vocabulary = fakeVocabulary(transcript.vocabulary);
+	const cues = fakeCues(transcript.host);
 	const boundaries = boundariesMock({
 		status: async (id) =>
 			((await sermon.answer('project_view', { id })) as SermonView_Serialize).status,
@@ -344,7 +356,9 @@ export function install(): void {
 		sermon: sermon.control,
 		workspace: workspace.control,
 		transcript: transcript.control,
-		boundaries: boundaries.control
+		cues: cues.control,
+		boundaries: boundaries.control,
+		vocabulary: vocabulary.control
 	};
 	window.__ssMock = control;
 
@@ -730,6 +744,8 @@ export function install(): void {
 				if (forTranscript !== NOT_MINE) return forTranscript;
 				if (cmd.startsWith('passages_')) return passages.answer(cmd, args);
 				if (cmd.startsWith('speakers_')) return speakers.answer(cmd, args);
+				if (cmd.startsWith('vocabulary_')) return vocabulary.answer(cmd, args);
+				if (cmd.startsWith('cues_')) return cues.answer(cmd, args);
 				const forBoundaries = await boundaries.answer(cmd, args);
 				if (forBoundaries !== NOT_MINE) return forBoundaries;
 				throw new Error(`The mock core has no command ${cmd}`);

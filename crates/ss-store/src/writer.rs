@@ -27,6 +27,7 @@ use crate::legacy::shape::Shape;
 use crate::pipeline::{self, JobChoice, Line, NewCut, RecognisedCue};
 use crate::schema::{self, now_ms};
 use crate::sources::{self, NewProject};
+use crate::vocabulary;
 
 /// Most change requests committed in one transaction.
 const MAX_BATCH: usize = 256;
@@ -100,6 +101,48 @@ pub enum Change {
         list: String,
         term: String,
     },
+    /// Takes a word or name out of one of a project's Names and words
+    /// lists (the term exactly as stored). Nothing changes when the list
+    /// does not have it. Not logged.
+    RemoveVocabularyTerm {
+        project: String,
+        list: String,
+        term: String,
+    },
+    /// Adds a word to Added words, the library's own list that the
+    /// spelling check knows for every sermon (Add to dictionary). Nothing
+    /// changes when it has the word already (any capitals). Refused for an
+    /// empty word, one over 200 characters, or a full list. Not logged.
+    AddWord { term: String },
+    /// Takes a word out of Added words (exactly as stored). Not logged.
+    RemoveWord { term: String },
+    /// Adds a correction to a project's Names and words, at the end, or
+    /// changes the one with the same `rule_id` in its place. Refused for
+    /// empty find text, find or replace text over 200 characters, or a
+    /// project with 1,000 corrections already (1.1.1 `validate_profile`).
+    /// Not logged.
+    SetCorrection {
+        project: String,
+        rule: crate::vocabulary::CorrectionRow,
+    },
+    /// Removes a project's correction. Not logged.
+    RemoveCorrection { project: String, rule_id: String },
+    /// Turns the speech-model hint on or off, and sets the corrections
+    /// policy (`suggest` or `approved`), for one project. `None` leaves it
+    /// as it is. Kept where 1.1.1 keeps them, in the manifest's
+    /// `vocabulary`. Not logged.
+    SetVocabularyOptions {
+        project: String,
+        hints_enabled: Option<bool>,
+        policy: Option<String>,
+    },
+    /// Replaces a project's whole Names and words (importing a list).
+    /// Checked as 1.1.1's `validate_profile`; repeated terms in a list are
+    /// kept once. Not logged.
+    ReplaceVocabulary {
+        project: String,
+        rows: crate::vocabulary::VocabularyRows,
+    },
     /// A person's edit of one sermon's lines: new words and, when going
     /// back to a version, new times, for the lines it touches only. Logged
     /// line by line and recorded as one undo step of `kind` (dropping
@@ -137,6 +180,21 @@ pub enum Change {
         cut: i64,
         kind: String,
         writes: Vec<crate::speakers::SpeakerWrite>,
+    },
+    /// A person's change of a sermon's lines themselves (Edit lines and
+    /// timings: join, split, add, remove, retime), saved and logged as one
+    /// undo step of `kind`: new words and times for `edits`, the line
+    /// `added` (shown after the line it names), and lines removed (`false`)
+    /// or brought back (`true`) in `shown`. A removed line is hidden, never
+    /// deleted. Refused, with nothing changed, as [`Change::EditCues`], for
+    /// an added line with no words or times out of order, and for a line
+    /// outside the section's bounds. Marks the cut as edited by a person.
+    EditLines {
+        cut: i64,
+        kind: String,
+        edits: Vec<CueEdit>,
+        added: Option<crate::edits::NewLine>,
+        shown: Vec<(i64, bool)>,
     },
     /// Undoes the cut's latest undo step that has not been undone. Logged.
     /// Nothing happens when there is none, or its log entries were
@@ -871,7 +929,43 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             list,
             term,
         } => {
-            edits::add_vocabulary_term(conn, project, list, term)?;
+            vocabulary::add_term(conn, project, list, term)?;
+            Ok(None)
+        }
+        Change::RemoveVocabularyTerm {
+            project,
+            list,
+            term,
+        } => {
+            vocabulary::remove_term(conn, project, list, term)?;
+            Ok(None)
+        }
+        Change::AddWord { term } => {
+            vocabulary::add_word(conn, term, now)?;
+            Ok(None)
+        }
+        Change::RemoveWord { term } => {
+            vocabulary::remove_word(conn, term)?;
+            Ok(None)
+        }
+        Change::SetCorrection { project, rule } => {
+            vocabulary::set_correction(conn, project, rule)?;
+            Ok(None)
+        }
+        Change::RemoveCorrection { project, rule_id } => {
+            vocabulary::remove_correction(conn, project, rule_id)?;
+            Ok(None)
+        }
+        Change::SetVocabularyOptions {
+            project,
+            hints_enabled,
+            policy,
+        } => {
+            vocabulary::set_options(conn, project, *hints_enabled, policy.as_deref())?;
+            Ok(None)
+        }
+        Change::ReplaceVocabulary { project, rows } => {
+            vocabulary::replace(conn, project, rows)?;
             Ok(None)
         }
         Change::EditCues {
@@ -889,6 +983,23 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
         Change::Speakers { cut, kind, writes } => {
             crate::speakers::apply(conn, *cut, kind, writes, now)
         }
+        Change::EditLines {
+            cut,
+            kind,
+            edits,
+            added,
+            shown,
+        } => edits::edit_lines(
+            conn,
+            *cut,
+            kind,
+            edits::LinesChange {
+                edits,
+                added: added.as_ref(),
+                shown,
+            },
+            now,
+        ),
         Change::UndoEdit { cut } => edits::undo(conn, *cut, now),
         Change::RedoEdit { cut } => edits::redo(conn, *cut, now),
         Change::SaveVersion { cut, name } => edits::save_version(conn, *cut, name, now),

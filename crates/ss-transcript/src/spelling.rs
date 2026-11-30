@@ -3,11 +3,12 @@
 //!
 //! Two Hunspell dictionaries are compiled in (`vendor/dictionaries`:
 //! American and British English, as 1.1.1's `pyspellchecker` accepted both),
-//! so nothing is read from disk or the network. Besides them, every word in
-//! any sermon's Names and words lists counts as known: Add to dictionary
-//! puts a word in the sermon's Church names list
-//! ([`ss_store::Change::AddVocabularyTerm`]), where Names and words (P3-08)
-//! shows it and every sermon's spelling check finds it.
+//! so nothing is read from disk or the network. Besides them, two kinds of
+//! words count as known: Added words, the library's own list that Add to
+//! dictionary puts a word in ([`ss_store::Change::AddWord`]; owner,
+//! 2026-11-30), shared by every sermon and shown in Names and words; and
+//! every term in any sermon's Names and words lists (church names,
+//! preachers, Bible names, church words).
 //!
 //! Loading the dictionaries takes a moment, so it happens once, on first
 //! use, off the interface thread ([`Speller::warm`]).
@@ -19,10 +20,6 @@ use std::sync::OnceLock;
 use spellbook::Dictionary;
 
 use crate::TranscriptError;
-
-/// The Names and words list Add to dictionary adds to (1.1.1 "Church
-/// names").
-pub const DICTIONARY_LIST: &str = "church_terms";
 
 /// The most suggestions offered for a word.
 pub const MAX_SUGGESTIONS: usize = 5;

@@ -215,6 +215,8 @@ export interface EditorHooks {
 	onSpellingNext?: (dir: 1 | -1) => void;
 	/** The caret moved, or the selection changed. */
 	onSelection?: (state: EditorState) => void;
+	/** Enter: split line `line` (from 0) at `at`, in UTF-16 code units. */
+	onSplit?: (line: number, at: number) => void;
 }
 
 export interface EditorOptions {
@@ -486,6 +488,12 @@ export function transcriptEditor(options: EditorOptions): TranscriptEditor {
 					{
 						key: 'Enter',
 						run: (view) => {
+							const sel = view.state.selection.main;
+							if (hooks.onSplit && sel.empty) {
+								const line = view.state.doc.lineAt(sel.head);
+								hooks.onSplit(line.number - 1, sel.head - line.from);
+								return true;
+							}
 							view.dispatch({
 								effects: EditorView.announce.of(
 									'Each line stays one line. A line break is not added.'

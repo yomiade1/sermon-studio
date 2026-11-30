@@ -10,13 +10,15 @@
 //! exclusive lock file beside it ([`library::LibraryLock`]); the file picker
 //! and drag and drop for [`import`]; the player's audio through the
 //! `ss-media` protocol ([`protocol_media`]); the Transcript page's editor
-//! ([`transcript`]) and its Speakers panel ([`speakers`]); the job queue ([`jobs`]), which carries
+//! ([`transcript`]), its Speakers panel ([`speakers`]) and Names and words
+//! beside it ([`vocabulary`]); the job queue ([`jobs`]), which carries
 //! on with what was being processed once the library is open; the panic hook;
 //! the window stays hidden until the interface has drawn ([`startup`]). On
 //! close, the running job stops before the library closes.
 #![forbid(unsafe_code)]
 
 pub mod bridge;
+pub mod cues;
 pub mod cuts;
 pub mod dialogs;
 mod error;
@@ -38,6 +40,7 @@ pub mod startup;
 #[cfg(any(test, feature = "test-switches"))]
 pub mod testing;
 pub mod transcript;
+pub mod vocabulary;
 pub mod workspace;
 
 use std::path::PathBuf;
@@ -123,6 +126,7 @@ pub fn build<R: Bridged>(
         .manage(workspace::Repairs::default())
         .manage(transcript::Transcripts::default())
         .manage(std::sync::Arc::new(speakers::Guesses::default()))
+        .manage(vocabulary::Vocabularies::default())
         .on_window_event(|window, event| {
             workspace::on_window_event(window, event);
             import::on_window_event(window, event);

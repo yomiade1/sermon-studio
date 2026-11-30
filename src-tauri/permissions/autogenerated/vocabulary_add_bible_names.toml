@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vocabulary-add-bible-names"
+description = "Enables the vocabulary_add_bible_names command without any pre-configured scope."
+commands.allow = ["vocabulary_add_bible_names"]
+
+[[permission]]
+identifier = "deny-vocabulary-add-bible-names"
+description = "Denies the vocabulary_add_bible_names command without any pre-configured scope."
+commands.deny = ["vocabulary_add_bible_names"]

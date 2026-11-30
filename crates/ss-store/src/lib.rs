@@ -49,12 +49,13 @@ mod search;
 mod sources;
 mod speakers;
 mod store;
+mod vocabulary;
 mod writer;
 
 pub use cuts::{CutDetail, MAX_CUT_NAME, MIN_CUT_MS, MergeText};
 pub use edits::{
     CueChange, CueEdit, CueValue, HistoryState, MAX_LIST_TERMS, MAX_TERM_CHARS, MAX_VERSION_NAME,
-    UndoStep, VOCABULARY_LISTS, VersionRow,
+    NewLine, UndoStep, VOCABULARY_LISTS, VersionRow,
 };
 pub use error::{Result, StoreError};
 pub use pipeline::{
@@ -75,4 +76,5 @@ pub use speakers::{
     MAX_SPEAKER_NAME, SpeakerLabel, SpeakerRows, SpeakerTurn, SpeakerWrite, TurnValues,
 };
 pub use store::Store;
+pub use vocabulary::{CorrectionRow, MAX_ADDED_WORDS, MAX_RULES, POLICIES, VocabularyRows};
 pub use writer::{Applied, Change, Durability, Pending};
