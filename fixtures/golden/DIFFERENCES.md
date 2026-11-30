@@ -237,3 +237,43 @@ The paragraphs and Readable text of all five golden cuts are reproduced exactly,
 - **Rebuild:** a named version is a position in the change log (`versions.change_seq`); its text is the lines now with every later change written back, and going back is one edit that Undo reverses. The Readable paragraphs are made from the lines each time (1.1.1's `paragraphs_from_segments` rule, which is what "Format readable" gives), never stored.
 - **Why:** PLAN section 3.4 (versions as change-log positions; paragraphs derived, not stored twice).
 - **Stored data:** none rewritten. A 1.1.1 project's `versions`, `readable` and `raw_text` stay in its kept 1.1.1 fields and are written back to `job_manifest.json` unchanged, but the rebuild does not yet list those older versions or use a Readable text a person shaped by hand. Saving a version marks the sermon as edited by a person, as 1.1.1 does, so new recognition never replaces it. The change log keeps every entry from a sermon's oldest named version on, whatever the cap.
+
+## P3-06 Passages to check
+
+All five cuts' golden review files (`review_before` and `review_after`: `review_items.json`, `passage_review_items.json`, `bible_tags.json`) and the passage marks and wording suggestions in `transcript_state.json` are reproduced byte for byte when the fixtures' review edits are made the 1.1.1 way, including its reopen (`crates/ss-transcript/tests/review_golden.rs`): 44 items in all. A 1.1.1 project imported after review lists exactly what 1.1.1 listed (`crates/ss-transcript/tests/review.rs`). The entries below are what differs.
+
+### 1. A "Kept as heard" mark is not lost when an edited sermon is opened again: PROPOSED
+
+- **1.1.1** strips every line when an edited sermon is reopened (`synchronize_cut_text`). A passage's identity hashes its line's exact words, so every mark made before the reopen is lost, and the passage shows as not checked again.
+- **Rebuild:** follows from P3-02, 1 (approved): opening a sermon leaves its lines as they were, so the marks stay.
+- **Golden cases that differ:** `service-a/cut_1/review_after`: the first Bible reference stays checked (progress 2 of 9, not 1 of 9), and the 7 passages on lines no one edited keep the line's leading space in `text` and so have other identities. Checked by `without_the_reopen_strip_a_kept_mark_stays`.
+- **Why:** the reopen threw away the volunteer's work.
+- **Stored data:** none rewritten.
+
+### 2. Every action is an undo step, including flagging a line and checking a passage again: PROPOSED
+
+- **1.1.1** records Keep, Change, Use and turning a suggestion down in its in-memory history; flagging a line as hard to hear (`passage_review.flag_uncertain`) records nothing, so Undo then reverses the edit before it.
+- **Rebuild** (`ss_transcript::review`, store `Change::Review`): each action, Flag included, is one undo step in the change log, with the line edit it makes (a correction and its checked mark undo together, as in 1.1.1). A checked passage can also be marked to check again (the prototype's per-passage Undo); a used suggestion goes back to waiting. The line keeps its words either way.
+- **Why:** every action must be reversible (P3-06), and Undo is kept with the library (P3-02, 4).
+- **Stored data:** see 3.
+
+### 3. Marks are kept in `review_items`, beside 1.1.1's own: PROPOSED
+
+- **1.1.1** keeps marks in `transcript_state.passage_review` and suggestions in `transcript_state.polish_proposals` (suggestions name their line by its position).
+- **Rebuild:** a new mark or suggestion is a row of `review_items` (key, kind, line id, suggestion, state with 1.1.1's fields), logged in the change log so Undo writes it back. A 1.1.1 project's own marks and suggestions are read from its kept `transcript_state` and never rewritten; a row with the same key stands in front of them. Using a suggestion marks the sermon as edited by a person, as 1.1.1 does; the Readable text with suggestions in place is made when asked (`polished_readable`), never stored (P3-02, 5).
+- **Why:** row-level saves; marks undo with the edits they go with.
+- **Stored data:** new rows only. Rows are not yet written back into `job_manifest.json` (`legacy::project::compose` still gives the kept 1.1.1 values), so a project exported to the 1.1.1 format would not carry marks made in the rebuild. To settle before any export to 1.1.1 (owner).
+
+### 4. The Bible references list is worked out line by line: PROPOSED
+
+- **1.1.1** (`ui/transcript_review.py` `_update_stats_and_bible_refs`) runs `bible_tags` over the whole text in the editor and selects a reference by its place in that text.
+- **Rebuild** lists each line's references with the line and its time, and choosing one shows that line. A reference split across the break between two lines is not listed; each line's references are those the passage list flags.
+- **Why:** the transcript is a list of lines; the list follows a line however the text is shown.
+- **Stored data:** none.
+
+### 5. Two of Python's character rules are near, not exact: PROPOSED
+
+- **Book names for Matches** are compared with simple case folding and `ß` as `ss`, not Python's full `str.casefold()`. Book names are ASCII in practice; none of the golden or synthetic cases differ.
+- **Numbers in a wording suggestion** (`polishing.protected_changes`, `\b\d+(?::\d+)?\b`): any Unicode number counts as a digit, where Python counts decimal digits only, so a suggestion that changes a superscript or a fraction sign is also refused.
+- **Why:** `ss-transcript` has no Unicode database of its own; P3-09 owns wording suggestions and may tighten the second.
+- **Stored data:** none.

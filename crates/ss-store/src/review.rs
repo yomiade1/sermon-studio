@@ -167,6 +167,21 @@ pub(crate) fn save_mark(
         return Ok(None);
     }
     write(conn, cut, &mark.key, &after)?;
+    // A used wording suggestion shapes what is published, so the sermon
+    // is now a person's edit, as 1.1.1 `polishing.approve` marks it.
+    if mark.kind == "wording"
+        && mark
+            .state
+            .as_ref()
+            .and_then(|s| s.get("status"))
+            .and_then(Value::as_str)
+            == Some("approved")
+    {
+        conn.prepare_cached(
+            "UPDATE cuts SET human_edited = 1 WHERE key = ?1 AND human_edited = 0",
+        )?
+        .execute([cut])?;
+    }
     let seq = log(
         conn,
         project,
