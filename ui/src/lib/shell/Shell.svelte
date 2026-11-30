@@ -115,7 +115,12 @@
 	function onkeydown(e: KeyboardEvent) {
 		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
 			e.preventDefault();
-			if (!document.querySelector('dialog[open]')) sheets.palette = true;
+			// A palette that was just closed shuts its dialog in an effect that
+			// runs after this event; wait for pending updates before deciding,
+			// so a quick second Ctrl+K is not lost.
+			void tick().then(() => {
+				if (!document.querySelector('dialog[open]')) sheets.palette = true;
+			});
 			return;
 		}
 		if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {

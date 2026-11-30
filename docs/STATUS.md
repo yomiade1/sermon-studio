@@ -112,6 +112,8 @@ Not started. Packages P5-01 to P5-08.
 
 ## Findings from Phase 1
 
+- Phase 2 gate on Windows CI: a person's save waited behind the job's stage-boundary disk syncs (p95 51 ms, budget 5 ms). Fixed in ss-store: commits use `synchronous = NORMAL`, and a flusher thread syncs the WAL and checkpoints before replying to `Durability::Full` callers, so their durability is unchanged. The writer's own 4,000-page automatic checkpoint can still make one save in thousands wait (Phase 5).
+
 - P2-wave A follow-up: Recently removed lists the newest removal first (`projects.removed_at_ms`, added to schema v3 in place).
 
 - P2-03: on Windows, the worker threads whisper.cpp starts do not inherit below-normal priority; this needs ggml's scheduler priority or the Windows-interop module. whisper-rs never frees the boxed callbacks (about 100 bytes per recognised range); report upstream with the abort-callback bug.
