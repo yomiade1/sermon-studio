@@ -30,7 +30,7 @@ Updated by the orchestrator when a package changes state. States: not started, i
 
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
-| P2-01 FFmpeg helper | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | Bundled copy only, hash-checked before every run (program and DLLs); `file,pipe` protocols and a 5-format allow-list; job object (Windows) or death signal (Linux) through `process-wrap`, no `unsafe`; cancel 4–19 ms on a stalled input; one pinned audio stream and timeline. Windows re-pinned (owner) to BtbN win64 LGPL `n8.1.3-1004-g8524289d26` (`2e38ba85…`, checked against the release's checksums file), the golden revision; 1.1.1 records kept in `vendor/ffmpeg/legacy-1.1.1/`. New approval record has `distribution_approved: false` until the owner's licence review. FFmpeg tests now run on the Windows runner. Packaging (`bundle.resources`) not wired yet |
+| P2-01 FFmpeg helper | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) (merged) | Bundled copy only, hash-checked before every run (program and DLLs); `file,pipe` protocols and a 5-format allow-list; job object (Windows) or death signal (Linux) through `process-wrap`, no `unsafe`; cancel 4–19 ms on a stalled input; one pinned audio stream and timeline. Windows re-pinned (owner) to BtbN win64 LGPL `n8.1.3-1004-g8524289d26` (`2e38ba85…`, checked against the release's checksums file), the golden revision; 1.1.1 records kept in `vendor/ffmpeg/legacy-1.1.1/`. New approval record has `distribution_approved: false` until the owner's licence review. FFmpeg tests now run on the Windows runner. Packaging (`bundle.resources`) not wired yet |
 | P2-02 Decode, peaks and hashing | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | One FFmpeg pass makes `full_service.mp3`, peaks and the source hash; peaks equal the golden files exactly; 3-hour recording peaks at about 43 MB; second run does no hashing |
 | P2-03 Speech engine | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | whisper.cpp behind `Recognizer`: graphics card tried first with fall-back to the processor (also mid-run), one model kept loaded per session, threads capped at cores − 1 below normal priority, signed model packs (Ed25519) with 1.1.1's allow-list rules, language and vocabulary hints. No-network test: a seccomp filter kills the process on any socket during recognition (Linux). Portable build: AVX2 baseline set in `.cargo/config.toml`; older processors get a plain message. No pack can be imported until a publisher key exists |
 | P2-04 Text analysis | done | [#5](https://github.com/yomiade1/sermon-studio/pull/5) | Structure, detector and bibleref ported with Python's text classes reproduced; 4 of 4 fixtures byte for byte, 44 of 44 references, synthetic cases match except two PROPOSED differences (proposals clamped to the recording; spellings that stopped 1.1.1) |
@@ -51,10 +51,10 @@ Updated by the orchestrator when a package changes state. States: not started, i
 
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
-| P3-01 Player | not started | | |
-| P3-02 Transcript model | not started | | |
-| P3-03 Waveform | not started | | |
-| P3-10 Workspace shell and Phase 2 carry-overs | not started | | Added 2026-11-30 |
+| P3-01 Player | in progress | | |
+| P3-02 Transcript model | in progress | | |
+| P3-03 Waveform | in progress | | |
+| P3-10 Workspace shell and Phase 2 carry-overs | in progress | | Added 2026-11-30 |
 | P3-04 Boundaries page | not started | | |
 | P3-05 Transcript editor | not started | | |
 | P3-06 Passages to check | not started | | |
