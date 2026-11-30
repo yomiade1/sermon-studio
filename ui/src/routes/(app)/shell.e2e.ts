@@ -132,7 +132,12 @@ test.describe('keyboard', () => {
 		await page.keyboard.press('F6');
 		await expect(page.getByRole('button', { name: 'Search sermons and commands' })).toBeFocused();
 		await page.keyboard.press('F6');
-		await expect(page.getByRole('button', { name: /All sermons/ })).toBeFocused();
+		// The sidebar's first control.
+		await expect(
+			page
+				.getByRole('navigation', { name: 'Library' })
+				.getByRole('button', { name: 'Import a service' })
+		).toBeFocused();
 		await page.keyboard.press('F6');
 		await expect(page.getByRole('searchbox', { name: 'Search this list' })).toBeFocused();
 		await page.keyboard.press('F6');

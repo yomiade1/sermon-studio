@@ -6,6 +6,11 @@
 
 const COMMANDS: &[&str] = &[
     "app_ready",
+    "import_cancel",
+    "import_check",
+    "import_choose",
+    "import_defaults",
+    "import_start",
     "library_count",
     "library_list",
     "library_next_up",

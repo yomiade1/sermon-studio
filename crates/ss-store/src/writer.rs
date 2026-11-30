@@ -19,6 +19,7 @@ use crate::error::{Result, StoreError};
 use crate::legacy::shape::Shape;
 use crate::pipeline::{self, Line, NewCut, RecognisedCue};
 use crate::schema::{self, now_ms};
+use crate::sources::{self, NewProject};
 
 /// Most change requests committed in one transaction.
 const MAX_BATCH: usize = 256;
@@ -133,6 +134,9 @@ pub enum Change {
     /// The recording's length, from the working audio's sample count: the
     /// one length every later step uses. Not logged.
     SetDuration { project: String, duration_ms: i64 },
+    /// Adds a project for a new recording, queued and not yet processed.
+    /// Refused when the id or folder is taken or the details are not valid.
+    AddProject { project: NewProject },
 }
 
 /// What a request did: for each change, the change-log position it was
@@ -677,6 +681,10 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             duration_ms,
         } => {
             pipeline::set_duration(conn, project, *duration_ms)?;
+            Ok(None)
+        }
+        Change::AddProject { project } => {
+            sources::add_project(conn, project, now)?;
             Ok(None)
         }
     }

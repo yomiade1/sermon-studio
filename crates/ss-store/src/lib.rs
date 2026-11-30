@@ -13,6 +13,8 @@
 //!   words, over titles, details and transcript lines ([`SearchQuery`]).
 //! - [`Store::import_legacy`]: imports a 1.1.1 library from a copy, with a
 //!   report written for volunteers ([`legacy::ImportReport`]).
+//! - [`Reader::same_source`], [`Reader::recent_details`] and
+//!   [`Change::AddProject`]: adding a new recording.
 //! - [`hash`]: file identity and streaming SHA-256 for the hash cache.
 //!
 //! Nothing here may run on the interface thread.
@@ -25,6 +27,7 @@ mod pipeline;
 mod read;
 pub mod schema;
 mod search;
+mod sources;
 mod store;
 mod writer;
 
@@ -40,5 +43,6 @@ pub use schema::SCHEMA_VERSION;
 pub use search::{
     LINE_CHARS, LineMatch, LinePart, MAX_SEARCH_PAGE, SearchPage, SearchQuery, SearchRow, SortOrder,
 };
+pub use sources::{NewProject, RecentDetails, SourceFile, SourceMatch};
 pub use store::Store;
 pub use writer::{Applied, Change, Durability, Pending};

@@ -8,12 +8,24 @@
  * Zarephath, so a search finds it by its transcript. `?mockStates=1` gives the
  * first 14 sermons one each of the row states in the parity checklist.
  *
+ * Imports: the file picker answers with `__ssMock.pick` (file names, or
+ * `{ folder, files }`), and `__ssMock.drop()` drops recordings on the window.
+ * A name ending `.txt` is not a recording, one with "damaged" in it cannot
+ * be read, one with "silent" has no sound, and one starting "copy of" is in
+ * the library already. Each check takes `importDelay` milliseconds.
+ *
  * Tests reach it through `window.__ssMock`.
  */
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC } from '@tauri-apps/api/mocks';
 import type {
 	AppFailed,
+	ImportBatch_Serialize as ImportBatch,
+	ImportDefaults,
+	ImportDone,
+	ImportItem_Serialize as ImportItem,
+	ImportRequest,
+	ImportSource,
 	InterfaceProblem,
 	LibraryChanged,
 	LibraryCounts,
@@ -225,6 +237,18 @@ interface MockControl {
 	fail: () => Promise<void>;
 	/** Send `libraryChanged`. */
 	changed: () => Promise<void>;
+	/** What the file picker answers next: file names, a folder, or null to cancel. */
+	pick: string[] | { folder: string; files: string[] } | null;
+	/** How long checking each recording takes, in milliseconds. */
+	importDelay: number;
+	/** Drop recordings (or a folder) on the window. */
+	drop: (pick: string[] | { folder: string; files: string[] }) => Promise<void>;
+	/** Say whether something is dragged over the window. */
+	dragging: (over: boolean) => Promise<void>;
+	/** What Start processing handed on, oldest first. */
+	queued: { project: string; language: string; speed: string }[];
+	/** Imports closed without adding. */
+	cancelled: number[];
 }
 
 declare global {
@@ -244,7 +268,16 @@ export function install(): void {
 		calls: [],
 		problems: [],
 		fail: () => emit('app-failed', { sequence: ++sequence } satisfies AppFailed),
-		changed: () => emit('library-changed', { sequence: ++sequence } satisfies LibraryChanged)
+		changed: () => emit('library-changed', { sequence: ++sequence } satisfies LibraryChanged),
+		pick: ['2026-11-29 Sunday service.mp4'],
+		importDelay: Number(params.get('importDelay') ?? 20),
+		drop: async (pick) => {
+			const batch = newBatch(pick);
+			await emit('import-offered', { sequence: ++sequence, batch });
+		},
+		dragging: (over) => emit('import-dragging', { sequence: ++sequence, over }),
+		queued: [],
+		cancelled: []
 	};
 	window.__ssMock = control;
 
@@ -386,6 +419,168 @@ export function install(): void {
 		return { count: hit.length, sequence: at };
 	}
 
+	// Imports ----------------------------------------------------------------
+	const batches = new Map<number, ImportBatch>();
+	let nextBatch = 0;
+	let added = 0;
+	let lastDetails = { preacher: 'Preacher One', church: 'Example Church' };
+	const dateIn = (name: string) => {
+		const m = /(?<!\d)(\d{4})[-_. ]?(\d{2})[-_. ]?(\d{2})(?!\d)/.exec(name);
+		return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+	};
+	const titleOf = (name: string) => {
+		const dot = name.lastIndexOf('.');
+		return (dot > 0 ? name.slice(0, dot) : name).replaceAll('_', ' ').trim();
+	};
+
+	function newBatch(pick: string[] | { folder: string; files: string[] }): ImportBatch {
+		const folder = Array.isArray(pick) ? null : pick.folder;
+		const all = Array.isArray(pick) ? pick : pick.files;
+		const names = folder ? all.filter((n) => !n.endsWith('.txt')) : all;
+		const batch: ImportBatch = {
+			id: ++nextBatch,
+			folder,
+			skipped: all.length - names.length,
+			more: false,
+			items: names.map((name, id) => ({
+				id,
+				name,
+				about: '',
+				state: 'checking',
+				message: '',
+				title: titleOf(name),
+				date: dateIn(name),
+				// 22 November 2026, midday UTC.
+				modifiedMs: Date.UTC(2026, 10, 22, 12)
+			}))
+		};
+		batches.set(batch.id, batch);
+		return batch;
+	}
+
+	function checked(item: ImportItem): ImportItem {
+		const name = item.name.toLowerCase();
+		const no = (state: ImportItem['state'], message: string): ImportItem => ({
+			...item,
+			state,
+			message
+		});
+		if (name.endsWith('.txt'))
+			return no(
+				'unsupported',
+				'Sermon Studio cannot read this kind of file. Use an MP4, MOV, MKV, MP3, M4A, WAV or FLAC file.'
+			);
+		if (name.includes('damaged'))
+			return no('damaged', 'Sermon Studio could not read this recording. It may be damaged.');
+		if (name.includes('silent')) return no('damaged', 'This recording has no sound in it.');
+		const video = /\.(mp4|mov|mkv)$/.test(name);
+		const about = `1.8 GB · 1 hr 28 min · ${video ? 'video with stereo sound' : 'stereo sound'}`;
+		if (name.startsWith('copy of'))
+			return {
+				...no(
+					'alreadyThere',
+					'This recording is already in your library, as “Grace in the storm (1)”.'
+				),
+				about
+			};
+		return { ...item, state: 'ready', message: '', about };
+	}
+
+	async function check(id: number): Promise<ImportBatch> {
+		const batch = batches.get(id);
+		if (!batch) {
+			// eslint-disable-next-line @typescript-eslint/only-throw-error
+			throw {
+				kind: 'unavailable',
+				message: 'This import has closed. Choose the recordings again.'
+			} satisfies LibraryError;
+		}
+		let done = 0;
+		for (const [i, item] of batch.items.entries()) {
+			if (item.state !== 'checking') continue;
+			await new Promise((r) => setTimeout(r, control.importDelay));
+			if (!batches.has(id)) break;
+			batch.items[i] = checked(item);
+			done += 1;
+			await emit('import-progress', {
+				sequence: ++sequence,
+				batch: id,
+				item: batch.items[i],
+				done,
+				total: batch.items.length
+			});
+		}
+		return batch;
+	}
+
+	async function startImport(request: ImportRequest): Promise<ImportDone> {
+		const batch = batches.get(request.batch);
+		if (!batch) {
+			// eslint-disable-next-line @typescript-eslint/only-throw-error
+			throw {
+				kind: 'unavailable',
+				message: 'This import has closed. Choose the recordings again.'
+			} satisfies LibraryError;
+		}
+		const ids: string[] = [];
+		for (const choice of request.items) {
+			const item = batch.items.find((i) => i.id === choice.id);
+			if (!item || item.state !== 'ready') {
+				// eslint-disable-next-line @typescript-eslint/only-throw-error
+				throw {
+					kind: 'unavailable',
+					message: `“${item?.name ?? '?'}” cannot be added. ${item?.message ?? ''}`
+				} satisfies LibraryError;
+			}
+			const [y, m, d] = choice.serviceDate.split('-').map(Number);
+			const id = `new-${++added}`;
+			ids.push(id);
+			rows.unshift({
+				id,
+				title: choice.title,
+				details: [`${d} ${MONTHS[m - 1]} ${y}`, request.preacher, '1 hr 28 min']
+					.filter(Boolean)
+					.join(' · '),
+				month: `${MONTHS[m - 1]} ${y}`,
+				status: 'Not processed yet',
+				tone: 'neutral',
+				percent: null,
+				line: null,
+				group: 'all',
+				order: -added,
+				hidden: false,
+				removedAt: null,
+				lines: []
+			});
+			if (request.process)
+				control.queued.push({
+					project: id,
+					language: request.recognition.language,
+					speed: request.recognition.speed
+				});
+		}
+		batches.delete(request.batch);
+		if (request.preacher || request.church)
+			lastDetails = { preacher: request.preacher, church: request.church };
+		const at = ++sequence;
+		await emit('library-changed', { sequence: at } satisfies LibraryChanged);
+		return { added: ids, alreadyThere: 0, processing: request.process, sequence: at };
+	}
+
+	function defaults(): ImportDefaults {
+		return {
+			...lastDetails,
+			language: 'en',
+			languages: [
+				{ code: 'en', name: 'English' },
+				{ code: 'auto', name: 'Work it out' },
+				{ code: 'yo', name: 'Yoruba' },
+				{ code: 'fr', name: 'French' }
+			],
+			speed: 'balanced'
+		};
+	}
+
 	async function answer(cmd: string, args: Record<string, unknown>): Promise<unknown> {
 		control.calls.push({ cmd, args, at: performance.now() });
 		if (control.delay) await new Promise((r) => setTimeout(r, control.delay));
@@ -423,6 +618,25 @@ export function install(): void {
 				} satisfies SettingsChanged);
 				return settings;
 			}
+			case 'import_defaults':
+				return defaults();
+			case 'import_choose': {
+				const source = (args as { source: ImportSource }).source;
+				const pick = control.pick;
+				if (!pick) return null;
+				if (source === 'folder' && Array.isArray(pick))
+					return newBatch({ folder: 'Services', files: pick });
+				return newBatch(pick);
+			}
+			case 'import_check':
+				return check((args as { batch: number }).batch);
+			case 'import_cancel': {
+				const id = (args as { batch: number }).batch;
+				if (batches.delete(id)) control.cancelled.push(id);
+				return null;
+			}
+			case 'import_start':
+				return startImport((args as { request: ImportRequest }).request);
 			case 'app_ready':
 				return null;
 			case 'report_problem':
