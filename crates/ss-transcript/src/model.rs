@@ -242,6 +242,10 @@ pub enum EditKind {
     GoBack,
     /// Checking a passage: Keep, Change, Use the suggestion.
     Review,
+    /// Edit lines and timings: join, split, add, remove or retime lines.
+    Lines,
+    /// Tidy paragraphs: the Readable paragraphs made again from the lines.
+    Tidy,
 }
 
 impl EditKind {
@@ -254,6 +258,8 @@ impl EditKind {
             Self::ReplaceAll => "replace",
             Self::GoBack => "restore",
             Self::Review => "review",
+            Self::Lines => "lines",
+            Self::Tidy => "tidy",
         }
     }
 
@@ -266,6 +272,8 @@ impl EditKind {
             Self::ReplaceAll,
             Self::GoBack,
             Self::Review,
+            Self::Lines,
+            Self::Tidy,
         ]
         .into_iter()
         .find(|k| k.as_str() == text)
@@ -438,13 +446,15 @@ impl Transcript {
         }
     }
 
-    /// Sets a line's words or times from the change log.
+    /// Sets a line's words or times from the change log. A line removed or
+    /// brought back cannot be set here: the caller reads the lines again.
     pub(crate) fn set_value(&mut self, cue: i64, value: &CueValue) -> bool {
         let Some(&i) = self.index.get(&cue) else {
             return false;
         };
         let line = &mut self.cues[i];
         match value {
+            CueValue::Removed(_) => return false,
             CueValue::Text(text) => {
                 line.text.clone_from(text);
                 line.human_edited = true;
@@ -466,8 +476,102 @@ pub struct Editor {
     pub(crate) reader: Reader,
     pub(crate) cut: i64,
     pub(crate) transcript: Transcript,
+    /// Lines a person removed (Edit lines and timings), kept hidden.
+    pub(crate) removed: Vec<Cue>,
+    /// Every line's id, shown or removed, in order.
+    pub(crate) order: Vec<i64>,
+    /// How many times the lines were read again because lines were added,
+    /// removed or brought back.
+    pub(crate) shape: u64,
     /// The newest change-log position the lines reflect.
     pub(crate) seen: i64,
+}
+
+/// A cut's lines as read from the store: those shown, those removed, and
+/// every id in order.
+struct Loaded {
+    shown: Vec<Cue>,
+    removed: Vec<Cue>,
+    order: Vec<i64>,
+}
+
+/// Reads a cut's lines and their words. A line that a person added, or
+/// that has a removed line within its times (lines joined or split), also
+/// gets the recognised words of other lines said within its times, so its
+/// words can still be shown and played; none is moved in the store.
+fn load(reader: &Reader, cut: i64) -> Result<Loaded, TranscriptError> {
+    let mut words: HashMap<i64, Vec<Word>> = HashMap::new();
+    for (cue, w) in reader.cut_words(cut)? {
+        words.entry(cue).or_default().push(word_of(w));
+    }
+    let rows = reader.cues_with_removed(cut)?;
+    let removed_spans: Vec<(i64, Millis, Millis)> = rows
+        .iter()
+        .filter(|(_, removed)| *removed)
+        .map(|(c, _)| {
+            (
+                c.id,
+                Millis::from_millis(c.start_ms),
+                Millis::from_millis(c.end_ms),
+            )
+        })
+        .collect();
+    let all_words: Vec<(i64, Word)> = if removed_spans.is_empty()
+        && rows
+            .iter()
+            .all(|(c, _)| c.heard_text.is_some() || !c.human_edited)
+    {
+        Vec::new()
+    } else {
+        words
+            .iter()
+            .flat_map(|(&cue, ws)| ws.iter().map(move |w| (cue, w.clone())))
+            .collect()
+    };
+    let mut out = Loaded {
+        shown: Vec::new(),
+        removed: Vec::new(),
+        order: Vec::with_capacity(rows.len()),
+    };
+    for (c, removed) in rows {
+        let start = Millis::from_millis(c.start_ms);
+        let end = Millis::from_millis(c.end_ms);
+        let mut own = words.remove(&c.id).unwrap_or_default();
+        let reshaped = !removed
+            && ((c.heard_text.is_none() && c.human_edited)
+                || removed_spans
+                    .iter()
+                    .any(|&(id, a, b)| id != c.id && a < end && b > start));
+        if reshaped {
+            let mut borrowed: Vec<Word> = all_words
+                .iter()
+                .filter(|(cue, w)| *cue != c.id && w.start >= start && w.start < end)
+                .map(|(_, w)| w.clone())
+                .collect();
+            if !borrowed.is_empty() {
+                own.append(&mut borrowed);
+                own.sort_by_key(|w| (w.start, w.end));
+                own.dedup();
+            }
+        }
+        out.order.push(c.id);
+        let cue = Cue {
+            words: own,
+            id: c.id,
+            start,
+            end,
+            text: c.text,
+            heard: c.heard_text,
+            human_edited: c.human_edited,
+            checked: c.checked,
+        };
+        if removed {
+            out.removed.push(cue);
+        } else {
+            out.shown.push(cue);
+        }
+    }
+    Ok(out)
 }
 
 impl Editor {
@@ -480,31 +584,41 @@ impl Editor {
         let reader = store.reader()?;
         let project = reader.cut_project(cut)?;
         let seen = reader.latest_change(&project)?;
-        let mut words: HashMap<i64, Vec<Word>> = HashMap::new();
-        for (cue, w) in reader.cut_words(cut)? {
-            words.entry(cue).or_default().push(word_of(w));
-        }
-        let cues = reader
-            .cues(cut)?
-            .into_iter()
-            .map(|c| Cue {
-                words: words.remove(&c.id).unwrap_or_default(),
-                id: c.id,
-                start: Millis::from_millis(c.start_ms),
-                end: Millis::from_millis(c.end_ms),
-                text: c.text,
-                heard: c.heard_text,
-                human_edited: c.human_edited,
-                checked: c.checked,
-            })
-            .collect();
+        let loaded = load(&reader, cut)?;
         tracing::debug!(cut, "transcript opened");
         Ok(Self {
             reader,
             cut,
-            transcript: Transcript::new(cues),
+            transcript: Transcript::new(loaded.shown),
+            removed: loaded.removed,
+            order: loaded.order,
+            shape: 0,
             seen,
         })
+    }
+
+    /// How many times lines were added, removed or brought back since the
+    /// sermon was opened here. When it changes, every line's place may have
+    /// changed: show the lines afresh.
+    #[must_use]
+    pub fn shape(&self) -> u64 {
+        self.shape
+    }
+
+    /// Lines a person removed, kept hidden, in order.
+    #[must_use]
+    pub fn removed(&self) -> &[Cue] {
+        &self.removed
+    }
+
+    /// Reads every line again.
+    fn reload(&mut self) -> Result<(), TranscriptError> {
+        let loaded = load(&self.reader, self.cut)?;
+        self.transcript = Transcript::new(loaded.shown);
+        self.removed = loaded.removed;
+        self.order = loaded.order;
+        self.shape += 1;
+        Ok(())
     }
 
     /// The cut (`cuts.key`).
@@ -637,17 +751,28 @@ impl Editor {
         let project = self.reader.cut_project(self.cut)?;
         let latest = self.reader.latest_change(&project)?;
         let mut changed = Vec::new();
+        let mut reshaped = false;
         for change in self.reader.cue_changes(self.cut, self.seen)? {
             self.seen = self.seen.max(change.seq);
-            if self.transcript.set_value(change.cue, &change.after)
-                && !changed.contains(&change.cue)
+            if matches!(change.after, CueValue::Removed(_)) {
+                reshaped = true;
+            } else if !self.transcript.set_value(change.cue, &change.after)
+                && self.order.contains(&change.cue)
             {
+                // A removed line changed (going back to a version).
+                reshaped = true;
+            }
+            if !changed.contains(&change.cue) {
                 changed.push(change.cue);
             }
         }
         // Logged changes of other kinds (a version's name) move the
         // position too.
         self.seen = self.seen.max(latest);
+        if reshaped {
+            self.reload()?;
+        }
+        changed.retain(|&cue| self.transcript.position(cue).is_some());
         changed.sort_by_key(|&cue| self.transcript.position(cue));
         Ok(changed)
     }

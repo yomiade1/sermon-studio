@@ -32,12 +32,14 @@ impl From<VersionRow> for Version {
     }
 }
 
-/// A line's words and times at some point.
+/// A line's words and times at some point, and whether it was removed
+/// (Edit lines and timings).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LineState {
     pub text: String,
     pub start: Millis,
     pub end: Millis,
+    pub removed: bool,
 }
 
 impl From<&Cue> for LineState {
@@ -46,6 +48,7 @@ impl From<&Cue> for LineState {
             text: cue.text.clone(),
             start: cue.start,
             end: cue.end,
+            removed: false,
         }
     }
 }
@@ -164,19 +167,58 @@ impl Editor {
             .ok_or(TranscriptError::NoSuchVersion)
     }
 
-    /// Every line as it was when the version was named, in order.
+    /// Every line now, those a person removed too, in order.
+    #[must_use]
+    pub fn lines_now(&self) -> Vec<(i64, LineState)> {
+        self.order
+            .iter()
+            .filter_map(|&id| {
+                if let Some(c) = self.transcript.cue(id) {
+                    return Some((id, LineState::from(c)));
+                }
+                self.removed.iter().find(|c| c.id == id).map(|c| {
+                    (
+                        id,
+                        LineState {
+                            removed: true,
+                            ..LineState::from(c)
+                        },
+                    )
+                })
+            })
+            .collect()
+    }
+
+    /// `shown` (the lines now shown, in order, as at some point) with the
+    /// removed lines put back in their places as they are now.
+    pub(crate) fn with_removed(&self, shown: Vec<(i64, LineState)>) -> Vec<(i64, LineState)> {
+        if self.removed.is_empty() {
+            return shown;
+        }
+        let mut shown: std::collections::HashMap<i64, LineState> = shown.into_iter().collect();
+        self.lines_now()
+            .into_iter()
+            .map(|(id, now)| (id, shown.remove(&id).unwrap_or(now)))
+            .collect()
+    }
+
+    /// Every line as it was when the version was named, in order, those
+    /// removed since (or removed then) too.
     ///
     /// # Errors
     ///
     /// [`TranscriptError::NoSuchVersion`]; store errors.
     pub fn version_lines(&self, version: i64) -> Result<Vec<(i64, LineState)>, TranscriptError> {
         let row = self.row(version)?;
-        let cues = self.transcript.cues();
-        let mut lines: Vec<(i64, LineState)> =
-            cues.iter().map(|c| (c.id, LineState::from(c))).collect();
+        let mut lines = self.lines_now();
+        let position: std::collections::HashMap<i64, usize> = lines
+            .iter()
+            .enumerate()
+            .map(|(i, (id, _))| (*id, i))
+            .collect();
         let changes = self.reader.cue_changes(self.cut, row.change_seq)?;
         for change in changes.iter().rev() {
-            let Some(position) = self.transcript.position(change.cue) else {
+            let Some(&position) = position.get(&change.cue) else {
                 continue;
             };
             let line = &mut lines[position].1;
@@ -186,6 +228,7 @@ impl Editor {
                     line.start = Millis::from_millis(*start);
                     line.end = Millis::from_millis(*end);
                 }
+                CueValue::Removed(removed) => line.removed = *removed,
             }
         }
         Ok(lines)
@@ -202,16 +245,26 @@ impl Editor {
     }
 
     /// The lines that differ between `lines` (every line, in order, as at
-    /// some point) and now.
+    /// some point, as [`Editor::lines_now`] lists them) and now. A line
+    /// removed in one and not the other has all its words removed or added.
     pub(crate) fn diff_with(&self, lines: Vec<(i64, LineState)>) -> Vec<LineDiff> {
         lines
             .into_iter()
-            .zip(self.transcript.cues())
-            .filter_map(|((cue, then), now)| {
-                let now = LineState::from(now);
-                (then != now).then(|| LineDiff {
+            .zip(self.lines_now())
+            .filter_map(|((cue, then), (_, now))| {
+                if then == now || (then.removed && now.removed) {
+                    return None;
+                }
+                let shown = |l: &LineState| {
+                    if l.removed {
+                        String::new()
+                    } else {
+                        l.text.clone()
+                    }
+                };
+                Some(LineDiff {
                     cue,
-                    words: word_diff(&then.text, &now.text),
+                    words: word_diff(&shown(&then), &shown(&now)),
                     version: then,
                     now,
                 })
@@ -238,10 +291,14 @@ impl Editor {
         store: &Store,
         lines: Vec<(i64, LineState)>,
     ) -> Result<Vec<i64>, TranscriptError> {
+        let mut shown = Vec::new();
         let edits: Vec<CueEdit> = lines
             .into_iter()
-            .zip(self.transcript.cues())
-            .filter_map(|((cue, then), now)| {
+            .zip(self.lines_now())
+            .filter_map(|((cue, then), (_, now))| {
+                if then.removed != now.removed {
+                    shown.push((cue, !then.removed));
+                }
                 let text = (then.text != now.text).then(|| then.text.clone());
                 let times = ((then.start, then.end) != (now.start, now.end))
                     .then(|| (then.start.as_millis(), then.end.as_millis()));
@@ -253,18 +310,27 @@ impl Editor {
                 })
             })
             .collect();
-        if edits.is_empty() {
+        if edits.is_empty() && shown.is_empty() {
             return Ok(Vec::new());
         }
-        self.save(
-            store,
+        let kind = EditKind::GoBack.as_str().to_owned();
+        let change = if shown.is_empty() {
             Change::EditCues {
                 cut: self.cut,
-                kind: EditKind::GoBack.as_str().to_owned(),
+                kind,
                 merge_ms: 0,
                 edits,
-            },
-        )
+            }
+        } else {
+            Change::EditLines {
+                cut: self.cut,
+                kind,
+                edits,
+                added: None,
+                shown,
+            }
+        };
+        self.save(store, change)
     }
 }
 

@@ -19,6 +19,8 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
+# Shapes 1.1.1 Readable text by hand in an imported store (tests/polish.rs).
+rusqlite = { workspace = true }
 # The Bible reference finder for the golden review tests. The library
 # takes the finder from its caller (the dependency rule keeps it out).
 ss-pipeline = { path = "../ss-pipeline" }

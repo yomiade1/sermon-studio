@@ -3814,6 +3814,7 @@ name = "ss-transcript"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "rusqlite",
  "serde_json",
  "spellbook",
  "ss-core",

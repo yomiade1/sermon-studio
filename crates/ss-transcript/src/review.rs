@@ -38,6 +38,8 @@ use crate::PARAGRAPH_CHARS;
 use crate::TranscriptError;
 use crate::align::{self, Find};
 use crate::model::{ChangeSet, EditKind, Editor, TextEdit, paragraphs, readable_text};
+// Protected wording lives with the wording-suggestion feature (P3-09).
+pub use crate::polish::{PROTECTED, protected_changes};
 
 /// 1.1.1's `review_queue` messages, for volunteers.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -283,7 +285,7 @@ impl Suggestion {
         Value::Object(o)
     }
 
-    fn mark(&self) -> ReviewMark {
+    pub(crate) fn mark(&self) -> ReviewMark {
         let mut state = self.data.clone();
         state.insert("id", self.id.as_str());
         ReviewMark {
@@ -673,109 +675,6 @@ pub fn bible_tags(text: &str, service_passage: &str, find: FindReferences<'_>) -
         .collect()
 }
 
-/// The words 1.1.1 never lets a wording suggestion change
-/// (`polishing.PROTECTED`).
-pub const PROTECTED: [&str; 24] = [
-    "God",
-    "Jesus",
-    "Christ",
-    "Holy Spirit",
-    "Trinity",
-    "salvation",
-    "resurrection",
-    "not",
-    "never",
-    "no",
-    "faith",
-    "grace",
-    "sin",
-    "atonement",
-    "justification",
-    "sanctification",
-    "Father",
-    "Son",
-    "Spirit",
-    "eternal",
-    "heaven",
-    "hell",
-    "only",
-    "alone",
-];
-
-/// 1.1.1 `\b\d+(?::\d+)?\b`: whole numbers and chapter-and-verse pairs.
-/// Digits are Unicode numbers (Python counts decimal digits only; the
-/// difference is digits such as superscripts).
-fn numbers(text: &str) -> Vec<String> {
-    let chars: Vec<char> = text.chars().collect();
-    let digit = |i: usize| chars.get(i).is_some_and(|c| c.is_numeric());
-    let boundary_after = |i: usize| chars.get(i).is_none_or(|&c| !align::is_word_char(c));
-    let run_end = |mut i: usize| {
-        while digit(i) {
-            i += 1;
-        }
-        i
-    };
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < chars.len() {
-        if !digit(i) || (i > 0 && align::is_word_char(chars[i - 1])) {
-            i += 1;
-            continue;
-        }
-        let j = run_end(i);
-        let mut end = None;
-        if chars.get(j) == Some(&':') && digit(j + 1) {
-            let k = run_end(j + 1);
-            if boundary_after(k) {
-                end = Some(k);
-            }
-        }
-        if end.is_none() && boundary_after(j) {
-            end = Some(j);
-        }
-        match end {
-            Some(e) => {
-                out.push(chars[i..e].iter().collect());
-                i = e;
-            }
-            None => i = j,
-        }
-    }
-    out
-}
-
-/// 1.1.1 `polishing.protected_changes`: the protected words, and the Bible
-/// references in `before`, whose count changes, and "Numeric wording" when
-/// the numbers change.
-#[must_use]
-pub fn protected_changes(
-    before: &str,
-    after: &str,
-    protected: &[String],
-    find: FindReferences<'_>,
-) -> Vec<String> {
-    let mut terms: Vec<String> = protected.to_vec();
-    // 1.1.1 adds each reference's words as found in the line.
-    terms.extend(find(before).into_iter().map(|r| r.text));
-    let count = |term: &str, text: &str| {
-        Find {
-            text: term.to_owned(),
-            match_case: false,
-            whole_word: false,
-        }
-        .find_in(text)
-        .len()
-    };
-    let mut changed: Vec<String> = terms
-        .into_iter()
-        .filter(|t| !t.is_empty() && count(t, before) != count(t, after))
-        .collect();
-    if numbers(before) != numbers(after) {
-        changed.push("Numeric wording".to_owned());
-    }
-    changed
-}
-
 /// What a person did to an item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReviewAction {
@@ -1059,21 +958,12 @@ fn approve(
 /// words.
 #[must_use]
 pub fn polished_readable(lines: &[ReviewLine], state: &ReviewState) -> String {
-    let digest = source_digest(lines);
-    let mut texts: Vec<&str> = lines.iter().map(|l| l.text.as_str()).collect();
-    for s in &state.suggestions {
-        if s.status() == "approved"
-            && s.data.get("source_digest").and_then(Value::as_str) == Some(digest.as_str())
-            && let Some(i) = lines.iter().position(|l| l.cue == s.cue)
-        {
-            texts[i] = s.after();
-        }
-    }
+    let texts = crate::polish::polished_texts(lines, state);
     let paras = paragraphs(
         lines
             .iter()
-            .zip(texts)
-            .map(|(l, t)| (seconds_ms(l.start), t)),
+            .zip(&texts)
+            .map(|(l, t)| (seconds_ms(l.start), t.as_str())),
         PARAGRAPH_CHARS,
     );
     readable_text(&paras)
@@ -1226,12 +1116,5 @@ mod tests {
         assert!(!is_unclear("[unclear but never closed"));
         assert!(!is_unclear("the inaudibles"));
         assert!(!is_unclear("unclear on its own"));
-    }
-
-    #[test]
-    fn numbers_follow_the_pattern() {
-        assert_eq!(numbers("John 3:16 and 4"), ["3:16", "4"]);
-        assert_eq!(numbers("3:16a and x12 and 7:"), ["3", "7"]);
-        assert_eq!(numbers("12abc"), Vec::<String>::new());
     }
 }

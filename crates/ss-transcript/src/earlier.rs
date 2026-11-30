@@ -112,7 +112,8 @@ impl Editor {
         Ok(out)
     }
 
-    /// Every line as the 1.1.1 version has it, in order.
+    /// Every line as the 1.1.1 version has it, in order (lines removed
+    /// since are as they are now).
     ///
     /// # Errors
     ///
@@ -156,19 +157,20 @@ impl Editor {
                             && end.is_some_and(|e| (e.as_millis() - c.end.as_millis()).abs() <= 1)
                     });
                 if lined_up {
-                    return Ok(now
-                        .into_iter()
-                        .zip(segments)
-                        .map(|((id, line), (_, _, text))| {
-                            (
-                                id,
-                                LineState {
-                                    text: text.to_owned(),
-                                    ..line
-                                },
-                            )
-                        })
-                        .collect());
+                    return Ok(self.with_removed(
+                        now.into_iter()
+                            .zip(segments)
+                            .map(|((id, line), (_, _, text))| {
+                                (
+                                    id,
+                                    LineState {
+                                        text: text.to_owned(),
+                                        ..line
+                                    },
+                                )
+                            })
+                            .collect(),
+                    ));
                 }
                 segments
                     .iter()
@@ -184,7 +186,7 @@ impl Editor {
                 lines[position].1.text = edit.after;
             }
         }
-        Ok(lines)
+        Ok(self.with_removed(lines))
     }
 
     /// The lines that differ between a 1.1.1 version and now.
