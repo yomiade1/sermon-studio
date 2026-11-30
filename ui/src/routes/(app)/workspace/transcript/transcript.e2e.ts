@@ -406,7 +406,9 @@ test.describe('playing', () => {
 
 test('@timing keystroke to screen at 1,500 lines', async ({ page }) => {
 	test.setTimeout(60_000);
-	await openTranscript(page);
+	// The mock answers a save in a later task, as the app's core does: a save
+	// is never waited for while the key is handled.
+	await openTranscript(page, '&mockTranscriptDelay=2');
 	// A bare text box in the same page gives the method's floor: each keystroke
 	// waits for the next frame, about 16.7 ms apart.
 	await page.evaluate(() => {
@@ -481,8 +483,8 @@ test('@timing keystroke to screen at 1,500 lines', async ({ page }) => {
 	expect(transcript.keys).toBe(58);
 	// The editor's own work for a keystroke, saving included, is well inside a frame.
 	expect(transcript.work95).toBeLessThan(16);
-	// On screen at the next frame, as a bare text box is: within 3 ms of its time.
-	expect(transcript.paint95).toBeLessThan(floor.paint95 + 3);
+	// On screen within the budget, and no keystroke near a stall.
+	expect(transcript.paint95).toBeLessThan(16);
 	expect(transcript.paintMax).toBeLessThan(50);
 	expect(sent).toBeGreaterThan(40);
 });
