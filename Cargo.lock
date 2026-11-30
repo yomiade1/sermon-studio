@@ -3684,6 +3684,7 @@ version = "0.1.0"
 dependencies = [
  "claxon",
  "regex",
+ "rusqlite",
  "serde",
  "serde_json",
  "ss-core",

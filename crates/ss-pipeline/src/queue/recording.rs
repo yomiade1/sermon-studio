@@ -13,10 +13,12 @@
 //! **Where new files go.** A project this build made writes into its own
 //! folder. A 1.1.1 project's folder is only read: its new files go to a
 //! folder of the same name in this build's output folder
-//! ([`Layout::output`], `_2` and so on if taken), recorded as the project's
-//! work folder. The working audio is made again there from the original
-//! (which is only read); 1.1.1's finished recognition is kept, because the
-//! same original gives the same working audio.
+//! ([`Layout::output`], `_2` and so on if taken; beside the 1.1.1 folder
+//! when both use the usual output folder), recorded as the project's work
+//! folder. 1.1.1's working audio and peaks are copied there, never moved,
+//! so its receipts still hold and its finished chunks are not recognised
+//! again; when they are missing, the working audio is made again there
+//! from the original, which is only read.
 //!
 //! **What is kept between runs.** A started recording keeps its place in
 //! line in the store ([`Change::RequestJob`]) until it finishes, fails or
@@ -328,6 +330,59 @@ fn first_cut(proposals: &[Proposal], duration: Millis) -> Option<NewCut> {
     (cut.end_ms > cut.start_ms).then_some(cut)
 }
 
+/// Copies a 1.1.1 project's working audio and peaks (the files its
+/// `service/audio` and `service/waveform` receipts name) from its folder,
+/// which is only read, into `work`. Whatever cannot be copied is made
+/// again later.
+fn adopt_legacy_audio(store: &Store, record: &ProjectRecord, work: &Path) {
+    let legacy = Path::new(&record.folder);
+    let Ok(reader) = store.reader() else {
+        return;
+    };
+    for key in [keys::SERVICE_AUDIO, keys::SERVICE_WAVEFORM] {
+        let Ok(Some(receipt)) = reader.receipt(&record.id, key) else {
+            continue;
+        };
+        let artifacts = receipt
+            .get("artifacts")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        for artifact in artifacts {
+            let Some(relative) = artifact.get("path").and_then(Value::as_str) else {
+                continue;
+            };
+            let from = legacy.join(relative);
+            let to = work.join(relative);
+            // Only plain names inside the folder: never a path that leaves it.
+            let plain = Path::new(relative)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+            let inside = plain && crate::checkpoints::relative_inside(legacy, &from).is_some();
+            if !inside || !from.is_file() || to.exists() {
+                continue;
+            }
+            let copied = to
+                .parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::copy(&from, &to));
+            if let Err(error) = copied {
+                tracing::info!(%error, "a 1.1.1 working file was not copied; it is made again");
+            }
+        }
+    }
+}
+
+/// Whether there is nothing left for a job to do: the service is done and
+/// every approved sermon has text for its boundaries.
+fn nothing_to_do(record: &ProjectRecord, cuts: &[CutState]) -> bool {
+    matches!(
+        record.stage,
+        Stage::Completed | Stage::AwaitingTextReview | Stage::Exporting
+    ) && record.service_analysis_complete
+        && !cuts.iter().any(needs_transcript)
+}
+
 /// Whether an approved cut's text is missing or was made for other bounds.
 fn needs_transcript(cut: &CutState) -> bool {
     cut.approved
@@ -382,6 +437,7 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
         std::fs::create_dir_all(&self.layout.output).map_err(unavailable)?;
         let folder = ss_core::names::create_unique_folder(&self.layout.output, &name)
             .map_err(unavailable)?;
+        adopt_legacy_audio(store, record, &folder);
         apply(
             store,
             Change::SetWorkFolder {
@@ -402,6 +458,10 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
             .project_record(id)
             .map_err(store_error)?
             .ok_or_else(|| JobError::lasting("This recording is no longer in the library."))?;
+        if nothing_to_do(&record, &reader.cut_states(id).map_err(store_error)?) {
+            // Started again after it was done: leave it as it is.
+            return Ok(record.stage);
+        }
         let options = options_for(&reader, &record)?;
         let reporter = job.reporter();
         let progress = move |stage: Stage, fraction: Option<f64>, eta| {
