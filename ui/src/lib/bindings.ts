@@ -155,6 +155,32 @@ export const commands = {
 	 */
 	modelImportPack: (options?: InvokeOptions) => typedError<PackOutcome | null, LibraryError>(__TAURI_INVOKE("model_import_pack", undefined, options)),
 	/**
+	 *  Keep, Change, Use the suggestion, Check again, or mark a line as hard
+	 *  to hear. Saved as one undo step.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`PassageError::Refused`] when the action cannot be done; nothing
+	 *  changes then.
+	 */
+	passagesAct: (id: string, cut: string, action: PassageAction_Deserialize, options?: InvokeOptions) => typedError<PassageOutcome_Serialize, PassageError>(__TAURI_INVOKE("passages_act", { id, cut, action }, options)),
+	/**
+	 *  Passages to check for sermon `cut` of recording `id`.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`PassageError`] if the library cannot be read or has no such sermon.
+	 */
+	passagesGet: (id: string, cut: string, options?: InvokeOptions) => typedError<PassagesView_Serialize, PassageError>(__TAURI_INVOKE("passages_get", { id, cut }, options)),
+	/**
+	 *  Undo the sermon's latest step.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`PassageError::Refused`] when a line it would undo changed since.
+	 */
+	passagesUndo: (id: string, cut: string, options?: InvokeOptions) => typedError<PassageOutcome_Serialize, PassageError>(__TAURI_INVOKE("passages_undo", { id, cut }, options)),
+	/**
 	 *  The waveform of `project` between `from_ms` and `to_ms`, at about
 	 *  `bin_ms` milliseconds a bin. `None` while the sermon has no waveform yet.
 	 *  At most [`MAX_BINS`] bins come back; ask again from where it stopped.
@@ -359,6 +385,16 @@ export type Appearance = {
 	higherContrast: boolean,
 	/**  No movement on screen. */
 	reducedMotion: boolean,
+};
+
+/**  A Bible reference found in the transcript. */
+export type BibleReference = {
+	label: string,
+	line: number,
+	/**  When its line starts, in milliseconds. */
+	startMs: number,
+	/**  In the service passage's book. */
+	matches: boolean,
 };
 
 /**  A file the check looks at. */
@@ -1058,6 +1094,170 @@ export type PartStatus = {
 	readiness: Readiness,
 	/**  In words for a volunteer. */
 	words: string,
+};
+
+/**  One passage to check. */
+export type Passage = Passage_Serialize | Passage_Deserialize;
+
+/**  What a person did. */
+export type PassageAction = PassageAction_Serialize | PassageAction_Deserialize;
+
+/**  What a person did. */
+export type PassageAction_Deserialize = 
+/**  Keep the words as heard, or turn a wording suggestion down. */
+{ action: "keep"; id: string } | 
+/**
+ *  Correct the line to `text`; or use a wording suggestion, which needs
+ *  `listened`: "I listened, and the new wording keeps the meaning".
+ */
+{ action: "change"; id: string; text?: string | null; listened: boolean } | 
+/**  Check a checked item again. */
+{ action: "reopen"; id: string } | 
+/**  Mark a line as hard to hear. */
+{ action: "flag"; line: number };
+
+/**  What a person did. */
+export type PassageAction_Serialize = 
+/**  Keep the words as heard, or turn a wording suggestion down. */
+{ action: "keep"; id: string } | 
+/**
+ *  Correct the line to `text`; or use a wording suggestion, which needs
+ *  `listened`: "I listened, and the new wording keeps the meaning".
+ */
+{ action: "change"; id: string; text: string | null; listened: boolean } | 
+/**  Check a checked item again. */
+{ action: "reopen"; id: string } | 
+/**  Mark a line as hard to hear. */
+{ action: "flag"; line: number };
+
+/**  Why the passages could not be read, or an action was not done. */
+export type PassageError = 
+/**  Another copy of Sermon Studio has this library open. */
+{ kind: "inUse" } | 
+/**  The library could not be read or saved. */
+{ kind: "unavailable"; message: string } | 
+/**  The action was refused, and nothing changed. The message says why. */
+{ kind: "refused"; message: string };
+
+/**  What kind of passage. */
+export type PassageKind = "hardToHear" | "bibleReference" | "wordingSuggestion";
+
+/**  The list after an action, and what happened, in words. */
+export type PassageOutcome = PassageOutcome_Serialize | PassageOutcome_Deserialize;
+
+/**  The list after an action, and what happened, in words. */
+export type PassageOutcome_Deserialize = {
+	view: PassagesView_Deserialize,
+	/**  "Kept as heard. 3 of 9 checked." */
+	message: string,
+};
+
+/**  The list after an action, and what happened, in words. */
+export type PassageOutcome_Serialize = {
+	view: PassagesView_Serialize,
+	/**  "Kept as heard. 3 of 9 checked." */
+	message: string,
+};
+
+/**  One passage to check. */
+export type Passage_Deserialize = {
+	id: string,
+	kind: PassageKind,
+	/**  "Hard to hear", "Bible reference" or "Wording suggestion". */
+	kindName: string,
+	/**
+	 *  "James 5:7", "Unclear recognition marker", "Listener flagged" or
+	 *  "Tidier wording".
+	 */
+	label: string,
+	/**  Where its line is in the transcript (from 0). */
+	line: number,
+	/**
+	 *  When the line starts and ends in the sermon's audio, in
+	 *  milliseconds.
+	 */
+	startMs: number,
+	endMs: number,
+	/**  The line's words (a suggestion's words before). */
+	text: string,
+	/**  A wording suggestion's new words. */
+	suggestion?: string | null,
+	resolved: boolean,
+	/**  Protected wording a suggestion would change; it cannot be used. */
+	blocked: string[],
+	/**
+	 *  A Bible reference: whether it is in the service passage's book
+	 *  (Matches) or not (Check).
+	 */
+	matches?: boolean | null,
+	/**  Why it is listed, in words. */
+	why: string,
+};
+
+/**  One passage to check. */
+export type Passage_Serialize = {
+	id: string,
+	kind: PassageKind,
+	/**  "Hard to hear", "Bible reference" or "Wording suggestion". */
+	kindName: string,
+	/**
+	 *  "James 5:7", "Unclear recognition marker", "Listener flagged" or
+	 *  "Tidier wording".
+	 */
+	label: string,
+	/**  Where its line is in the transcript (from 0). */
+	line: number,
+	/**
+	 *  When the line starts and ends in the sermon's audio, in
+	 *  milliseconds.
+	 */
+	startMs: number,
+	endMs: number,
+	/**  The line's words (a suggestion's words before). */
+	text: string,
+	/**  A wording suggestion's new words. */
+	suggestion: string | null,
+	resolved: boolean,
+	/**  Protected wording a suggestion would change; it cannot be used. */
+	blocked: string[],
+	/**
+	 *  A Bible reference: whether it is in the service passage's book
+	 *  (Matches) or not (Check).
+	 */
+	matches: boolean | null,
+	/**  Why it is listed, in words. */
+	why: string,
+};
+
+/**  The passages of one sermon. */
+export type PassagesView = PassagesView_Serialize | PassagesView_Deserialize;
+
+/**  The passages of one sermon. */
+export type PassagesView_Deserialize = {
+	items: Passage_Deserialize[],
+	done: number,
+	total: number,
+	/**  "3 of 9 checked", or "Nothing to check". */
+	summary: string,
+	/**  The Bible passage in the recording details. */
+	servicePassage: string,
+	references: BibleReference[],
+	/**  What Undo would undo ("Undo checking"), if anything. */
+	undo?: string | null,
+};
+
+/**  The passages of one sermon. */
+export type PassagesView_Serialize = {
+	items: Passage_Serialize[],
+	done: number,
+	total: number,
+	/**  "3 of 9 checked", or "Nothing to check". */
+	summary: string,
+	/**  The Bible passage in the recording details. */
+	servicePassage: string,
+	references: BibleReference[],
+	/**  What Undo would undo ("Undo checking"), if anything. */
+	undo: string | null,
 };
 
 /**  A stretch of a service's waveform. */

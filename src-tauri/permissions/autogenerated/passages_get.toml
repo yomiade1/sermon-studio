@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-passages-get"
+description = "Enables the passages_get command without any pre-configured scope."
+commands.allow = ["passages_get"]
+
+[[permission]]
+identifier = "deny-passages-get"
+description = "Denies the passages_get command without any pre-configured scope."
+commands.deny = ["passages_get"]

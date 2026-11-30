@@ -47,6 +47,7 @@ ss-media = { path = "../crates/ss-media" }
 ss-pipeline = { path = "../crates/ss-pipeline" }
 ss-speech = { path = "../crates/ss-speech" }
 ss-store = { path = "../crates/ss-store" }
+ss-transcript = { path = "../crates/ss-transcript" }
 tauri = { version = "2.13", features = ["specta"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 thiserror.workspace = true

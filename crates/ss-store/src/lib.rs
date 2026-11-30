@@ -20,6 +20,9 @@
 //!   [`Change::SaveVersion`]: a person's edits as undo steps and named
 //!   versions in the change log, read back with [`Reader::history_state`],
 //!   [`Reader::versions`] and [`Reader::cue_changes`].
+//! - [`Change::Review`]: marks made while checking passages, saved with the
+//!   edits they go with as one undo step, read back with
+//!   [`Reader::review_items`].
 //!
 //! Nothing here may run on the interface thread.
 #![forbid(unsafe_code)]
@@ -31,6 +34,7 @@ pub mod hash;
 pub mod legacy;
 mod pipeline;
 mod read;
+mod review;
 pub mod schema;
 mod search;
 mod sources;
@@ -49,6 +53,7 @@ pub use read::{
     ChangeRecord, Cue, CutSummary, MAX_PAGE, PageCursor, PageQuery, ProjectPage, ProjectSummary,
     Reader, RecoveryItem,
 };
+pub use review::{ReviewMark, ReviewRow};
 pub use schema::SCHEMA_VERSION;
 pub use search::{
     LINE_CHARS, LineMatch, LinePart, MAX_SEARCH_PAGE, SearchPage, SearchQuery, SearchRow, SortOrder,

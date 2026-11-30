@@ -32,6 +32,8 @@
 	} from '#lib/components/index.js';
 	import { clock, Waveform, type Bounds, type BoundsChange } from '#lib/waveform/index.js';
 	import { SECTIONS, SERVICE_MS, syntheticLoader } from '#lib/waveform/synthetic.js';
+	import { fakePassages, PassagesFlow, PassagesPanel } from '#lib/passages/index.js';
+	import { clock as playerClock } from '#lib/player/index.js';
 
 	const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 	const initialTheme = params.get('theme');
@@ -65,6 +67,9 @@
 	let wavePosition = $state(30 * 60_000);
 	let waveNote = $state('Nothing moved yet.');
 	const wavePeaks = syntheticLoader(Number(params.get('peakDelay') ?? 0));
+	// Passages to check over an in-memory sermon (`passages/fake.ts`).
+	const passagesFlow = new PassagesFlow(fakePassages().commands);
+	let passagesNote = $state('Nothing played yet.');
 
 	const tabs: TabItem[] = [
 		{ id: 'boundaries', label: 'Boundaries', step: 1, done: true },
@@ -336,6 +341,21 @@
 				(waveNote = `Moved by ${how}: ${clock(b.startMs, true)} to ${clock(b.endMs, true)}.`)}
 		/>
 		<p class="wave-note" aria-live="polite">{waveNote}</p>
+	</section>
+
+	<section aria-labelledby="g-passages">
+		<h2 id="g-passages">Passages to check, beside the transcript</h2>
+		<div class="narrow passages-demo">
+			<PassagesPanel
+				project="gallery"
+				cut="cut_1"
+				flow={passagesFlow}
+				listen={(startMs: number, endMs: number) =>
+					(passagesNote = `Played ${playerClock(startMs / 1000)} to ${playerClock(endMs / 1000)}.`)}
+				onshow={(line: number) => (passagesNote = `Showed line ${line + 1}.`)}
+			/>
+		</div>
+		<p class="hint passages-note" aria-live="polite">{passagesNote}</p>
 	</section>
 
 	<section aria-labelledby="g-overlays">

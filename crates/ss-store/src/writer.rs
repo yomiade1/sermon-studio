@@ -103,6 +103,18 @@ pub enum Change {
         merge_ms: i64,
         edits: Vec<CueEdit>,
     },
+    /// Checking passages: review marks, with any line edits they go with,
+    /// saved and logged as one undo step of `kind` (dropping anything that
+    /// could be redone), so one Undo reverses a correction and its mark
+    /// together. A mark with no state removes its row. Refused, with
+    /// nothing changed, as [`Change::EditCues`], or when a mark names a
+    /// line not in the cut. Marks the cut as not yet exported.
+    Review {
+        cut: i64,
+        kind: String,
+        edits: Vec<CueEdit>,
+        marks: Vec<crate::review::ReviewMark>,
+    },
     /// Undoes the cut's latest undo step that has not been undone. Logged.
     /// Nothing happens when there is none, or its log entries were
     /// compacted away. Refused when a line it touched has changed since.
@@ -783,7 +795,13 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             kind,
             merge_ms,
             edits,
-        } => edits::edit_cues(conn, *cut, kind, *merge_ms, edits, now),
+        } => edits::edit_cues(conn, *cut, kind, *merge_ms, edits, &[], now),
+        Change::Review {
+            cut,
+            kind,
+            edits,
+            marks,
+        } => edits::edit_cues(conn, *cut, kind, 0, edits, marks, now),
         Change::UndoEdit { cut } => edits::undo(conn, *cut, now),
         Change::RedoEdit { cut } => edits::redo(conn, *cut, now),
         Change::SaveVersion { cut, name } => edits::save_version(conn, *cut, name, now),
