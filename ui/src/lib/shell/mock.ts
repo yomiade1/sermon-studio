@@ -323,7 +323,6 @@ export function install(): void {
 	// Names and words: over the Transcript page's made-up sermon.
 	const vocabulary = fakeVocabulary(transcript.vocabulary);
 	const cues = fakeCues(transcript.host);
-	if (params.get('mockWording')) cues.control.wording = params.get('mockWording') as never;
 	const boundaries = boundariesMock({
 		status: async (id) =>
 			((await sermon.answer('project_view', { id })) as SermonView_Serialize).status,

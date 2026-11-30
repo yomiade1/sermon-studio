@@ -2,8 +2,8 @@
  * Lines and timings in a browser, on the Transcript page against the mock
  * core (1,500 made-up lines): Enter splits the line at the cursor and Undo
  * joins it again; join, remove, retime and add from the panel with the
- * keyboard only, each one undo step; Tidy paragraphs; a wording suggestion
- * sent to Passages to check; and axe in light, dark and forced colours.
+ * keyboard only, each one undo step; Tidy paragraphs; no wording
+ * suggestions (dropped); and axe in light, dark and forced colours.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -45,7 +45,7 @@ const LOOKS = [
 test('Lines and timings has no axe problems in light, dark and forced colours', async ({
 	page
 }) => {
-	await openTranscript(page, '&mockWording=ready');
+	await openTranscript(page);
 	await openPanel(page);
 	await caretTo(page, 3);
 	await expect(page.getByText('Line 4, from', { exact: false })).toBeVisible();
@@ -173,8 +173,8 @@ test('join, remove, retime and add with the keyboard only, each one undo step', 
 	expect(texts).toContain('A new line, typed by hand.');
 });
 
-test('Tidy paragraphs and a wording suggestion', async ({ page }) => {
-	await openTranscript(page, '&mockWording=ready');
+test('Tidy paragraphs, and no wording suggestions', async ({ page }) => {
+	await openTranscript(page);
 	await openPanel(page);
 	await caretTo(page, 2);
 	await page.getByRole('button', { name: 'Tidy paragraphs' }).click();
@@ -182,22 +182,6 @@ test('Tidy paragraphs and a wording suggestion', async ({ page }) => {
 		page.getByText('The paragraphs are made from the lines. There is nothing to tidy.')
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Undo Tidy paragraphs' })).toBeEnabled();
-
-	const line = await text(page, 2);
-	await page.getByRole('button', { name: 'Suggest tidier wording' }).click();
-	await expect(
-		page.getByRole('status').filter({ hasText: 'added to Passages to check' })
-	).toHaveCount(1);
-	expect(await page.evaluate(() => window.__ssMock?.cues.suggested)).toEqual([1002]);
-	// The words did not change.
-	expect(await text(page, 2)).toBe(line);
-});
-
-test('wording suggestions are off unless turned on', async ({ page }) => {
-	await openTranscript(page);
-	await openPanel(page);
-	await expect(
-		page.getByText('Suggest tidier wording is turned off.', { exact: false })
-	).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Suggest tidier wording' })).toHaveCount(0);
+	// 1.1.1's Suggest tidier wording was dropped.
+	await expect(page.getByText(/tidier wording/i)).toHaveCount(0);
 });

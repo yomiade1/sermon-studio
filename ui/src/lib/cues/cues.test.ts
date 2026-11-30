@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '../components/axe';
 import { CuesFlow, type CuesOutcome, type LineAction, type LineTarget } from './cues.svelte';
-import { fakeCues, NOT_INCLUDED, sampleHost, TURNED_OFF } from './fake';
+import { fakeCues, sampleHost } from './fake';
 import LinesPanel from './LinesPanel.svelte';
 import { targetOf } from './target';
 import { parseTime, timeText } from './times';
@@ -25,13 +25,11 @@ function target(index: number, at = 0, selected: number[] = []): LineTarget {
 	};
 }
 
-async function opened(t: LineTarget | null = target(1), wording?: 'off' | 'missing' | 'ready') {
+async function opened(t: LineTarget | null = target(1)) {
 	const host = sampleHost();
 	const core = fakeCues(host);
-	if (wording) core.control.wording = wording;
 	const flow = new CuesFlow(core.commands);
-	const onchanged =
-		vi.fn<(outcome: CuesOutcome, action: LineAction | 'tidy' | 'suggest') => void>();
+	const onchanged = vi.fn<(outcome: CuesOutcome, action: LineAction | 'tidy') => void>();
 	const onclose = vi.fn();
 	const user = userEvent.setup();
 	const rendered = render(LinesPanel, { props: { cut: 7, target: t, flow, onchanged, onclose } });
@@ -98,7 +96,6 @@ describe('Lines and timings', () => {
 		expect(screen.getByText('Where you go, I will go.')).toBeTruthy();
 		expect((screen.getAllByLabelText('Start')[0] as HTMLInputElement).value).toBe('0:04');
 		expect((screen.getAllByLabelText('End')[0] as HTMLInputElement).value).toBe('0:08');
-		expect(screen.getByText(TURNED_OFF)).toBeTruthy();
 		await expectNoAxeViolations();
 	});
 
@@ -202,30 +199,10 @@ describe('Lines and timings', () => {
 		expect(onchanged.mock.calls[0][0].history.undo).toBe('tidy');
 	});
 
-	it('says why wording suggestions are not available', async () => {
-		await opened(target(1), 'missing');
-		expect(screen.getByText(NOT_INCLUDED)).toBeTruthy();
-		expect(screen.queryByRole('button', { name: 'Suggest tidier wording' })).toBeNull();
-	});
-
-	it('asks for a wording suggestion, which goes to Passages to check, and can be stopped', async () => {
-		const { user, core, flow, onchanged, host } = await opened(target(3), 'ready');
-		await user.click(button('Suggest tidier wording'));
-		await vi.waitFor(() => expect(onchanged).toHaveBeenCalledTimes(1));
-		expect(core.control.suggested).toEqual([4]);
-		expect(onchanged.mock.calls[0][1]).toBe('suggest');
-		expect(flow.message).toMatch(/added to Passages to check/);
-		// No words changed.
-		expect(host.lines[3].text).toBe('So we gonna keep showing up.');
-
-		core.control.suggestDelay = 5_000;
-		await user.click(button('Suggest tidier wording'));
-		expect(await screen.findByText('Making a suggestion…')).toBeTruthy();
-		await expectNoAxeViolations();
-		await user.click(button('Stop'));
-		const alert = await screen.findByRole('alert');
-		expect(alert.textContent).toContain('Stopped. No suggestion was made.');
-		expect(core.control.suggested).toEqual([4]);
+	it('offers no wording suggestions, which were dropped', async () => {
+		await opened(target(3));
+		expect(screen.queryByText(/tidier wording/i)).toBeNull();
+		expect(screen.queryByRole('button', { name: /suggest/i })).toBeNull();
 	});
 
 	it('asks for the cursor when no line is chosen, and closes', async () => {

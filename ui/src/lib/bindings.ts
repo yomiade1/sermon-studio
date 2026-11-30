@@ -28,19 +28,6 @@ export const commands = {
 	 */
 	cuesAct: (cut: number, action: LineAction, options?: InvokeOptions) => typedError<CuesOutcome_Serialize, LibraryError>(__TAURI_INVOKE("cues_act", { cut, action }, options)),
 	/**
-	 *  Asks the wording helper for tidier wording for one line, and adds it to
-	 *  Passages to check. One at a time; [`cues_suggest_stop`] stops it.
-	 * 
-	 *  # Errors
-	 * 
-	 *  [`LibraryError`]: refused when suggestions are off or not included,
-	 *  one is already being made, the helper could not make one, or the line
-	 *  changed meanwhile. The transcript is unchanged then.
-	 */
-	cuesSuggest: (cut: number, line: number, options?: InvokeOptions) => typedError<CuesOutcome_Serialize, LibraryError>(__TAURI_INVOKE("cues_suggest", { cut, line }, options)),
-	/**  Stops the suggestion being made, if any. */
-	cuesSuggestStop: (options?: InvokeOptions) => __TAURI_INVOKE<void>("cues_suggest_stop", undefined, options),
-	/**
 	 *  Tidy paragraphs, as one undo step. The words never change.
 	 * 
 	 *  # Errors
@@ -926,9 +913,11 @@ export type CuesView = {
 	 *  paragraphs would change them.
 	 */
 	canTidy: boolean,
-	/**  Wording suggestions used in the Readable text. */
+	/**
+	 *  Wording suggestions used in the Readable text: only in a sermon
+	 *  brought from 1.1.1, which made them.
+	 */
 	suggestionsUsed: number,
-	wording: WordingState,
 };
 
 /**  One of the recording details. */
@@ -2641,13 +2630,6 @@ export type WordView_Serialize = {
 	/**  The speech model was not sure of it. */
 	unsure: boolean,
 };
-
-/**  Whether Suggest tidier wording can be used now. */
-export type WordingState = 
-/**  Ready: a line can be sent to the helper. */
-{ state: "ready" } | 
-/**  Not available; `message` says why, in words for a volunteer. */
-{ state: "unavailable"; message: string };
 
 /**  A sermon, as the workspace shows it. */
 export type WorkspaceView = WorkspaceView_Serialize | WorkspaceView_Deserialize;

@@ -1,11 +1,10 @@
 /**
  * Lines and timings, beside the transcript: join, split, add, remove and
- * retime lines; Tidy paragraphs; and Suggest tidier wording for a line.
+ * retime lines; and Tidy paragraphs.
  *
  * Every change goes to the core, which saves it as one undo step on the
  * sermon's one history and answers with what it did. The Transcript page
- * then reads the lines again (lines may have come or gone). A wording
- * suggestion only ever goes to Passages to check.
+ * then reads the lines again (lines may have come or gone).
  */
 import { commands } from '../shell/bridge';
 import { describeError } from '../shell/library.svelte';
@@ -42,8 +41,6 @@ export interface CuesCommands {
 	cuesView: (cut: number) => Answer<CuesView>;
 	cuesAct: (cut: number, action: LineAction) => Answer<CuesOutcome>;
 	cuesTidy: (cut: number) => Answer<CuesOutcome>;
-	cuesSuggest: (cut: number, line: number) => Answer<CuesOutcome>;
-	cuesSuggestStop: () => Promise<void>;
 }
 
 export class CuesFlow {
@@ -56,8 +53,6 @@ export class CuesFlow {
 	/** What the last change did, for the live region. */
 	message = $state('');
 	busy = $state(false);
-	/** A wording suggestion is being made. */
-	suggesting = $state(false);
 
 	/** Runs before each change: the Transcript page saves what is being typed. */
 	flush: (() => Promise<unknown>) | null = null;
@@ -118,28 +113,6 @@ export class CuesFlow {
 	/** Tidy paragraphs. */
 	tidy(): Promise<CuesOutcome | null> {
 		return this.#run(() => this.#source.cuesTidy(this.cut));
-	}
-
-	/** Asks for tidier wording for line `line` (its id). */
-	async suggest(line: number): Promise<CuesOutcome | null> {
-		if (this.suggesting) return null;
-		this.suggesting = true;
-		this.refusal = null;
-		await this.flush?.();
-		this.say('Making a wording suggestion. This can take a few minutes.');
-		const got = await this.#source.cuesSuggest(this.cut, line);
-		this.suggesting = false;
-		if (got.status === 'error') {
-			this.refusal = describeError(got.error);
-			this.say(this.refusal);
-			return null;
-		}
-		return this.#done(got.data);
-	}
-
-	/** Stops the suggestion being made. */
-	async stop(): Promise<void> {
-		await this.#source.cuesSuggestStop();
 	}
 
 	clear() {

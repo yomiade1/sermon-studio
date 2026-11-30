@@ -1,6 +1,7 @@
 <!--
   Lines and timings: a side panel beside the transcript (1.1.1's "Edit
-  lines and timings", "Tidy paragraphs" and "Suggest tidier wording").
+  lines and timings" and "Tidy paragraphs"). 1.1.1's "Suggest tidier
+  wording" was dropped (owner, 2026-11-30).
 
   - This line: the line the cursor is in, its start and end times (Change
     times), Join with the next line (or the selected lines), Split at the
@@ -8,9 +9,6 @@
   - Add a line: its start, end and words.
   - Readable paragraphs: Tidy paragraphs, when 1.1.1 kept paragraphs shaped
     by hand.
-  - Suggest tidier wording: an optional test feature. The suggestion goes to
-    Passages to check; it changes nothing until a person listens and uses
-    it there.
 
   Every change is one undo step. `target` is the line the cursor is in;
   `onchanged` lets the Transcript page read the lines again.
@@ -34,7 +32,7 @@
 		cut: number;
 		target: LineTarget | null;
 		flow?: CuesFlow;
-		onchanged?: (outcome: CuesOutcome, action: LineAction | 'tidy' | 'suggest') => void;
+		onchanged?: (outcome: CuesOutcome, action: LineAction | 'tidy') => void;
 		onclose?: () => void;
 	}
 
@@ -72,7 +70,7 @@
 	const view = $derived(flow.view);
 	const many = $derived((target?.selected.length ?? 0) > 1);
 	const canSplit = $derived(!!target && target.at > 0 && target.at < target.text.length && !many);
-	const busy = $derived(flow.busy || flow.suggesting);
+	const busy = $derived(flow.busy);
 
 	const TIME_HINT = 'Minutes and seconds, such as 1:02.5';
 
@@ -146,12 +144,6 @@
 	async function tidy() {
 		const done = await flow.tidy();
 		if (done) onchanged?.(done, 'tidy');
-	}
-
-	async function suggest() {
-		if (!target) return;
-		const done = await flow.suggest(target.id);
-		if (done) onchanged?.(done, 'suggest');
 	}
 
 	/** Fills in the new line's times: after the line the cursor is in. */
@@ -291,28 +283,6 @@
 		{/if}
 	</section>
 
-	<section class="part" aria-labelledby="{uid}-wording">
-		<h3 id="{uid}-wording">Suggest tidier wording</h3>
-		{#if view?.wording.state === 'ready'}
-			<p class="hint">
-				A helper on this computer suggests tidier wording for this line. It goes to Passages to
-				check. Nothing changes until you listen and use it there.
-			</p>
-			<div class="btns">
-				{#if flow.suggesting}
-					<p class="working" role="status">Making a suggestion…</p>
-					<Button size="sm" onclick={() => void flow.stop()}>Stop</Button>
-				{:else}
-					<Button size="sm" onclick={() => void suggest()} disabled={busy || !target}>
-						Suggest tidier wording
-					</Button>
-				{/if}
-			</div>
-		{:else if view?.wording.state === 'unavailable'}
-			<p class="hint">{view.wording.message}</p>
-		{/if}
-	</section>
-
 	<p class="sr-only" role="status" aria-live="polite">{flow.message}</p>
 </section>
 
@@ -345,8 +315,7 @@
 		border-top: 1px solid var(--border);
 	}
 	.hint,
-	.where,
-	.working {
+	.where {
 		margin: 0;
 		font-size: var(--fs-sm);
 		color: var(--muted);

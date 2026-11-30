@@ -1,7 +1,6 @@
 /**
  * An in-memory core for Lines and timings: it answers `cues_view`,
- * `cues_act`, `cues_tidy`, `cues_suggest` and `cues_suggest_stop` as
- * `src-tauri/src/cues.rs` does, for the unit tests, the gallery and the
+ * `cues_act` and `cues_tidy` as `src-tauri/src/cues.rs` does, for the unit tests, the gallery and the
  * mock core of browser tests. It is never part of the app's own path to
  * the core.
  *
@@ -9,8 +8,7 @@
  * Transcript mock's (`transcript/mock.ts`), so the page shows each change.
  * Like the core, it keeps 1.1.1's rules for times, splits only between
  * words, removes lines so Undo brings them back, and records each change as
- * one undo step on the host's history. Wording suggestions are off unless
- * `control.wording` says otherwise, and a suggestion changes no words.
+ * one undo step on the host's history.
  */
 import type {
 	CuesOutcome_Serialize as CuesOutcome,
@@ -18,8 +16,7 @@ import type {
 	History_Serialize as History,
 	LibraryError,
 	LineAction,
-	StepKind,
-	WordingState
+	StepKind
 } from '../bindings';
 import type { CuesCommands } from './cues.svelte';
 import { timeText } from './times';
@@ -47,14 +44,6 @@ export interface CuesHost<L extends HostLine> {
 }
 
 export interface CuesFakeControl {
-	/** `off` (the default), `missing` (on, but not included) or `ready`. */
-	wording: 'off' | 'missing' | 'ready';
-	/** The words a suggestion gives; `null` makes it fail. */
-	suggestion: string | null;
-	/** Milliseconds a suggestion takes. */
-	suggestDelay: number;
-	/** Lines a suggestion was made for, by id. */
-	suggested: number[];
 	/** The Readable paragraphs were shaped by hand in 1.1.1. */
 	handShaped: boolean;
 	/** Every action, in the order it arrived. */
@@ -62,10 +51,6 @@ export interface CuesFakeControl {
 	/** Milliseconds every answer waits. */
 	delay: number;
 }
-
-export const TURNED_OFF = 'Suggest tidier wording is turned off. It is an optional test feature.';
-export const NOT_INCLUDED =
-	'Suggest tidier wording is not included in this version of Sermon Studio. Nothing is downloaded.';
 
 type Answer<T> = { status: 'ok'; data: T } | { status: 'error'; error: LibraryError };
 
@@ -99,12 +84,7 @@ export function sampleHost(): CuesHost<HostLine> {
 export function fakeCues<L extends HostLine>(host: CuesHost<L>, options: { length?: number } = {}) {
 	const length = options.length ?? Math.max(20_000, (host.lines.at(-1)?.end ?? 0) + 4_000);
 	let nextId = Math.max(0, ...host.lines.map((l) => l.id)) + 1;
-	let stopped = false;
 	const control: CuesFakeControl = {
-		wording: 'off',
-		suggestion: 'So we are going to keep showing up.',
-		suggestDelay: 0,
-		suggested: [],
 		handShaped: true,
 		actions: [],
 		delay: 0
@@ -114,14 +94,8 @@ export function fakeCues<L extends HostLine>(host: CuesHost<L>, options: { lengt
 		throw new Refused(message);
 	};
 
-	function wording(): WordingState {
-		if (control.wording === 'off') return { state: 'unavailable', message: TURNED_OFF };
-		if (control.wording === 'missing') return { state: 'unavailable', message: NOT_INCLUDED };
-		return { state: 'ready' };
-	}
-
 	function view(): CuesView {
-		return { length, canTidy: control.handShaped, suggestionsUsed: 0, wording: wording() };
+		return { length, canTidy: control.handShaped, suggestionsUsed: 0 };
 	}
 
 	const indexOf = (id: number) => {
@@ -248,29 +222,6 @@ export function fakeCues<L extends HostLine>(host: CuesHost<L>, options: { lengt
 		return outcome('Paragraphs tidied. The words did not change.', null);
 	}
 
-	async function suggest(line: number): Promise<CuesOutcome> {
-		const state = wording();
-		if (state.state === 'unavailable') refuse(state.message);
-		const i = indexOf(line);
-		if (!host.lines[i].text.trim())
-			refuse('Choose a line with words, at most 1,800 characters long.');
-		stopped = false;
-		const until = Date.now() + control.suggestDelay;
-		while (Date.now() < until) {
-			if (stopped) refuse('Stopped. No suggestion was made.');
-			await new Promise((r) => setTimeout(r, 20));
-		}
-		if (stopped) refuse('Stopped. No suggestion was made.');
-		if (control.suggestion === null)
-			refuse('The wording helper could not make a suggestion. The transcript is unchanged.');
-		control.suggested.push(line);
-		host.record('review', () => {});
-		return outcome(
-			'A wording suggestion was added to Passages to check. Listen to the line before you use it.',
-			line
-		);
-	}
-
 	async function answer<T>(run: () => T | Promise<T>): Promise<Answer<T>> {
 		if (control.delay) await new Promise((r) => setTimeout(r, control.delay));
 		try {
@@ -289,12 +240,7 @@ export function fakeCues<L extends HostLine>(host: CuesHost<L>, options: { lengt
 				control.actions.push(action);
 				return act(action);
 			}),
-		cuesTidy: () => answer(tidy),
-		cuesSuggest: (_cut, line) => answer(() => suggest(line)),
-		cuesSuggestStop: () => {
-			stopped = true;
-			return Promise.resolve();
-		}
+		cuesTidy: () => answer(tidy)
 	};
 
 	/** For the mock core: answers `cues_*` commands by name. */
@@ -314,11 +260,6 @@ export function fakeCues<L extends HostLine>(host: CuesHost<L>, options: { lengt
 				return unwrap(commands.cuesAct(cut, args.action as LineAction));
 			case 'cues_tidy':
 				return unwrap(commands.cuesTidy(cut));
-			case 'cues_suggest':
-				return unwrap(commands.cuesSuggest(cut, args.line as number));
-			case 'cues_suggest_stop':
-				await commands.cuesSuggestStop();
-				return null;
 			default:
 				throw new Error(`The mock core has no command ${cmd}`);
 		}

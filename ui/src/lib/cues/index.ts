@@ -1,6 +1,6 @@
 /**
  * Lines and timings: a self-contained side panel for the Transcript page,
- * with Edit lines and timings, Tidy paragraphs and Suggest tidier wording.
+ * with Edit lines and timings and Tidy paragraphs.
  *
  * ```svelte
  * <script>

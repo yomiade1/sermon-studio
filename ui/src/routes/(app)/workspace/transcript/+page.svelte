@@ -532,15 +532,12 @@
 	// -------------------------------------------------------------------------
 
 	/** A change of the lines was saved: read them again, and put the cursor on the changed line. */
-	async function linesChanged(
-		outcome: CuesOutcome,
-		action: LineAction | 'tidy' | 'suggest' | 'enter'
-	) {
+	async function linesChanged(outcome: CuesOutcome, action: LineAction | 'tidy' | 'enter') {
 		history = outcome.history;
 		paragraphs = null;
 		if (mode === 'readable') void loadReadable();
 		if (passagesOpen && data) void passages.load(id, data.cutId);
-		if (action === 'tidy' || action === 'suggest') return;
+		if (action === 'tidy') return;
 		await load(id, true);
 		if (action === 'enter' && outcome.line !== null && corrected) {
 			const i = indexOf.get(outcome.line) ?? -1;
@@ -1305,8 +1302,7 @@
 					<LinesPanel
 						cut={data.cut}
 						target={lineTarget}
-						onchanged={(o: CuesOutcome, a: LineAction | 'tidy' | 'suggest') =>
-							void linesChanged(o, a)}
+						onchanged={(o: CuesOutcome, a: LineAction | 'tidy') => void linesChanged(o, a)}
 						onclose={() => (linesOpen = false)}
 					/>
 				{/if}
