@@ -4,7 +4,9 @@
   only rows that are shown are acted on. Removing a sermon gives an Undo
   toast, and Recently removed puts it back.
 
-  Open, Continue and a found line go to the sermon's page.
+  Open, Continue and a found line open the sermon in the workspace at its
+  next step (a found line: the Transcript at that line). The row menu also
+  opens the recording's folder; the core opens it, so no path comes here.
 -->
 <script lang="ts">
 	import Button from '../components/Button.svelte';
@@ -12,6 +14,8 @@
 	import Note from '../components/Note.svelte';
 	import Select from '../components/Select.svelte';
 	import { openSermon } from '../activity/open';
+	import { toast } from '../components/toasts.svelte';
+	import { commands } from './bridge';
 	import { importer } from '../import/import.svelte';
 	import type { LibrarySort } from './bridge';
 	import LibraryList from './LibraryList.svelte';
@@ -54,9 +58,16 @@
 
 	function act(item: Row, action: RowAction) {
 		if (action === 'open') open(item);
+		else if (action === 'folder') void openFolder(item.id);
 		else if (action === 'choose') library.startSelecting(item.id);
 		else if (action === 'remove') void library.remove([item.id]);
 		else void library.restore([item.id]);
+	}
+
+	async function openFolder(id: string) {
+		const answer = await commands.projectOpenFolder(id);
+		if (answer.status === 'error') toast(describeError(answer.error));
+		else if (!answer.data.opened && answer.data.message) toast(answer.data.message);
 	}
 
 	function actOnChosen() {

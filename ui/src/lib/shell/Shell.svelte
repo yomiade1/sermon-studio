@@ -6,6 +6,13 @@
   shell and tell the core (which then shows the window), then read the
   Library. F6 and Shift+F6 move between the top bar, the sidebar and the page.
   Ctrl+O opens the import sheet, as does dropping recordings on the window.
+  Ctrl+1 goes to the Library (Ctrl+2 to 4 open a sermon's steps, in the
+  workspace).
+
+  1.1.1's menu bar (File, Tools, Help, Navigate) is the command palette
+  (Ctrl+K), as in the prototype: its commands are here, with a sermon's own
+  (its steps, its folder, Check this recording's files) while one is open,
+  and those are also in the workspace's More actions menu.
 -->
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
@@ -22,6 +29,7 @@
 	import type { Command } from '../components/types';
 	import DropHint from '../import/DropHint.svelte';
 	import DetailsSheet from '../details/DetailsSheet.svelte';
+	import { details } from '../details/details.svelte';
 	import ImportSheet from '../import/ImportSheet.svelte';
 	import { followImports, importer } from '../import/import.svelte';
 	import SettingsSheet from '../settings/SettingsSheet.svelte';
@@ -34,6 +42,16 @@
 	import { FILTER_TITLES } from './library.svelte';
 	import { onRegionKey } from './regions';
 	import { library, sheets } from './state.svelte';
+	import { toast } from '../components/toasts.svelte';
+	import { describeError } from './library.svelte';
+	import {
+		PAGES,
+		PAGE_NAMES,
+		lockedReason,
+		workspace,
+		workspaceHref,
+		type Page
+	} from '../workspace/workspace.svelte';
 
 	interface Props {
 		children: Snippet;
@@ -68,6 +86,12 @@
 			keywords: ['deleted', 'put back', 'restore']
 		},
 		{ id: 'search', label: 'Search the library', icon: 'search', keywords: ['find'] },
+		{
+			id: 'output',
+			label: 'Open the output folder',
+			icon: 'folder',
+			keywords: ['files', 'explorer', 'published']
+		},
 		{ id: 'settings', label: 'Settings', icon: 'settings', keywords: ['appearance', 'theme'] },
 		{
 			id: 'theme',
@@ -78,8 +102,39 @@
 		{ id: 'help', label: 'Keyboard shortcuts', icon: 'help', keywords: ['help', 'keys'] }
 	];
 
-	/** A sermon's page is open, not the Library. */
-	const onSermon = $derived(page.url.pathname.endsWith('/sermon'));
+	/** A sermon's workspace is open, not the Library. */
+	const onSermon = $derived(page.url.pathname.includes('/workspace'));
+	const openId = $derived(onSermon ? page.url.searchParams.get('id') : null);
+
+	/** The open sermon's commands: its steps, its folder and its files. */
+	const sermonCommands: Command[] = $derived.by(() => {
+		if (!openId) return [];
+		const view = workspace.id === openId ? workspace.view : null;
+		return [
+			{ id: 'library', label: 'Go to the library', icon: 'library', hint: 'Ctrl 1' },
+			...PAGES.filter((p) => lockedReason(view, p) === null).map((p): Command => ({
+				id: `page:${p}`,
+				label: `Go to ${PAGE_NAMES[p]}`,
+				icon: 'right',
+				hint: `Ctrl ${PAGES.indexOf(p) + 2}`,
+				keywords: ['step']
+			})),
+			{
+				id: 'folder',
+				label: 'Open the recording’s folder',
+				icon: 'folder',
+				keywords: ['files', 'explorer']
+			},
+			{
+				id: 'check',
+				label: 'Check this recording’s files',
+				icon: 'check',
+				keywords: ['verify', 'repair', 'files']
+			},
+			{ id: 'details', label: 'Show the recording details', icon: 'info', keywords: ['edit'] }
+		];
+	});
+	const paletteCommands = $derived([...sermonCommands, ...PALETTE]);
 
 	function showFilter(filter: LibraryFilter) {
 		sheets.sidebar = false;
@@ -98,8 +153,27 @@
 		void appearance.set('theme', dark ? 'light' : 'dark');
 	}
 
+	async function openFolder(which: 'output' | 'folder') {
+		const answer =
+			which === 'output'
+				? await commands.outputOpenFolder()
+				: openId
+					? await commands.projectOpenFolder(openId)
+					: null;
+		if (!answer) return;
+		if (answer.status === 'error') toast(describeError(answer.error));
+		else if (!answer.data.opened && answer.data.message) toast(answer.data.message);
+	}
+
 	function run(id: string) {
-		if (id.startsWith('filter:')) showFilter(id.slice('filter:'.length) as LibraryFilter);
+		if (id.startsWith('page:') && openId)
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in workspaceHref
+			void goto(workspaceHref(openId, id.slice('page:'.length) as Page));
+		else if (id === 'library') void goto(resolve('/(app)'));
+		else if (id === 'output' || id === 'folder') void openFolder(id);
+		else if (id === 'check') workspace.checkFiles();
+		else if (id === 'details' && openId) void details.show(openId);
+		else if (id.startsWith('filter:')) showFilter(id.slice('filter:'.length) as LibraryFilter);
 		else if (id === 'search') void tick().then(focusSearch);
 		else if (id === 'settings') sheets.settings = true;
 		else if (id === 'help') sheets.help = true;
@@ -121,6 +195,12 @@
 			void tick().then(() => {
 				if (!document.querySelector('dialog[open]')) sheets.palette = true;
 			});
+			return;
+		}
+		if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key === '1') {
+			if (document.querySelector('dialog[open]')) return;
+			e.preventDefault();
+			void goto(resolve('/(app)'));
 			return;
 		}
 		if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {
@@ -176,6 +256,7 @@
 			stops.push(await library.follow());
 			stops.push(await followImports());
 			stops.push(await activity.follow());
+			void workspace.loadLayout();
 			void library.loadCounts();
 			await library.reload();
 			await tick();
@@ -224,7 +305,7 @@
 		</main>
 	</div>
 
-	<CommandPalette bind:open={sheets.palette} commands={PALETTE} onrun={run} />
+	<CommandPalette bind:open={sheets.palette} commands={paletteCommands} onrun={run} />
 	<ImportSheet />
 	<DropHint shown={importer.dragging} />
 	<SettingsSheet bind:open={sheets.settings} />

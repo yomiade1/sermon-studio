@@ -5,6 +5,10 @@
 	const KEYS: [string[], string][] = [
 		[['Ctrl', 'K'], 'Search sermons and commands'],
 		[['Ctrl', 'O'], 'Import a service'],
+		[['Ctrl', '1'], 'Go to the library'],
+		[['Ctrl', '2'], 'Boundaries, when a sermon is open'],
+		[['Ctrl', '3'], 'Transcript, when a sermon is open'],
+		[['Ctrl', '4'], 'Publish, when a sermon is open'],
 		[['F6'], 'Move between the top bar, the sidebar and the page'],
 		[['Shift', 'F6'], 'Move back the other way'],
 		[['↑', '↓'], 'Move up and down the list of sermons'],

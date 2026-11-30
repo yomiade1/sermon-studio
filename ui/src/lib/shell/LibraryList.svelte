@@ -62,6 +62,7 @@
 				label: item.line ? `Open at ${item.line.time}` : 'Open',
 				icon: 'right'
 			},
+			{ id: 'folder', label: 'Open the recording’s folder', icon: 'folder' },
 			{ id: 'choose', label: 'Select several', icon: 'check' },
 			{ id: 'remove', label: 'Remove from the library', icon: 'x', danger: true, separator: true }
 		];

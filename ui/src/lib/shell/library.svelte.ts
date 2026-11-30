@@ -29,7 +29,7 @@ import {
 /** A row as the core sends it. */
 export type Row = LibraryItem_Serialize;
 /** What a row's menu can do. */
-export type RowAction = 'open' | 'choose' | 'remove' | 'restore';
+export type RowAction = 'open' | 'folder' | 'choose' | 'remove' | 'restore';
 export type NextUp = NextUp_Serialize;
 
 /** Rows in the first page: enough to fill a tall window. */
