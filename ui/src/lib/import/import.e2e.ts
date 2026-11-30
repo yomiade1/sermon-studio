@@ -238,6 +238,9 @@ test('no axe problems in dark mode with a problem and a field error', async ({ p
 	await page.keyboard.press('Control+o');
 	const dialog = sheet(page);
 	await dialog.getByRole('button', { name: 'Choose files…' }).click();
+	// Both files have a title box until the check says notes.txt is not a
+	// recording; wait for that, or the box to fill is ambiguous.
+	await expect(dialog).toContainText('cannot read this kind of file');
 	const title = dialog.getByRole('textbox', { name: 'Sermon title' });
 	await title.fill('');
 	await dialog.getByRole('button', { name: 'Start processing' }).click();
