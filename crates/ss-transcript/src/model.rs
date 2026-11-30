@@ -240,6 +240,8 @@ pub enum EditKind {
     ReplaceAll,
     /// Going back to a named version.
     GoBack,
+    /// Checking a passage: Keep, Change, Use the suggestion.
+    Review,
 }
 
 impl EditKind {
@@ -251,15 +253,22 @@ impl EditKind {
             Self::Edit => "edit",
             Self::ReplaceAll => "replace",
             Self::GoBack => "restore",
+            Self::Review => "review",
         }
     }
 
     /// The kind an undo step was saved with.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        [Self::Typing, Self::Edit, Self::ReplaceAll, Self::GoBack]
-            .into_iter()
-            .find(|k| k.as_str() == text)
+        [
+            Self::Typing,
+            Self::Edit,
+            Self::ReplaceAll,
+            Self::GoBack,
+            Self::Review,
+        ]
+        .into_iter()
+        .find(|k| k.as_str() == text)
     }
 
     fn merge_ms(self) -> i64 {

@@ -168,6 +168,46 @@ fn lines_are_shown_without_their_padding_and_saved_with_it() {
 }
 
 #[test]
+fn changes_made_elsewhere_are_picked_up_and_share_one_undo_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = library(&dir.path().join("library.sqlite3"));
+    let transcripts = Transcripts::default();
+    let view = open_blocking(&transcripts, &store, PROJECT).unwrap();
+    assert_eq!(view.cut_id, "cut_1");
+    let cut = i64::from(view.cut);
+    // Passages to check saves through its own editor.
+    let mut other = Editor::open(&store, cut).unwrap();
+    other
+        .set_cue_text(
+            &store,
+            i64::from(view.lines[0].id),
+            " Grace and mercy to you.",
+        )
+        .unwrap();
+    let out = refresh_blocking(&transcripts, &store, cut).unwrap();
+    assert_eq!(out.lines.len(), 1);
+    assert_eq!(out.lines[0].text, "Grace and mercy to you.");
+    assert_eq!(out.history.undo, Some(StepKind::Typing));
+    // An edit made from the page's own words saves; Undo takes the latest step.
+    edit_blocking(
+        &transcripts,
+        &store,
+        cut,
+        EditSort::Edit,
+        &[LineEdit {
+            id: view.lines[2].id,
+            before: "Let us pray.".into(),
+            after: "Let us all pray.".into(),
+        }],
+    )
+    .unwrap();
+    let undone = undo_blocking(&transcripts, &store, cut, false).unwrap();
+    assert_eq!(undone.lines[0].text, "Let us pray.");
+    let undone = undo_blocking(&transcripts, &store, cut, false).unwrap();
+    assert_eq!(undone.lines[0].text, "Grace and peace to you.");
+}
+
+#[test]
 fn padding_is_put_back_around_the_line_as_shown() {
     assert_eq!(restore_padding(" Grace.", "Peace."), " Peace.");
     assert_eq!(restore_padding(" Grace. ", "Peace."), " Peace. ");

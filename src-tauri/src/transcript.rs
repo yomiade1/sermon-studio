@@ -126,6 +126,8 @@ pub enum StepKind {
     Edit,
     Replace,
     GoBack,
+    /// Keep, Change or Use the suggestion in Passages to check ("Undo checking").
+    Review,
 }
 
 impl From<EditKind> for StepKind {
@@ -135,6 +137,7 @@ impl From<EditKind> for StepKind {
             EditKind::Edit => Self::Edit,
             EditKind::ReplaceAll => Self::Replace,
             EditKind::GoBack => Self::GoBack,
+            EditKind::Review => Self::Review,
         }
     }
 }
@@ -153,6 +156,8 @@ pub struct History {
 pub struct TranscriptView {
     /// The section being edited (`cuts.key`); every other command names it.
     pub cut: u32,
+    /// Its id (`cuts.id`), as Passages to check names it.
+    pub cut_id: String,
     /// Its name, as on the Boundaries page.
     pub name: String,
     /// Where it starts in the service recording, in milliseconds. Line and
@@ -510,7 +515,7 @@ fn after_save(session: &mut Session, store: &Store) {
 /// # Errors
 ///
 /// The sermon is not in the library, or has no transcript yet.
-pub fn transcript_cut(store: &Store, id: &str) -> Result<(i64, String, u32), LibraryError> {
+pub fn transcript_cut(store: &Store, id: &str) -> Result<(i64, String, String, u32), LibraryError> {
     let cuts = store.reader()?.cuts(id)?;
     let chosen = cuts
         .iter()
@@ -521,6 +526,7 @@ pub fn transcript_cut(store: &Store, id: &str) -> Result<(i64, String, u32), Lib
         })?;
     Ok((
         chosen.key,
+        chosen.id.clone(),
         chosen.name.clone(),
         u32::try_from(chosen.start_ms.max(0)).unwrap_or(u32::MAX),
     ))
@@ -536,7 +542,7 @@ pub fn open_blocking(
     store: &Store,
     id: &str,
 ) -> Result<TranscriptView, LibraryError> {
-    let (cut, name, offset) = transcript_cut(store, id)?;
+    let (cut, cut_id, name, offset) = transcript_cut(store, id)?;
     let session = transcripts.reopen(store, cut)?;
     let session = lock(&session);
     let lines = session
@@ -548,6 +554,7 @@ pub fn open_blocking(
         .collect::<Result<Vec<_>, _>>()?;
     Ok(TranscriptView {
         cut: small(cut)?,
+        cut_id,
         name,
         offset,
         lines,
@@ -570,6 +577,8 @@ pub fn edit_blocking(
 ) -> Result<EditOutcome, LibraryError> {
     let session = transcripts.session(store, cut)?;
     let mut session = lock(&session);
+    // Passages to check, or another window, may have changed lines since.
+    session.editor.refresh()?;
     let mut changes = ChangeSet::default();
     for e in edits {
         let cue = session
@@ -617,11 +626,34 @@ pub fn undo_blocking(
 ) -> Result<EditOutcome, LibraryError> {
     let session = transcripts.session(store, cut)?;
     let mut session = lock(&session);
+    session.editor.refresh()?;
     let changed = if redo {
         session.editor.redo(store)?
     } else {
         session.editor.undo(store)?
     };
+    outcome(
+        &session.editor,
+        &changed,
+        lock(&transcripts.speller).as_ref(),
+    )
+}
+
+/// The lines changed since the page last heard from the core (by Passages
+/// to check, which saves through its own editor), and what Undo and Redo
+/// would do now: the sermon has one undo history.
+///
+/// # Errors
+///
+/// Store errors.
+pub fn refresh_blocking(
+    transcripts: &Transcripts,
+    store: &Store,
+    cut: i64,
+) -> Result<EditOutcome, LibraryError> {
+    let session = transcripts.session(store, cut)?;
+    let mut session = lock(&session);
+    let changed = session.editor.refresh()?;
     outcome(
         &session.editor,
         &changed,
@@ -753,6 +785,25 @@ pub async fn transcript_edit(
     let transcripts = transcripts.inner().clone();
     library
         .write(move |store| edit_blocking(&transcripts, store, i64::from(cut), sort, &edits))
+        .await
+}
+
+/// The lines another part of the app changed (Passages to check), and
+/// what Undo and Redo would do now.
+///
+/// # Errors
+///
+/// [`LibraryError`] if the sermon cannot be read.
+#[tauri::command]
+#[specta::specta]
+pub async fn transcript_refresh(
+    library: State<'_, Library>,
+    transcripts: State<'_, Transcripts>,
+    cut: u32,
+) -> Result<EditOutcome, LibraryError> {
+    let transcripts = transcripts.inner().clone();
+    library
+        .write(move |store| refresh_blocking(&transcripts, store, i64::from(cut)))
         .await
 }
 

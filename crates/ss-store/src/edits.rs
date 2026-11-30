@@ -21,6 +21,7 @@ use ss_core::json::{self, Value};
 
 use crate::error::{Result, StoreError};
 use crate::read::Reader;
+use crate::review::{self, REVIEW_ITEM, ReviewMark};
 use crate::writer::{cue_at, log, set_cue_text, set_cue_times};
 
 /// The longest version name, in characters (1.1.1 `save_version`).
@@ -148,13 +149,14 @@ fn current_value(conn: &Connection, cue: i64, like: &CueValue) -> Result<CueValu
     })
 }
 
-/// [`crate::Change::EditCues`].
+/// [`crate::Change::EditCues`], and with `marks` [`crate::Change::Review`].
 pub(crate) fn edit_cues(
     conn: &Connection,
     cut: i64,
     kind: &str,
     merge_ms: i64,
     edits: &[CueEdit],
+    marks: &[ReviewMark],
     now: i64,
 ) -> Result<Option<i64>> {
     let project = cut_project(conn, cut)?;
@@ -194,6 +196,12 @@ pub(crate) fn edit_cues(
         }
         if changed {
             targets.push(edit.cue.to_string());
+        }
+    }
+    for mark in marks {
+        if let Some(seq) = review::save_mark(conn, &project, cut, mark, now)? {
+            seqs.push(seq);
+            targets.push(review::target(cut, &mark.key));
         }
     }
     let (Some(&first), Some(&last)) = (seqs.iter().min(), seqs.iter().max()) else {
@@ -255,9 +263,30 @@ fn merges(
     Ok(before == now_targets)
 }
 
-/// A step's changes: for each line and kind, the value before the step and
-/// after it, in the order first changed.
-type StepValues = Vec<(i64, CueValue, CueValue)>;
+/// What one logged change of a step wrote: a line's words or times, or a
+/// review mark (the row as logged, `null` for none).
+#[derive(Debug, Clone, PartialEq)]
+enum Logged {
+    Cue(i64, CueValue),
+    Review(i64, String, Value),
+}
+
+impl Logged {
+    /// Whether two values are of the same thing (line and kind, or mark).
+    fn same_target(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Cue(a, x), Self::Cue(b, y)) => {
+                a == b && std::mem::discriminant(x) == std::mem::discriminant(y)
+            }
+            (Self::Review(c, k, _), Self::Review(d, l, _)) => c == d && k == l,
+            _ => false,
+        }
+    }
+}
+
+/// A step's changes: for each line and kind (or mark), the value before
+/// the step and after it, in the order first changed.
+type StepValues = Vec<(Logged, Logged)>;
 
 fn step_values(
     conn: &Connection,
@@ -275,7 +304,7 @@ fn step_values(
     }
     let mut stmt = conn.prepare_cached(
         "SELECT kind, target, before, after FROM changes
-         WHERE project = ?1 AND seq BETWEEN ?2 AND ?3 AND kind IN ('cue.text', 'cue.times') ORDER BY seq",
+         WHERE project = ?1 AND seq BETWEEN ?2 AND ?3 AND kind IN ('cue.text', 'cue.times', 'review.item') ORDER BY seq",
     )?;
     let rows = stmt
         .query_map(params![project, first, last], |r| {
@@ -287,28 +316,74 @@ fn step_values(
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    let damaged = || refused("A saved change could not be read.");
     let mut out: StepValues = Vec::new();
     for (kind, target, before, after) in rows {
-        let cue: i64 = target
-            .parse()
-            .map_err(|_| refused("A saved change could not be read."))?;
-        let before = parse_value(&kind, before.as_deref())?;
-        let after = parse_value(&kind, after.as_deref())?;
-        let same = |v: &CueValue| std::mem::discriminant(v) == std::mem::discriminant(&before);
-        match out.iter_mut().find(|(c, b, _)| *c == cue && same(b)) {
-            Some(entry) => entry.2 = after,
-            None => out.push((cue, before, after)),
+        let (before, after) = if kind == REVIEW_ITEM {
+            let (cut, key) = review::parse_target(&target).ok_or_else(damaged)?;
+            let value = |text: Option<&str>| -> Result<Value> {
+                Ok(json::parse(text.ok_or_else(damaged)?)?)
+            };
+            (
+                Logged::Review(cut, key.clone(), value(before.as_deref())?),
+                Logged::Review(cut, key, value(after.as_deref())?),
+            )
+        } else {
+            let cue: i64 = target.parse().map_err(|_| damaged())?;
+            (
+                Logged::Cue(cue, parse_value(&kind, before.as_deref())?),
+                Logged::Cue(cue, parse_value(&kind, after.as_deref())?),
+            )
+        };
+        match out.iter_mut().find(|(b, _)| b.same_target(&before)) {
+            Some(entry) => entry.1 = after,
+            None => out.push((before, after)),
         }
     }
     Ok(Some(out))
 }
 
+/// What the thing a logged value is about holds now.
+fn current_logged(conn: &Connection, like: &Logged) -> Result<Logged> {
+    Ok(match like {
+        Logged::Cue(cue, value) => Logged::Cue(*cue, current_value(conn, *cue, value)?),
+        Logged::Review(cut, key, _) => {
+            Logged::Review(*cut, key.clone(), review::current(conn, *cut, key)?)
+        }
+    })
+}
+
+/// Writes a logged value back, logging it. `None` when nothing changed.
+fn write_logged(conn: &Connection, from: &Logged, to: &Logged, now: i64) -> Result<Option<i64>> {
+    match (from, to) {
+        (_, Logged::Cue(cue, value)) => write_value(conn, *cue, value, now),
+        (Logged::Review(_, _, before), Logged::Review(cut, key, after)) => {
+            if before == after {
+                return Ok(None);
+            }
+            review::write(conn, *cut, key, after)?;
+            let project = cut_project(conn, *cut)?;
+            log(
+                conn,
+                &project,
+                now,
+                REVIEW_ITEM,
+                &review::target(*cut, key),
+                before,
+                after,
+            )
+            .map(Some)
+        }
+        (Logged::Cue(..), Logged::Review(..)) => Err(refused("A saved change could not be read.")),
+    }
+}
+
 /// Writes a step back (`undo`) or again. Refused, with nothing written,
-/// when a line no longer has the value the step left (or found).
+/// when a line (or mark) no longer has the value the step left (or found).
 fn replay(conn: &Connection, values: &StepValues, undo: bool, now: i64) -> Result<Option<i64>> {
-    for (cue, before, after) in values {
+    for (before, after) in values {
         let expected = if undo { after } else { before };
-        if current_value(conn, *cue, expected)? != *expected {
+        if current_logged(conn, expected)? != *expected {
             return Err(refused(if undo {
                 "A line this would undo has changed since, so nothing was undone."
             } else {
@@ -317,13 +392,18 @@ fn replay(conn: &Connection, values: &StepValues, undo: bool, now: i64) -> Resul
         }
     }
     let mut last = None;
-    let ordered: Box<dyn Iterator<Item = &(i64, CueValue, CueValue)>> = if undo {
+    let ordered: Box<dyn Iterator<Item = &(Logged, Logged)>> = if undo {
         Box::new(values.iter().rev())
     } else {
         Box::new(values.iter())
     };
-    for (cue, before, after) in ordered {
-        if let Some(seq) = write_value(conn, *cue, if undo { before } else { after }, now)? {
+    for (before, after) in ordered {
+        let (from, to) = if undo {
+            (after, before)
+        } else {
+            (before, after)
+        };
+        if let Some(seq) = write_logged(conn, from, to, now)? {
             last = Some(seq);
         }
     }
@@ -669,7 +749,7 @@ impl Reader {
     pub fn cut_words(&self, cut: i64) -> Result<Vec<(i64, crate::StoredWord)>> {
         let mut stmt = self.conn.prepare_cached(
             "SELECT w.cue, w.idx, w.start_ms, w.end_ms, w.text, w.probability
-             FROM words w JOIN cues c ON c.id = w.cue WHERE c.cut = ?1 ORDER BY c.ord, w.idx",
+             FROM words w JOIN cues c ON c.id = w.cue WHERE c.cut = ?1 AND c.outside IS NULL ORDER BY c.ord, w.idx",
         )?;
         let rows = stmt.query_map([cut], |r| {
             Ok((

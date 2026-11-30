@@ -116,6 +116,9 @@ pub struct CutState {
     pub transcription_complete: bool,
     /// The bounds the present text was made for (1.1.1 `audio_bounds`).
     pub text_bounds: Option<(i64, i64)>,
+    /// The stretch of the service its lines, shown and hidden, come from;
+    /// `text_bounds` until its bounds first move.
+    pub held: Option<(i64, i64)>,
 }
 
 /// A recognised word as stored.
@@ -318,7 +321,8 @@ pub(crate) fn set_cut_transcript(
         }
     }
     conn.prepare_cached(
-        "UPDATE cuts SET transcription_complete = 1, audio_start_ms = ?2, audio_end_ms = ?3, extra = ?4 WHERE key = ?1",
+        "UPDATE cuts SET transcription_complete = 1, audio_start_ms = ?2, audio_end_ms = ?3,
+            held_start_ms = NULL, held_end_ms = NULL, extra = ?4 WHERE key = ?1",
     )?
     .execute(params![key, text_bounds.0, text_bounds.1, shape.to_extra()])?;
     conn.prepare_cached("UPDATE projects SET updated_at_ms = ?2 WHERE id = ?1")?
@@ -552,7 +556,8 @@ impl Reader {
         let mut stmt = self.conn.prepare_cached(
             "SELECT key, id, start_ms, end_ms, approved,
                 human_edited OR EXISTS (SELECT 1 FROM cues WHERE cues.cut = cuts.key AND cues.human_edited = 1),
-                transcription_complete, audio_start_ms, audio_end_ms
+                transcription_complete, audio_start_ms, audio_end_ms,
+                COALESCE(held_start_ms, audio_start_ms), COALESCE(held_end_ms, audio_end_ms)
              FROM cuts WHERE project = ?1 ORDER BY position",
         )?;
         let rows = stmt.query_map([project], |r| {
@@ -567,6 +572,9 @@ impl Reader {
                 human_edited: r.get(5)?,
                 transcription_complete: r.get(6)?,
                 text_bounds: a.zip(b),
+                held: r
+                    .get::<_, Option<i64>>(9)?
+                    .zip(r.get::<_, Option<i64>>(10)?),
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)

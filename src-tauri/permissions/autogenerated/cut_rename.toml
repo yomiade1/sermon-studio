@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cut-rename"
+description = "Enables the cut_rename command without any pre-configured scope."
+commands.allow = ["cut_rename"]
+
+[[permission]]
+identifier = "deny-cut-rename"
+description = "Denies the cut_rename command without any pre-configured scope."
+commands.deny = ["cut_rename"]

@@ -17,6 +17,7 @@
 #![forbid(unsafe_code)]
 
 pub mod bridge;
+pub mod cuts;
 pub mod dialogs;
 mod error;
 pub mod import;
@@ -26,6 +27,7 @@ pub mod library_actions;
 pub mod logging;
 mod navigation;
 mod panic;
+pub mod passages;
 pub mod peaks;
 pub mod protocol_media;
 pub mod sermon;

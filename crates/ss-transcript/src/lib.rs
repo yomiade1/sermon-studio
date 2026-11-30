@@ -14,6 +14,9 @@
 //! - [`versions`]: named versions, what changed since, and going back.
 //! - [`earlier`]: the versions 1.1.1 kept, offered beside them.
 //! - [`spelling`]: the spelling check, with the words people added.
+//! - [`review`]: Passages to check (hard-to-hear lines, Bible references
+//!   and wording suggestions), and their Keep, Change and Use the
+//!   suggestion, each saved as an undo step.
 //!
 //! The editor's commands map onto [`Editor`]: [`Editor::edit_lines`] and
 //! [`Editor::set_cue_text`] (apply an edit), [`Editor::replace_all`],
@@ -26,6 +29,7 @@
 pub mod align;
 pub mod earlier;
 pub mod model;
+pub mod review;
 pub mod spelling;
 pub mod undo;
 pub mod versions;
@@ -35,6 +39,10 @@ pub use earlier::{OldVersion, OldVersionKind};
 pub use model::{
     ChangeSet, Cue, EditKind, Editor, PARAGRAPH_CHARS, Paragraph, Readable, TextEdit, TimedWord,
     Transcript, Word, paragraphs, readable_text,
+};
+pub use review::{
+    BibleTag, FindReferences, ItemKind, PassageItem, Passages, Reference, ReviewAction,
+    ReviewError, ReviewItem, ReviewLine, ReviewState, Source, Suggestion,
 };
 pub use spelling::{Misspelt, Speller};
 pub use undo::{UNDO_STEPS, UndoState};
@@ -59,4 +67,7 @@ pub enum TranscriptError {
     /// The spelling dictionaries could not be read.
     #[error("Spelling cannot be checked: the dictionary could not be read.")]
     NoSpelling,
+    /// Checking a passage was refused.
+    #[error(transparent)]
+    Review(#[from] review::ReviewError),
 }

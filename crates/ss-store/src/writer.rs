@@ -114,6 +114,18 @@ pub enum Change {
         merge_ms: i64,
         edits: Vec<CueEdit>,
     },
+    /// Checking passages: review marks, with any line edits they go with,
+    /// saved and logged as one undo step of `kind` (dropping anything that
+    /// could be redone), so one Undo reverses a correction and its mark
+    /// together. A mark with no state removes its row. Refused, with
+    /// nothing changed, as [`Change::EditCues`], or when a mark names a
+    /// line not in the cut. Marks the cut as not yet exported.
+    Review {
+        cut: i64,
+        kind: String,
+        edits: Vec<CueEdit>,
+        marks: Vec<crate::review::ReviewMark>,
+    },
     /// Undoes the cut's latest undo step that has not been undone. Logged.
     /// Nothing happens when there is none, or its log entries were
     /// compacted away. Refused when a line it touched has changed since.
@@ -169,6 +181,45 @@ pub enum Change {
         cut: String,
         text_bounds: (i64, i64),
         cues: Vec<RecognisedCue>,
+    },
+    /// A person moved a section's start or end, in milliseconds from the
+    /// start of the recording. Leaves it not approved (1.1.1 `_set_bounds`)
+    /// and its lines untouched: [`Change::MergeCutText`] brings them up to
+    /// date when the job queue runs. Logged. Refused for bounds outside the
+    /// recording, in the wrong order, or under 1 second apart.
+    SetCutBounds {
+        project: String,
+        cut: String,
+        start_ms: i64,
+        end_ms: i64,
+    },
+    /// A person approved a section's boundaries, or they were set aside.
+    /// Logged. Approval is refused for bounds that cannot be used.
+    SetCutApproved {
+        project: String,
+        cut: String,
+        approved: bool,
+    },
+    /// A person added a section (1.1.1 "Add another section"). Logged.
+    AddCut { project: String, cut: NewCut },
+    /// A person renamed a section. Logged.
+    RenameCut {
+        project: String,
+        cut: String,
+        name: String,
+    },
+    /// A person deleted a section, with its lines. Logged. Refused for the
+    /// only section.
+    DeleteCut { project: String, cut: String },
+    /// Brings a section's text up to date with its bounds without changing
+    /// any line's words: lines outside are hidden and lines inside shown,
+    /// new lines are added for audio it never had, and times are moved to
+    /// count from the new start. Logs a named version of the text as it
+    /// was, if asked and there are lines; nothing else is logged.
+    MergeCutText {
+        project: String,
+        cut: String,
+        merge: crate::cuts::MergeText,
     },
     /// The recording was found at another path with the same contents
     /// (SHA-256). Not logged.
@@ -802,7 +853,13 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             kind,
             merge_ms,
             edits,
-        } => edits::edit_cues(conn, *cut, kind, *merge_ms, edits, now),
+        } => edits::edit_cues(conn, *cut, kind, *merge_ms, edits, &[], now),
+        Change::Review {
+            cut,
+            kind,
+            edits,
+            marks,
+        } => edits::edit_cues(conn, *cut, kind, 0, edits, marks, now),
         Change::UndoEdit { cut } => edits::undo(conn, *cut, now),
         Change::RedoEdit { cut } => edits::redo(conn, *cut, now),
         Change::SaveVersion { cut, name } => edits::save_version(conn, *cut, name, now),
@@ -878,6 +935,27 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             pipeline::set_cut_transcript(conn, project, cut, *text_bounds, cues, now)?;
             Ok(None)
         }
+        Change::SetCutBounds {
+            project,
+            cut,
+            start_ms,
+            end_ms,
+        } => crate::cuts::set_bounds(conn, project, cut, *start_ms, *end_ms, now),
+        Change::SetCutApproved {
+            project,
+            cut,
+            approved,
+        } => crate::cuts::set_approved(conn, project, cut, *approved, now),
+        Change::AddCut { project, cut } => crate::cuts::add(conn, project, cut, now),
+        Change::RenameCut { project, cut, name } => {
+            crate::cuts::rename(conn, project, cut, name, now)
+        }
+        Change::DeleteCut { project, cut } => crate::cuts::delete(conn, project, cut, now),
+        Change::MergeCutText {
+            project,
+            cut,
+            merge,
+        } => crate::cuts::merge_text(conn, project, cut, merge, now),
         Change::SetSource {
             project,
             path,

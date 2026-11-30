@@ -3817,6 +3817,7 @@ dependencies = [
  "serde_json",
  "spellbook",
  "ss-core",
+ "ss-pipeline",
  "ss-store",
  "tempfile",
  "thiserror 2.0.21",

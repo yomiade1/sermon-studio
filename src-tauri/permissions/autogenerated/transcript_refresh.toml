@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-refresh"
+description = "Enables the transcript_refresh command without any pre-configured scope."
+commands.allow = ["transcript_refresh"]
+
+[[permission]]
+identifier = "deny-transcript-refresh"
+description = "Denies the transcript_refresh command without any pre-configured scope."
+commands.deny = ["transcript_refresh"]
