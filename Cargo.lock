@@ -3708,6 +3708,7 @@ dependencies = [
  "ss-pipeline",
  "ss-speech",
  "ss-store",
+ "ss-transcript",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

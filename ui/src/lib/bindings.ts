@@ -314,7 +314,7 @@ export const commands = {
 	 * 
 	 *  [`LibraryError`]: nothing to find, or it could not be saved.
 	 */
-	transcriptReplaceAll: (cut: number, find: string, with: string, matchCase: boolean, wholeWord: boolean, options?: InvokeOptions) => typedError<ReplaceOutcome_Serialize, LibraryError>(__TAURI_INVOKE("transcript_replace_all", { cut, find, with, matchCase, wholeWord }, options)),
+	transcriptReplaceAll: (cut: number, find: string, replacement: string, matchCase: boolean, wholeWord: boolean, options?: InvokeOptions) => typedError<ReplaceOutcome_Serialize, LibraryError>(__TAURI_INVOKE("transcript_replace_all", { cut, find, replacement, matchCase, wholeWord }, options)),
 	/**
 	 *  The words of every line the spelling check does not know. The first
 	 *  call loads the dictionaries, which takes a moment.

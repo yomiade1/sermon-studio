@@ -253,7 +253,7 @@ fn the_commands_answer_through_the_bridge() {
         crate::tests::invoke(
             &window,
             "transcript_replace_all",
-            serde_json::json!({ "cut": cut, "find": "us", "with": "we", "matchCase": false, "wholeWord": true }),
+            serde_json::json!({ "cut": cut, "find": "us", "replacement": "we", "matchCase": false, "wholeWord": true }),
         )
         .unwrap(),
     )

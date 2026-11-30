@@ -805,7 +805,7 @@ pub async fn transcript_replace_all(
     transcripts: State<'_, Transcripts>,
     cut: u32,
     find: String,
-    with: String,
+    replacement: String,
     match_case: bool,
     whole_word: bool,
 ) -> Result<ReplaceOutcome, LibraryError> {
@@ -819,7 +819,7 @@ pub async fn transcript_replace_all(
                 match_case,
                 whole_word,
             };
-            let (count, changed) = session.editor.replace_all(store, &find, &with)?;
+            let (count, changed) = session.editor.replace_all(store, &find, &replacement)?;
             after_save(&mut session, store);
             Ok(ReplaceOutcome {
                 count: u32::try_from(count).unwrap_or(u32::MAX),
