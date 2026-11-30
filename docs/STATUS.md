@@ -58,7 +58,7 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | P3-04 Boundaries page | in review | | Suggestion note, close-ups with clickable words, ±1 s fields, What we heard with Listen, several named sections (add, rename, delete), choose from service lines, Approve with a reason when it cannot. Moving a boundary keeps the transcript: lines outside are hidden (`cues.outside`), new audio only is recognised, a version is saved; a corrected section asks first. Nudge +1 s and back leaves the transcript identical (core and browser). Three PROPOSED differences |
 | P3-05 Transcript editor | in review | | CodeMirror 6 reading column with time buttons; Corrected, As heard (read only) and Readable; spoken word highlighted, unsure words underlined, Alt+click plays from a word, Follow playback; each change saved at once (one save in flight; a kill loses at most the save on its way, tested 4 ways); undo by kind on the sermon's one history (capped at 1,000 steps); Find and replace; spelling with compiled-in Hunspell dictionaries (SCOWL) and Add to dictionary (into Names and words); Earlier versions including 1.1.1's; Passages to check mounted beside the text. Keystroke to paint p95 8.8 ms at 1,500 lines (budget 16) |
 | P3-06 Passages to check | in review | | Ported review queue and listening review: hard to hear, Bible reference (Matches or Check), wording suggestion; Listen, Keep, Change, Use the suggestion with "I listened", Check again, Undo, progress, one at a time, Bible references list. Every action one undo step; 44 of 44 golden items. Panel to be mounted by the editor (P3-05). Five PROPOSED differences |
-| P3-07 Speakers | in progress | | |
+| P3-07 Speakers | in review | | Side panel: how many, Guess (1.1.1's method ported with no new dependency, equal on 15 new golden cases), turns table, add and rename, add and remove part, Listen (Alt+P), choose the preacher; row-level and undoable; manifest written back exactly |
 | P3-08 Names and words | in progress | | |
 | P3-09 Lines and timings, tidy paragraphs, wording suggestions | in progress | | |
 
@@ -106,6 +106,7 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-30 | The five P3-02 transcript differences approved; undo keeps 1,000 steps a sermon (named versions always kept); 1.1.1's named versions and hand-shaped Readable text become versions in the rebuild (with the editor) | Owner |
 | 2026-11-30 | P3-04 and P3-06 differences approved (a corrected section's boundaries can move after asking; marks kept beside 1.1.1's); after Approve the page goes to Transcript; close-ups use true word times | Owner |
 | 2026-11-30 | Transcript editor: Add to dictionary uses a library-wide "Added words" list (not Church names); plain click places the cursor and Alt+click plays; saved versions can be deleted, with Undo. PR #6 merged | Owner |
+| 2026-11-30 | Wording suggestions (1.1.1's Polishing test feature, a local language model) dropped from the rebuild | Owner |
 | 2026-11-30 | Phase 2 gate passed with open checklist lines scheduled: a new P3-10 (workspace shell and Phase 2 carry-overs); watched folders stay in Phase 4. PR #5 merged | Owner |
 
 ## Open questions for the owner
@@ -114,6 +115,8 @@ Not started. Packages P5-01 to P5-08.
 2. Are MP3 export, chapters and language choice confirmed for the first release?
 
 ## Findings from Phase 1
+
+- P3 follow-ups (merged): after the last section is approved the sermon opens at Transcript, with a "being written" view and Transcript so far; Boundaries close-ups use true word times (an even spread, marked as a guess, only for services 1.1.1 recognised); a saved version can be deleted with Undo (an imported 1.1.1 version is only hidden).
 
 - Phase 2 gate on Windows CI: a person's save waited behind the job's stage-boundary disk syncs (p95 51 ms, budget 5 ms). Fixed in ss-store: commits use `synchronous = NORMAL`, and a flusher thread syncs the WAL and checkpoints before replying to `Durability::Full` callers, so their durability is unchanged. The writer's own 4,000-page automatic checkpoint can still make one save in thousands wait (Phase 5).
 
