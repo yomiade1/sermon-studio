@@ -9,6 +9,11 @@
 //!   logged too, so the log always says how every line got its words, and
 //!   the steps survive closing the app or a crash with the rows they
 //!   describe.
+//! - [`crate::Change::EditLines`] changes the lines themselves (Edit lines
+//!   and timings): new words and times, a new line, and lines removed or
+//!   brought back. A removed line is hidden (`cues.outside = 2`), never
+//!   deleted, so its words as first heard stay; whether it is removed is
+//!   logged (`cue.removed`) and written back by Undo like its words.
 //! - A named version ([`crate::Change::SaveVersion`]) is a log position: the
 //!   transcript as it was is the lines now with every later line change
 //!   written back. [`Reader::cue_changes`] gives those changes.
@@ -44,6 +49,16 @@ pub const MAX_LIST_TERMS: i64 = 1_000;
 /// The change-log kind that holds a line's words (`cue.times` holds its
 /// times).
 const CUE_TEXT: &str = "cue.text";
+
+/// The change-log kind that holds whether a person removed a line.
+const CUE_REMOVED: &str = "cue.removed";
+
+/// `cues.outside` for a line outside its section's bounds.
+pub(crate) const OUTSIDE_BOUNDS: i64 = 1;
+
+/// `cues.outside` for a line a person removed (Edit lines and timings):
+/// hidden until Undo, Redo or going back to a version brings it back.
+pub(crate) const REMOVED: i64 = 2;
 
 /// What one edit does to one line.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,11 +102,23 @@ pub struct VersionRow {
     pub created_at_ms: i64,
 }
 
-/// A line's words or times, as logged.
+/// A line's words or times, or whether it is removed, as logged.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CueValue {
     Text(String),
     Times(i64, i64),
+    /// Removed by a person (hidden), or not.
+    Removed(bool),
+}
+
+/// A line a person adds ([`crate::Change::EditLines`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewLine {
+    /// The line it goes after (`cues.id`); `None` puts it first.
+    pub after: Option<i64>,
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub text: String,
 }
 
 /// One logged change of a line.
@@ -121,6 +148,7 @@ fn parse_value(kind: &str, text: Option<&str>) -> Result<CueValue> {
         CUE_TEXT => Ok(CueValue::Text(
             value.as_str().ok_or_else(damaged)?.to_owned(),
         )),
+        CUE_REMOVED => Ok(CueValue::Removed(value.as_bool().ok_or_else(damaged)?)),
         _ => {
             let pair = value.as_array().ok_or_else(damaged)?;
             match (
@@ -138,15 +166,57 @@ fn write_value(conn: &Connection, cue: i64, value: &CueValue, now: i64) -> Resul
     match value {
         CueValue::Text(text) => set_cue_text(conn, cue, text, now),
         CueValue::Times(start, end) => set_cue_times(conn, cue, *start, *end, now),
+        CueValue::Removed(removed) => set_cue_removed(conn, cue, *removed, now),
     }
 }
 
 fn current_value(conn: &Connection, cue: i64, like: &CueValue) -> Result<CueValue> {
+    if let CueValue::Removed(_) = like {
+        return Ok(CueValue::Removed(outside_of(conn, cue)? == Some(REMOVED)));
+    }
     let at = cue_at(conn, cue)?;
     Ok(match like {
         CueValue::Text(_) => CueValue::Text(at.text),
-        CueValue::Times(..) => CueValue::Times(at.start_ms, at.end_ms),
+        CueValue::Times(..) | CueValue::Removed(_) => CueValue::Times(at.start_ms, at.end_ms),
     })
+}
+
+/// A line's `outside`.
+fn outside_of(conn: &Connection, cue: i64) -> Result<Option<i64>> {
+    conn.prepare_cached("SELECT outside FROM cues WHERE id = ?1")?
+        .query_row([cue], |r| r.get::<_, Option<i64>>(0))
+        .optional()?
+        .ok_or(StoreError::NotFound { what: "line" })
+}
+
+/// Removes a line (hides it) or brings it back, marking it and its cut as
+/// edited by a person, and logs the change. `None` when it is already so.
+/// A line outside its section's bounds is refused: it stays hidden.
+fn set_cue_removed(conn: &Connection, cue: i64, removed: bool, now: i64) -> Result<Option<i64>> {
+    let outside = outside_of(conn, cue)?;
+    if (outside == Some(REMOVED)) == removed {
+        return Ok(None);
+    }
+    if outside == Some(OUTSIDE_BOUNDS) {
+        return Err(refused(
+            "This line is outside the section's boundaries, so it cannot be changed here.",
+        ));
+    }
+    let at = cue_at(conn, cue)?;
+    conn.prepare_cached("UPDATE cues SET outside = ?2, human_edited = 1 WHERE id = ?1")?
+        .execute(params![cue, removed.then_some(REMOVED)])?;
+    conn.prepare_cached("UPDATE cuts SET human_edited = 1 WHERE key = ?1 AND human_edited = 0")?
+        .execute([at.cut])?;
+    let seq = log(
+        conn,
+        &at.project,
+        now,
+        CUE_REMOVED,
+        &cue.to_string(),
+        &Value::from(!removed),
+        &Value::from(removed),
+    )?;
+    Ok(Some(seq))
 }
 
 /// [`crate::Change::EditCues`], and with `marks` [`crate::Change::Review`].
@@ -162,6 +232,22 @@ pub(crate) fn edit_cues(
     let project = cut_project(conn, cut)?;
     // Check every line first, so a refused edit writes nothing even
     // outside the writer's savepoint.
+    check_edits(conn, cut, edits)?;
+    let mut seqs = Vec::new();
+    let mut targets = Vec::new();
+    write_edits(conn, edits, now, &mut seqs, &mut targets)?;
+    for mark in marks {
+        if let Some(seq) = review::save_mark(conn, &project, cut, mark, now)? {
+            seqs.push(seq);
+            targets.push(review::target(cut, &mark.key));
+        }
+    }
+    record_step(conn, &project, cut, kind, merge_ms, &seqs, &targets, now)
+}
+
+/// Refuses edits of lines not in `cut`, of lines whose words are no longer
+/// the `before` the edit was made from, and of times out of order.
+fn check_edits(conn: &Connection, cut: i64, edits: &[CueEdit]) -> Result<()> {
     for edit in edits {
         let at = cue_at(conn, edit.cue)?;
         if at.cut != cut {
@@ -178,8 +264,17 @@ pub(crate) fn edit_cues(
             return Err(refused("The end time must come after the start time."));
         }
     }
-    let mut seqs = Vec::new();
-    let mut targets = Vec::new();
+    Ok(())
+}
+
+/// Writes and logs each edit's words and times.
+fn write_edits(
+    conn: &Connection,
+    edits: &[CueEdit],
+    now: i64,
+    seqs: &mut Vec<i64>,
+    targets: &mut Vec<String>,
+) -> Result<()> {
     for edit in edits {
         let mut changed = false;
         if let Some(text) = &edit.text
@@ -198,12 +293,108 @@ pub(crate) fn edit_cues(
             targets.push(edit.cue.to_string());
         }
     }
-    for mark in marks {
-        if let Some(seq) = review::save_mark(conn, &project, cut, mark, now)? {
-            seqs.push(seq);
-            targets.push(review::target(cut, &mark.key));
+    Ok(())
+}
+
+/// [`crate::Change::EditLines`].
+pub(crate) fn edit_lines(
+    conn: &Connection,
+    cut: i64,
+    kind: &str,
+    change: LinesChange<'_>,
+    now: i64,
+) -> Result<Option<i64>> {
+    let project = cut_project(conn, cut)?;
+    check_edits(conn, cut, change.edits)?;
+    for &(cue, _) in change.shown {
+        if cue_at(conn, cue)?.cut != cut {
+            return Err(StoreError::NotFound { what: "line" });
         }
     }
+    if let Some(line) = change.added {
+        if line.start_ms < 0 || line.end_ms <= line.start_ms {
+            return Err(refused("The end time must come after the start time."));
+        }
+        if line.text.trim().is_empty() {
+            return Err(refused("Type the words for the new line."));
+        }
+        if let Some(after) = line.after
+            && cue_at(conn, after)?.cut != cut
+        {
+            return Err(StoreError::NotFound { what: "line" });
+        }
+    }
+    let mut seqs = Vec::new();
+    let mut targets = Vec::new();
+    if let Some(line) = change.added {
+        let id = insert_line(conn, cut, line)?;
+        // Added hidden, then shown: Undo hides it again.
+        if let Some(seq) = set_cue_removed(conn, id, false, now)? {
+            seqs.push(seq);
+            targets.push(id.to_string());
+        }
+    }
+    write_edits(conn, change.edits, now, &mut seqs, &mut targets)?;
+    for &(cue, show) in change.shown {
+        if let Some(seq) = set_cue_removed(conn, cue, !show, now)? {
+            seqs.push(seq);
+            targets.push(cue.to_string());
+        }
+    }
+    record_step(conn, &project, cut, kind, 0, &seqs, &targets, now)
+}
+
+/// What [`crate::Change::EditLines`] does, borrowed.
+pub(crate) struct LinesChange<'a> {
+    pub(crate) edits: &'a [CueEdit],
+    pub(crate) added: Option<&'a NewLine>,
+    pub(crate) shown: &'a [(i64, bool)],
+}
+
+/// Inserts a line a person added, hidden as removed, after `line.after`
+/// (moving the lines after it along). Returns its id.
+fn insert_line(conn: &Connection, cut: i64, line: &NewLine) -> Result<i64> {
+    let ord: i64 = match line.after {
+        Some(after) => {
+            let ord: i64 = conn
+                .prepare_cached("SELECT ord FROM cues WHERE id = ?1")?
+                .query_row([after], |r| r.get(0))?;
+            conn.prepare_cached("UPDATE cues SET ord = ord + 1 WHERE cut = ?1 AND ord > ?2")?
+                .execute(params![cut, ord])?;
+            ord + 1
+        }
+        None => conn
+            .prepare_cached("SELECT COALESCE(MIN(ord), 1) - 1 FROM cues WHERE cut = ?1")?
+            .query_row([cut], |r| r.get(0))?,
+    };
+    conn.prepare_cached(
+        "INSERT INTO cues (cut, ord, start_ms, end_ms, text, heard_text, human_edited, outside)
+         VALUES (?1, ?2, ?3, ?4, ?5, NULL, 1, ?6)",
+    )?
+    .execute(params![
+        cut,
+        ord,
+        line.start_ms,
+        line.end_ms,
+        line.text,
+        REMOVED
+    ])?;
+    Ok(conn.last_insert_rowid())
+}
+
+/// Records the log entries `seqs` as one undo step of `kind`, or joins the
+/// latest step ([`merges`]). `None` when nothing was logged.
+#[allow(clippy::too_many_arguments)]
+fn record_step(
+    conn: &Connection,
+    project: &str,
+    cut: i64,
+    kind: &str,
+    merge_ms: i64,
+    seqs: &[i64],
+    targets: &[String],
+    now: i64,
+) -> Result<Option<i64>> {
     let (Some(&first), Some(&last)) = (seqs.iter().min(), seqs.iter().max()) else {
         return Ok(None);
     };
@@ -211,7 +402,7 @@ pub(crate) fn edit_cues(
     let dropped = conn
         .prepare_cached("DELETE FROM edit_steps WHERE cut = ?1 AND undone = 1")?
         .execute([cut])?;
-    if dropped == 0 && merge_ms > 0 && merges(conn, &project, cut, kind, merge_ms, &targets, now)? {
+    if dropped == 0 && merge_ms > 0 && merges(conn, project, cut, kind, merge_ms, targets, now)? {
         conn.prepare_cached(
             "UPDATE edit_steps SET last_seq = ?2, at_ms = ?3
              WHERE id = (SELECT MAX(id) FROM edit_steps WHERE cut = ?1)",
@@ -304,7 +495,7 @@ fn step_values(
     }
     let mut stmt = conn.prepare_cached(
         "SELECT kind, target, before, after FROM changes
-         WHERE project = ?1 AND seq BETWEEN ?2 AND ?3 AND kind IN ('cue.text', 'cue.times', 'review.item') ORDER BY seq",
+         WHERE project = ?1 AND seq BETWEEN ?2 AND ?3 AND kind IN ('cue.text', 'cue.times', 'cue.removed', 'review.item') ORDER BY seq",
     )?;
     let rows = stmt
         .query_map(params![project, first, last], |r| {
@@ -701,8 +892,8 @@ impl Reader {
             .query_row([project], |r| r.get(0))?)
     }
 
-    /// The logged changes of a cut's lines' words and times after
-    /// `after_seq`, oldest first.
+    /// The logged changes of a cut's lines' words and times, and of lines
+    /// removed or brought back, after `after_seq`, oldest first.
     ///
     /// # Errors
     ///
@@ -711,7 +902,7 @@ impl Reader {
         let project = cut_project(&self.conn, cut)?;
         let mut stmt = self.conn.prepare_cached(
             "SELECT seq, kind, target, before, after FROM changes
-             WHERE project = ?1 AND seq > ?2 AND kind IN ('cue.text', 'cue.times')
+             WHERE project = ?1 AND seq > ?2 AND kind IN ('cue.text', 'cue.times', 'cue.removed')
                AND CAST(target AS INTEGER) IN (SELECT id FROM cues WHERE cut = ?3)
              ORDER BY seq",
         )?;
@@ -740,8 +931,36 @@ impl Reader {
             .collect()
     }
 
-    /// Every recognised word of a cut, with its line (`cues.id`), in line
-    /// and word order.
+    /// A cut's lines inside its bounds, in order, those a person removed
+    /// too, each with whether it is removed.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn cues_with_removed(&self, cut: i64) -> Result<Vec<(crate::Cue, bool)>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT id, start_ms, end_ms, text, heard_text, human_edited, checked, outside FROM cues
+             WHERE cut = ?1 AND (outside IS NULL OR outside = 2) ORDER BY ord",
+        )?;
+        let rows = stmt.query_map([cut], |r| {
+            Ok((
+                crate::Cue {
+                    id: r.get(0)?,
+                    start_ms: r.get(1)?,
+                    end_ms: r.get(2)?,
+                    text: r.get(3)?,
+                    heard_text: r.get(4)?,
+                    human_edited: r.get(5)?,
+                    checked: r.get(6)?,
+                },
+                r.get::<_, Option<i64>>(7)? == Some(REMOVED),
+            ))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Every recognised word of a cut's lines inside its bounds (removed
+    /// lines' too), with its line (`cues.id`), in line and word order.
     ///
     /// # Errors
     ///
@@ -749,7 +968,7 @@ impl Reader {
     pub fn cut_words(&self, cut: i64) -> Result<Vec<(i64, crate::StoredWord)>> {
         let mut stmt = self.conn.prepare_cached(
             "SELECT w.cue, w.idx, w.start_ms, w.end_ms, w.text, w.probability
-             FROM words w JOIN cues c ON c.id = w.cue WHERE c.cut = ?1 AND c.outside IS NULL ORDER BY c.ord, w.idx",
+             FROM words w JOIN cues c ON c.id = w.cue WHERE c.cut = ?1 AND (c.outside IS NULL OR c.outside = 2) ORDER BY c.ord, w.idx",
         )?;
         let rows = stmt.query_map([cut], |r| {
             Ok((
