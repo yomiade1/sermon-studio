@@ -308,7 +308,7 @@ impl Fft {
 }
 
 /// One 2-second part to measure: its times and samples.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Window {
     start: f64,
     end: f64,
@@ -316,14 +316,68 @@ struct Window {
     hi: usize,
 }
 
+/// The parts 1.1.1 lists for `segments` in a recording of `total` samples.
+fn windows_for(rate: u32, segments: &[(f64, f64)], total: usize) -> Vec<Window> {
+    let rate_f = f64::from(rate);
+    let duration = total as f64 / rate_f;
+    let mut spans: Vec<(f64, f64)> = Vec::new();
+    for &(start, end) in segments {
+        if !(start.is_finite()
+            && end.is_finite()
+            && 0.0 <= start
+            && start < end
+            && end <= duration + 0.1)
+        {
+            continue;
+        }
+        match spans.last_mut() {
+            Some(last) if start <= last.1 => last.1 = last.1.max(duration.min(end)),
+            _ => spans.push((start, duration.min(end))),
+        }
+    }
+    let mut windows = Vec::new();
+    for (a, b) in spans {
+        // np.arange(a, b, 2): ceil((b - a) / 2) values, a + i (a + 2 - a).
+        let length = ((b - a) / PART_SECONDS).ceil();
+        if length.is_nan() || length <= 0.0 {
+            continue;
+        }
+        let delta = (a + PART_SECONDS) - a;
+        for i in 0..(length as usize) {
+            let start = match i {
+                0 => a,
+                1 => a + PART_SECONDS,
+                _ => a + i as f64 * delta,
+            };
+            let end = b.min(start + PART_SECONDS);
+            // samples[int(start * rate):int(end * rate)]
+            let lo = ((start * rate_f) as usize).min(total);
+            let hi = ((end * rate_f) as usize).min(total).max(lo);
+            windows.push(Window { start, end, lo, hi });
+        }
+    }
+    windows
+}
+
 /// A guess in progress, fed the recording's samples as they are decoded.
+///
+/// The exact number of samples is only known once the audio has been read,
+/// and 1.1.1 works the parts out from it. The guess is given the range it
+/// lies in; parts that are the same for every length in the range are
+/// measured as the samples arrive, and the samples the rest may need are
+/// kept until the end (usually only the last seconds of the service).
 pub struct Diarizer {
     rate: u32,
     count: usize,
-    total: usize,
+    segments: Vec<(f64, f64)>,
+    min_total: usize,
+    max_total: usize,
+    /// The parts that do not depend on the exact length.
     windows: Vec<Window>,
-    /// The next window to measure.
+    /// The next of them to measure.
     next: usize,
+    /// Samples from here on are kept until the end.
+    hold_from: usize,
     /// Samples from `held_from` on.
     held: Vec<f32>,
     held_from: usize,
@@ -333,9 +387,9 @@ pub struct Diarizer {
 }
 
 impl Diarizer {
-    /// Starts a guess of `count` groups over a recording of `total`
-    /// samples at `rate`, for the recognised lines `segments` (start and
-    /// end in seconds).
+    /// Starts a guess of `count` groups over a recording of between
+    /// `min_total` and `max_total` samples at `rate`, for the recognised
+    /// lines `segments` (start and end in seconds).
     ///
     /// # Errors
     ///
@@ -345,58 +399,40 @@ impl Diarizer {
         rate: u32,
         segments: &[(f64, f64)],
         count: usize,
-        total: usize,
+        min_total: usize,
+        max_total: usize,
     ) -> Result<Self, SpeakersError> {
         if !(1..=MAX_GROUPS).contains(&count) || rate < 8_000 {
             return Err(SpeakersError::BadRequest);
         }
-        let duration = total as f64 / f64::from(rate);
+        let max_total = max_total.max(min_total);
         let mut sorted = segments.to_vec();
         // Python's sort is stable: equal starts keep their order.
         sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let mut spans: Vec<(f64, f64)> = Vec::new();
-        for (start, end) in sorted {
-            if !(start.is_finite()
-                && end.is_finite()
-                && 0.0 <= start
-                && start < end
-                && end <= duration + 0.1)
-            {
-                continue;
-            }
-            match spans.last_mut() {
-                Some(last) if start <= last.1 => last.1 = last.1.max(duration.min(end)),
-                _ => spans.push((start, duration.min(end))),
-            }
-        }
-        let mut windows = Vec::new();
-        let rate_f = f64::from(rate);
-        for (a, b) in spans {
-            // np.arange(a, b, 2): ceil((b - a) / 2) values, a + i (a + 2 - a).
-            let length = ((b - a) / PART_SECONDS).ceil();
-            if length.is_nan() || length <= 0.0 {
-                continue;
-            }
-            let delta = (a + PART_SECONDS) - a;
-            for i in 0..(length as usize) {
-                let start = match i {
-                    0 => a,
-                    1 => a + PART_SECONDS,
-                    _ => a + i as f64 * delta,
-                };
-                let end = b.min(start + PART_SECONDS);
-                // samples[int(start * rate):int(end * rate)]
-                let lo = ((start * rate_f) as usize).min(total);
-                let hi = ((end * rate_f) as usize).min(total).max(lo);
-                windows.push(Window { start, end, lo, hi });
-            }
-        }
+        let shortest = windows_for(rate, &sorted, min_total);
+        let longest = windows_for(rate, &sorted, max_total);
+        let same = shortest
+            .iter()
+            .zip(&longest)
+            .take_while(|(a, b)| a == b)
+            .count();
+        let hold_from = [shortest.get(same), longest.get(same)]
+            .into_iter()
+            .flatten()
+            .map(|w| w.lo)
+            .min()
+            .unwrap_or(min_total);
+        let mut windows = shortest;
+        windows.truncate(same);
         Ok(Self {
             rate,
             count,
-            total,
+            segments: sorted,
+            min_total,
+            max_total,
             windows,
             next: 0,
+            hold_from,
             held: Vec::new(),
             held_from: 0,
             received: 0,
@@ -405,19 +441,13 @@ impl Diarizer {
         })
     }
 
-    /// How many 2-second parts the guess will list.
-    #[must_use]
-    pub fn parts(&self) -> usize {
-        self.windows.len()
-    }
-
     /// How far through the recording the guess has read, from 0 to 1.
     #[must_use]
     pub fn fraction(&self) -> f64 {
-        if self.total == 0 {
+        if self.max_total == 0 {
             1.0
         } else {
-            (self.received as f64 / self.total as f64).min(1.0)
+            (self.received as f64 / self.max_total as f64).min(1.0)
         }
     }
 
@@ -433,17 +463,15 @@ impl Diarizer {
         samples: &[f32],
         stopped: &dyn Fn() -> bool,
     ) -> Result<(), SpeakersError> {
-        if self.received + samples.len() > self.total {
+        if self.received + samples.len() > self.max_total {
             return Err(SpeakersError::AudioChanged);
         }
         self.held.extend_from_slice(samples);
         self.received += samples.len();
         self.measure_ready(stopped)?;
         // Keep only what a part still to measure needs.
-        let keep_from = self
-            .windows
-            .get(self.next)
-            .map_or(self.received, |w| w.lo.min(self.received));
+        let next_lo = self.windows.get(self.next).map_or(usize::MAX, |w| w.lo);
+        let keep_from = next_lo.min(self.hold_from).min(self.received);
         let drop = keep_from
             .saturating_sub(self.held_from)
             .min(self.held.len());
@@ -455,7 +483,6 @@ impl Diarizer {
     }
 
     fn measure_ready(&mut self, stopped: &dyn Fn() -> bool) -> Result<(), SpeakersError> {
-        let min_len = f64::from(self.rate) * 0.7;
         while let Some(&w) = self.windows.get(self.next) {
             if w.hi > self.received {
                 break;
@@ -465,47 +492,69 @@ impl Diarizer {
             }
             let index = self.next;
             self.next += 1;
-            if ((w.hi - w.lo) as f64) < min_len {
-                continue;
+            if let Some(feature) = self.measure_window(w)? {
+                self.features.push((index, feature));
             }
-            let from = w.lo.saturating_sub(self.held_from);
-            let to = w.hi.saturating_sub(self.held_from).min(self.held.len());
-            let x = self.held.get(from..to).unwrap_or(&[]);
-            if x.iter().any(|v| !v.is_finite()) {
-                continue;
-            }
-            let energy = x.iter().map(|v| f64::from(*v) * f64::from(*v)).sum::<f64>()
-                / x.len().max(1) as f64;
-            if energy.sqrt() < 0.003 {
-                continue;
-            }
-            // np.append(x[0], x[1:] - .97 * x[:-1]) in single precision.
-            let mut y = Vec::with_capacity(x.len());
-            if let Some(first) = x.first() {
-                y.push(*first);
-            }
-            for pair in x.windows(2) {
-                y.push(pair[1] - 0.97_f32 * pair[0]);
-            }
-            let feature = self.measure.feature(&y);
-            self.features.push((index, feature));
         }
         Ok(())
+    }
+
+    /// The part's 26 numbers, or `None` when it is too short, quiet or
+    /// damaged to measure (it stays not known).
+    fn measure_window(&self, w: Window) -> Result<Option<[f64; FEATURE]>, SpeakersError> {
+        if ((w.hi - w.lo) as f64) < f64::from(self.rate) * 0.7 {
+            return Ok(None);
+        }
+        if w.lo < self.held_from {
+            return Err(SpeakersError::AudioChanged);
+        }
+        let from = w.lo - self.held_from;
+        let to = (w.hi - self.held_from).min(self.held.len());
+        let x = self.held.get(from..to).unwrap_or(&[]);
+        if x.iter().any(|v| !v.is_finite()) {
+            return Ok(None);
+        }
+        let energy =
+            x.iter().map(|v| f64::from(*v) * f64::from(*v)).sum::<f64>() / x.len().max(1) as f64;
+        if energy.sqrt() < 0.003 {
+            return Ok(None);
+        }
+        // np.append(x[0], x[1:] - .97 * x[:-1]) in single precision.
+        let mut y = Vec::with_capacity(x.len());
+        if let Some(first) = x.first() {
+            y.push(*first);
+        }
+        for pair in x.windows(2) {
+            y.push(pair[1] - 0.97_f32 * pair[0]);
+        }
+        Ok(Some(self.measure.feature(&y)))
     }
 
     /// Ends the guess once every sample has been fed.
     ///
     /// # Errors
     ///
-    /// [`SpeakersError::AudioChanged`] when fewer samples came than
-    /// expected; [`SpeakersError::Stopped`].
+    /// [`SpeakersError::AudioChanged`] when the number of samples is not in
+    /// the range given; [`SpeakersError::Stopped`].
     pub fn finish(mut self, stopped: &dyn Fn() -> bool) -> Result<Guess, SpeakersError> {
-        if self.received != self.total {
+        if !(self.min_total..=self.max_total).contains(&self.received) {
             return Err(SpeakersError::AudioChanged);
         }
         self.measure_ready(stopped)?;
-        let mut turns: Vec<GuessTurn> = self
-            .windows
+        let all = windows_for(self.rate, &self.segments, self.received);
+        let known = self.windows.len();
+        if all.get(..known) != Some(&self.windows[..]) {
+            return Err(SpeakersError::AudioChanged);
+        }
+        for (index, w) in all.iter().enumerate().skip(known) {
+            if stopped() {
+                return Err(SpeakersError::Stopped);
+            }
+            if let Some(feature) = self.measure_window(*w)? {
+                self.features.push((index, feature));
+            }
+        }
+        let mut turns: Vec<GuessTurn> = all
             .iter()
             .map(|w| GuessTurn {
                 start: w.start,
@@ -643,7 +692,7 @@ pub fn diarize(
     count: usize,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Guess, SpeakersError> {
-    let mut diarizer = Diarizer::new(rate, segments, count, samples.len())?;
+    let mut diarizer = Diarizer::new(rate, segments, count, samples.len(), samples.len())?;
     for chunk in samples.chunks(80_000) {
         diarizer.feed(chunk, stopped)?;
     }
@@ -983,7 +1032,7 @@ mod tests {
     fn requests_outside_the_limits_are_refused() {
         for (rate, count) in [(16_000, 0), (16_000, 13), (7_999, 2)] {
             assert!(matches!(
-                Diarizer::new(rate, &[(0.0, 1.0)], count, 16_000),
+                Diarizer::new(rate, &[(0.0, 1.0)], count, 16_000, 16_000),
                 Err(SpeakersError::BadRequest)
             ));
         }
@@ -991,12 +1040,12 @@ mod tests {
 
     #[test]
     fn a_short_or_long_feed_is_refused() {
-        let mut d = Diarizer::new(16_000, &[(0.0, 1.0)], 1, 100).unwrap();
+        let mut d = Diarizer::new(16_000, &[(0.0, 1.0)], 1, 100, 100).unwrap();
         assert!(matches!(
             d.feed(&[0.0; 101], &|| false),
             Err(SpeakersError::AudioChanged)
         ));
-        let mut d = Diarizer::new(16_000, &[(0.0, 1.0)], 1, 100).unwrap();
+        let mut d = Diarizer::new(16_000, &[(0.0, 1.0)], 1, 100, 100).unwrap();
         d.feed(&[0.0; 50], &|| false).unwrap();
         assert!(matches!(
             d.finish(&|| false),

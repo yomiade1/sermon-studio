@@ -179,30 +179,37 @@ fn two_tones_are_two_speakers_and_a_guess_can_be_stopped() {
     assert!(matches!(stopped, Err(SpeakersError::Stopped)));
 }
 
-/// Fed in uneven pieces, as FFmpeg gives them, the guess is the same.
+/// Fed in uneven pieces, as FFmpeg gives them, and told only the range
+/// the length is in (as the app is), the guess is the same, for every case.
 #[test]
 fn streaming_in_pieces_gives_the_same_guess() {
-    let case = cases()
-        .into_iter()
-        .find(|c| c["name"] == "two voices with gaps and odd times")
-        .unwrap();
-    let rate = 16_000;
-    let samples = recording(&case["recording"], rate);
-    let segments: Vec<(f64, f64)> = case["segments"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|s| (s[0].as_f64().unwrap(), s[1].as_f64().unwrap()))
-        .collect();
-    let whole = diarize(&samples, rate, &segments, 2, &|| false).unwrap();
-    let mut d = ss_transcript::Diarizer::new(rate, &segments, 2, samples.len()).unwrap();
-    let mut at = 0;
-    let mut size = 1;
-    while at < samples.len() {
-        let end = (at + size).min(samples.len());
-        d.feed(&samples[at..end], &|| false).unwrap();
-        at = end;
-        size = size * 7 % 40_009 + 1;
+    for case in cases() {
+        if case.get("error").is_some() || case["recording"][0] == "sines" {
+            continue;
+        }
+        let name = case["name"].as_str().unwrap();
+        let rate = case["rate"].as_u64().unwrap() as u32;
+        let count = case["count"].as_u64().unwrap() as usize;
+        let samples = recording(&case["recording"], rate);
+        let segments: Vec<(f64, f64)> = case["segments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| (s[0].as_f64().unwrap(), s[1].as_f64().unwrap()))
+            .collect();
+        let whole = diarize(&samples, rate, &segments, count, &|| false).unwrap();
+        let n = samples.len();
+        for (low, high) in [(n, n), (n - 9, n + 6), (n - 15, n), (n, n + 1_700)] {
+            let mut d = ss_transcript::Diarizer::new(rate, &segments, count, low, high).unwrap();
+            let mut at = 0;
+            let mut size = 1;
+            while at < n {
+                let end = (at + size).min(n);
+                d.feed(&samples[at..end], &|| false).unwrap();
+                at = end;
+                size = size * 7 % 40_009 + 1;
+            }
+            assert_eq!(d.finish(&|| false).unwrap(), whole, "{name} {low}..{high}");
+        }
     }
-    assert_eq!(d.finish(&|| false).unwrap(), whole);
 }
