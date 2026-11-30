@@ -18,7 +18,8 @@
  * are answered by `activity/mock.ts`, reached as `window.__ssMock.sermon`;
  * the workspace's commands by `workspace/mock.ts`, as `__ssMock.workspace`;
  * the Transcript page's by `transcript/mock.ts`, as `__ssMock.transcript`.
- * Passages to check by `passages/fake.ts`.
+ * Passages to check by `passages/fake.ts`; Lines and timings by
+ * `cues/fake.ts` over the Transcript mock's lines, as `__ssMock.cues`.
  *
  * Tests reach it through `window.__ssMock`.
  */
@@ -29,6 +30,7 @@ import { makePeaks, sliceFrom } from '../waveform/synthetic';
 import { workspaceMock, type WorkspaceMockControl } from '../workspace/mock';
 import { transcriptMock, type TranscriptMockControl } from '../transcript/mock';
 import { fakePassages } from '../passages/fake';
+import { fakeCues, type CuesFakeControl } from '../cues/fake';
 import {
 	boundariesMock,
 	type BoundariesMockControl
@@ -273,6 +275,8 @@ interface MockControl {
 	workspace: WorkspaceMockControl;
 	/** The Transcript page: saves, the text as saved, failures. */
 	transcript: TranscriptMockControl;
+	/** Lines and timings. */
+	cues: CuesFakeControl;
 	/** The Boundaries page: sections, approvals and their lines. */
 	boundaries: BoundariesMockControl;
 }
@@ -309,6 +313,8 @@ export function install(): void {
 	const transcript = transcriptMock(params);
 	// Passages to check: the same short sermon for every recording.
 	const passages = fakePassages();
+	const cues = fakeCues(transcript.host);
+	if (params.get('mockWording')) cues.control.wording = params.get('mockWording') as never;
 	const boundaries = boundariesMock({
 		status: async (id) =>
 			((await sermon.answer('project_view', { id })) as SermonView_Serialize).status
@@ -332,6 +338,7 @@ export function install(): void {
 		sermon: sermon.control,
 		workspace: workspace.control,
 		transcript: transcript.control,
+		cues: cues.control,
 		boundaries: boundaries.control
 	};
 	window.__ssMock = control;
@@ -717,6 +724,7 @@ export function install(): void {
 				const forTranscript = await transcript.answer(cmd, args);
 				if (forTranscript !== NOT_MINE) return forTranscript;
 				if (cmd.startsWith('passages_')) return passages.answer(cmd, args);
+				if (cmd.startsWith('cues_')) return cues.answer(cmd, args);
 				const forBoundaries = await boundaries.answer(cmd, args);
 				if (forBoundaries !== NOT_MINE) return forBoundaries;
 				throw new Error(`The mock core has no command ${cmd}`);
