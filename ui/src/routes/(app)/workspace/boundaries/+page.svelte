@@ -12,7 +12,10 @@
   - Boundary tools: choose the sermon from the service's lines, and the
     parts of the service.
   - Several sections, with names: add, rename, delete.
-  - Approve and continue, which says why when it cannot.
+  - Approve and continue, which says why when it cannot. With another
+    section still to check, that one is shown; once every section is
+    approved, the Transcript step opens at once, with focus on its heading
+    (it shows the transcript so far until the words are ready).
 
   Moving a boundary never throws a transcript away (1.1.1 cleared it,
   `cut_review.py:716`): the core keeps every line and, when the section is
@@ -37,7 +40,8 @@
 		type Bounds,
 		type Section as Part
 	} from '#lib/waveform/index.js';
-	import { workspace } from '#lib/workspace/workspace.svelte.js';
+	import { goto } from '$app/navigation';
+	import { focusHeading, workspace, workspaceHref } from '#lib/workspace/workspace.svelte.js';
 	import { BoundariesState } from './boundaries.svelte';
 	import CloseUp from './CloseUp.svelte';
 	import HeardTable from './HeardTable.svelte';
@@ -116,7 +120,16 @@
 		if (start !== startMs || end !== endMs) {
 			if (!(await ui.setBounds(start, end))) return;
 		}
-		if (await ui.approve()) player.pause();
+		if (!(await ui.approve())) return;
+		player.pause();
+		if (!ui.allApproved) return;
+		// Every section approved: on to Transcript at once. It shows the
+		// transcript so far until the words are ready. The view is read
+		// first, so the step is open when the page changes.
+		await workspace.load(id);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in workspaceHref
+		await goto(workspaceHref(id, 'transcript'), { reset: false });
+		await focusHeading('transcript-heading');
 	}
 
 	async function addSection() {

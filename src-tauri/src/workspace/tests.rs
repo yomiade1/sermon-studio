@@ -142,6 +142,23 @@ fn the_five_steps_follow_1_1_1() {
     let reason = steps(analysed)[3].locked.clone().unwrap();
     assert!(reason.starts_with("Check the boundaries first"), "{reason}");
 
+    // Approved, its transcript still being written: Transcript opens (and
+    // shows the transcript so far); Publish waits for the words.
+    let approved = Progress {
+        stage: Some(Stage::TranscribingSermon),
+        approved: true,
+        ..analysed
+    };
+    assert!(writing(approved));
+    assert!(!writing(analysed));
+    assert_eq!(locks(approved), [false, false, false, false, true]);
+    assert_eq!(next_page(approved), Some(Page::Transcript));
+    let reason = steps(approved)[4].locked.clone().unwrap();
+    assert!(
+        reason.starts_with("The transcript is being written"),
+        "{reason}"
+    );
+
     // Approved with a transcript to review.
     let review = Progress {
         stage: Some(Stage::AwaitingTextReview),
@@ -152,6 +169,7 @@ fn the_five_steps_follow_1_1_1() {
     assert_eq!(of(review), [Done, Done, Done, Current, ToDo]);
     assert_eq!(locks(review), [false; 5]);
     assert_eq!(next_page(review), Some(Page::Transcript));
+    assert!(!writing(review));
 
     // Reviewed, being made into files.
     let exporting = Progress {

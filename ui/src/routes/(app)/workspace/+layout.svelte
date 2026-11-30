@@ -13,6 +13,8 @@
     Transcript, Phase 4 Publish mount there), or, while the recording is
     processed, could not be processed or has not been, the workspace's own
     page (processing with Transcript so far, failure, Carry on, Start).
+    Once every section is approved and while its words are written, the
+    Transcript step shows them so far (`Writing`) in place of its page.
   - The side panel, behind a splitter: 1.1.1's five steps, and Check this
     recording's files. Its width and which parts are open are kept.
   - The player's transport bar (P3-01) mounts at the bottom.
@@ -54,10 +56,13 @@
 		pageDone,
 		pageFor,
 		pageOf,
+		focusHeading,
 		workspace,
 		workspaceHref,
+		writingHere,
 		type Page
 	} from '#lib/workspace/workspace.svelte.js';
+	import Writing from '#lib/workspace/Writing.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -74,6 +79,8 @@
 	const view = $derived(workspace.id === id ? workspace.view : null);
 	const job = $derived(activity.job(id));
 	const stateView = $derived(needsStateView(view, job !== undefined));
+	// The Transcript step while its words are written: the transcript so far.
+	const writing = $derived(writingHere(view, current));
 	const save = $derived(workspace.saveState(job !== undefined));
 	const layout = $derived(workspace.layout);
 	const where = $derived(current ? PAGE_NAMES[current] : view ? view.sermon.status : 'Sermon');
@@ -113,9 +120,23 @@
 		});
 	});
 
+	/**
+	 * When the words are ready, the Transcript page takes the place of the
+	 * transcript so far: focus, left on nothing, goes to its heading.
+	 */
+	let wasWriting = false;
+	$effect(() => {
+		const now = writing;
+		if (wasWriting && !now && current === 'transcript') {
+			const lost = document.activeElement === null || document.activeElement === document.body;
+			if (lost) void focusHeading('transcript-heading');
+		}
+		wasWriting = now;
+	});
+
 	/** Goes to the page to show when the address shows another. */
 	$effect(() => {
-		if (!view || stateView) return;
+		if (!view || (stateView && !writing)) return;
 		const wanted = current && lockedReason(view, current) === null ? current : pageFor(view, at);
 		if (wanted && wanted !== current) {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in workspaceHref
@@ -239,7 +260,7 @@
 				<div class="pad"><Note tone="problem">{workspace.problem}</Note></div>
 			{:else if !view}
 				<p class="pad hint" role="status">Opening the sermon…</p>
-			{:else if stateView}
+			{:else if stateView && !writing}
 				<StateView {id} {view} {job} queue={activity} />
 			{:else}
 				<div class="steps">
@@ -251,7 +272,11 @@
 						onlocked={(p: string) => show(p as Page)}
 					>
 						{#snippet panel()}
-							{@render children()}
+							{#if writing}
+								<Writing {id} {job} queue={activity} />
+							{:else}
+								{@render children()}
+							{/if}
 						{/snippet}
 					</Tabs>
 				</div>

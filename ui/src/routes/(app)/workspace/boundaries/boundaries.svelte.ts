@@ -183,9 +183,15 @@ export class BoundariesState {
 		});
 	}
 
+	/** Every section is approved: the page goes on to Transcript. */
+	get allApproved(): boolean {
+		return this.sections.length > 0 && this.sections.every((s) => s.approved);
+	}
+
 	/**
 	 * Approves the current section. Resolves with whether it was approved;
-	 * when not, `said` says why.
+	 * when not, `said` says why. With another section still to check, that
+	 * one is shown next; otherwise the page goes on to Transcript.
 	 */
 	approve(): Promise<boolean> {
 		const section = this.current;
@@ -203,7 +209,7 @@ export class BoundariesState {
 					tone: 'done',
 					text: next
 						? `${section.name} is approved. Its transcript is being written. Now check ${next.name}.`
-						: `${section.name} is approved. Its transcript is being written; it opens in Transcript when it is ready.`
+						: `${section.name} is approved. Opening the transcript.`
 				};
 				if (next) this.currentId = next.id;
 			}

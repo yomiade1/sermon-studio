@@ -81,6 +81,38 @@ export function pageFor(view: WorkspaceView | null, at?: string | null): Page | 
 	return view.next;
 }
 
+/**
+ * Whether the Transcript step shows the transcript being written (every
+ * section approved, the words not ready) in place of the Transcript page.
+ */
+export function writingHere(view: WorkspaceView | null, page: Page | null): boolean {
+	return (
+		page === 'transcript' &&
+		view !== null &&
+		view.writing &&
+		view.sermon.failure === null &&
+		!view.sermon.unfinished
+	);
+}
+
+/**
+ * Moves focus to the heading with id `id` once it is on the page (a few
+ * frames at most), making it focusable if it is not. Resolves with whether
+ * it was found.
+ */
+export async function focusHeading(id: string, frames = 30): Promise<boolean> {
+	for (let i = 0; i < frames; i++) {
+		const heading = document.getElementById(id);
+		if (heading) {
+			if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+			heading.focus();
+			return true;
+		}
+		await new Promise((done) => requestAnimationFrame(done));
+	}
+	return false;
+}
+
 /** Whether the workspace shows its own page (processing, failed, not processed) instead of a step. */
 export function needsStateView(view: WorkspaceView | null, processing: boolean): boolean {
 	if (!view) return true;

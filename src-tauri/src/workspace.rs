@@ -120,6 +120,10 @@ pub struct WorkspaceView {
     /// done now, or Publish once all are done. `None` until the service
     /// has been analysed: the workspace then shows the processing state.
     pub next: Option<Page>,
+    /// Every section's boundaries are approved and its transcript is
+    /// still being written: the Transcript step opens, and shows the
+    /// transcript so far until the words are ready.
+    pub writing: bool,
 }
 
 /// What the steps are worked out from.
@@ -138,6 +142,12 @@ pub(crate) struct Progress {
 
 const LOCK_PROCESS: &str = "Process the recording first.";
 const LOCK_BOUNDARIES: &str = "Check the boundaries first. The transcript is written after that.";
+const LOCK_WRITING: &str = "The transcript is being written. Publish opens when it is ready.";
+
+/// Every section approved, and no transcript for its boundaries yet.
+fn writing(p: Progress) -> bool {
+    p.approved && !p.transcript && p.stage != Some(Stage::Completed)
+}
 
 /// How many of the five steps are done (1.1.1 `steps_done`).
 fn steps_done(p: Progress) -> usize {
@@ -170,11 +180,9 @@ fn next_page(p: Progress) -> Option<Page> {
     if !p.approved {
         return Some(Page::Boundaries);
     }
-    if p.transcript {
-        return Some(Page::Transcript);
-    }
-    // Approved, and the transcript is still being written.
-    Some(Page::Boundaries)
+    // With a transcript, or approved with its transcript still being
+    // written: the Transcript step shows the transcript so far until then.
+    Some(Page::Transcript)
 }
 
 pub(crate) fn steps(p: Progress) -> Vec<Step> {
@@ -215,8 +223,10 @@ pub(crate) fn steps(p: Progress) -> Vec<Step> {
                 StepKey::PrepareAudio | StepKey::AnalyseService => None,
                 StepKey::Boundaries => (!p.analysed).then_some(LOCK_PROCESS),
                 StepKey::Transcript | StepKey::Publish => {
-                    if complete || p.transcript {
+                    if complete || p.transcript || (*key == StepKey::Transcript && writing(p)) {
                         None
+                    } else if writing(p) {
+                        Some(LOCK_WRITING)
                     } else if p.analysed {
                         Some(LOCK_BOUNDARIES)
                     } else {
@@ -267,6 +277,7 @@ pub(crate) fn open_view(reader: &Reader, id: &str) -> Result<WorkspaceView, Libr
         sermon,
         steps: steps(progress),
         next: next_page(progress),
+        writing: writing(progress),
     })
 }
 
