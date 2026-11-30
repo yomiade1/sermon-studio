@@ -1,27 +1,47 @@
 /**
  * Words around a boundary, for the close-ups, from the service's lines.
  *
- * The service's lines have times, and their words are spread evenly across
- * each line, so a word's time is a good guess, not exact: the close-up says
- * so, and Listen checks it.
+ * A service this build recognised has each word's true start and end, as
+ * recognition heard it. A service version 1.1.1 recognised kept no word
+ * times: there, its words are spread evenly across each line, so a word's
+ * time is a good guess, not exact. Each word says which it is, and the
+ * close-up says so when any shown is a guess.
  */
 import type { ServiceLine } from '#lib/bindings.js';
 
 export interface NearWord {
-	/** Where the word seems to start, from the start of the recording. */
+	/** Where the word starts, from the start of the recording. */
 	timeMs: number;
+	/** Where it ends. */
+	endMs: number;
 	text: string;
+	/** The times are recognition's own, not spread evenly across the line. */
+	exact: boolean;
 	/** Unique on the page: line and word. */
 	key: string;
 }
 
-/** Each word of `line`, with a time spread evenly across the line. */
+/**
+ * Each word of `line`: with its true times when recognition kept them,
+ * otherwise spread evenly across the line.
+ */
 export function lineWords(line: ServiceLine, index: number): NearWord[] {
+	if (line.words.length > 0) {
+		return line.words.map((w, i) => ({
+			timeMs: w.startMs,
+			endMs: Math.max(w.startMs, w.endMs),
+			text: w.text,
+			exact: true,
+			key: `${index}.${i}`
+		}));
+	}
 	const words = line.text.split(/\s+/).filter(Boolean);
 	const step = (line.endMs - line.startMs) / Math.max(1, words.length);
 	return words.map((text, i) => ({
 		timeMs: Math.round(line.startMs + i * step),
+		endMs: Math.round(line.startMs + (i + 1) * step),
 		text,
+		exact: false,
 		key: `${index}.${i}`
 	}));
 }
@@ -40,14 +60,15 @@ function firstEndingAfter(lines: readonly ServiceLine[], ms: number): number {
 
 /**
  * Up to `each` words before `atMs` and `each` from it on, within `spanMs`
- * either side: what a close-up shows.
+ * either side: what a close-up shows. `exact` is whether every word shown
+ * has its true times.
  */
 export function wordsNear(
 	lines: readonly ServiceLine[],
 	atMs: number,
 	each = 12,
 	spanMs = 40_000
-): { before: NearWord[]; after: NearWord[] } {
+): { before: NearWord[]; after: NearWord[]; exact: boolean } {
 	const from = firstEndingAfter(lines, atMs - spanMs);
 	const before: NearWord[] = [];
 	const after: NearWord[] = [];
@@ -58,7 +79,12 @@ export function wordsNear(
 		}
 		if (after.length >= each) break;
 	}
-	return { before: before.slice(-each), after: after.slice(0, each) };
+	const shown = [...before.slice(-each), ...after.slice(0, each)];
+	return {
+		before: before.slice(-each),
+		after: after.slice(0, each),
+		exact: shown.every((w) => w.exact)
+	};
 }
 
 function shorten(text: string, last: boolean, most = 8): string {

@@ -519,6 +519,15 @@ pub fn saved_chunks(record: &Value, legacy_origin: Millis, range: Span) -> Vec<C
     out
 }
 
+/// The service's words with their times, read from a `service/chunks`
+/// receipt over a recording of `duration` and joined as recognition joins
+/// them. Lines from 1.1.1 chunks have no word times and give no words.
+#[must_use]
+pub fn service_words(record: &Value, duration: Millis) -> Vec<Word> {
+    let chunks = saved_chunks(record, Millis::ZERO, Span::new(Millis::ZERO, duration));
+    join(&chunks).into_iter().flat_map(|s| s.words).collect()
+}
+
 fn legacy_raw_chunk(raw: &Value, origin: Millis, range: Span) -> Option<Entry> {
     let at = |key: &str| {
         let secs = raw.get(key)?.as_f64()?;
@@ -1015,6 +1024,47 @@ mod tests {
             .collect();
         assert_eq!(words, [" amen", " amen", " amen", " again", " then"]);
         assert_eq!(out[1].text, " amen again then");
+    }
+
+    #[test]
+    fn service_words_are_read_from_the_receipt_with_their_times() {
+        let chunk = Chunk {
+            span: Span::new(t(0), t(10_000)),
+            window: Span::new(t(0), t(10_000)),
+            provenance: Provenance::Verified,
+            segments: vec![segment(vec![
+                word(1_000, 1_400, " Grace"),
+                word(1_500, 2_300, " abounds."),
+            ])],
+        };
+        let mut record = Object::new();
+        record.insert("chunks", Value::Array(vec![entry_value(&chunk).unwrap()]));
+        let words = service_words(&Value::Object(record), t(10_000));
+        assert_eq!(
+            words,
+            [
+                word(1_000, 1_400, " Grace"),
+                word(1_500, 2_300, " abounds.")
+            ]
+        );
+
+        // A 1.1.1 chunk: lines in seconds, no word times.
+        let segments =
+            json::parse(r#"[{"start": 1.0, "end": 2.3, "text": " Grace abounds."}]"#).unwrap();
+        let mut old = Object::new();
+        old.insert("start", 0.0);
+        old.insert("end", 10.0);
+        old.insert("digest", json::fingerprint(&segments).unwrap());
+        old.insert("segments", segments);
+        let mut legacy = Object::new();
+        legacy.insert("chunks", Value::Array(vec![Value::Object(old)]));
+        let legacy = Value::Object(legacy);
+        assert_eq!(
+            saved_chunks(&legacy, t(0), Span::new(t(0), t(10_000))).len(),
+            1
+        );
+        assert!(service_words(&legacy, t(10_000)).is_empty());
+        assert!(service_words(&Value::Null, t(10_000)).is_empty());
     }
 
     #[test]

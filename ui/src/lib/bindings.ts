@@ -786,6 +786,14 @@ export type HeardCue = {
 	text: string,
 };
 
+/**  A word heard in the service, with its times as recognition heard it. */
+export type HeardWord = {
+	startMs: number,
+	endMs: number,
+	/**  The word, without the white space around it. */
+	text: string,
+};
+
 /**  What Undo and Redo would do now. */
 export type History = History_Serialize | History_Deserialize;
 
@@ -1867,6 +1875,11 @@ export type ServiceLine = {
 	startMs: number,
 	endMs: number,
 	text: string,
+	/**
+	 *  Its words with their true times, in order. Empty when the line has
+	 *  none: version 1.1.1 kept no word times.
+	 */
+	words: HeardWord[],
 };
 
 /**  Every setting the interface uses. */
@@ -2143,6 +2156,12 @@ export type WorkspaceView_Deserialize = {
 	 *  has been analysed: the workspace then shows the processing state.
 	 */
 	next?: Page | null,
+	/**
+	 *  Every section's boundaries are approved and its transcript is
+	 *  still being written: the Transcript step opens, and shows the
+	 *  transcript so far until the words are ready.
+	 */
+	writing: boolean,
 };
 
 /**  A sermon, as the workspace shows it. */
@@ -2157,6 +2176,12 @@ export type WorkspaceView_Serialize = {
 	 *  has been analysed: the workspace then shows the processing state.
 	 */
 	next: Page | null,
+	/**
+	 *  Every section's boundaries are approved and its transcript is
+	 *  still being written: the Transcript step opens, and shows the
+	 *  transcript so far until the words are ready.
+	 */
+	writing: boolean,
 };
 
 /* Tauri Specta runtime */
