@@ -7,6 +7,11 @@
 const COMMANDS: &[&str] = &[
     "app_ready",
     "boundaries_open",
+    "cues_act",
+    "cues_suggest",
+    "cues_suggest_stop",
+    "cues_tidy",
+    "cues_view",
     "cut_add",
     "cut_approve",
     "cut_delete",

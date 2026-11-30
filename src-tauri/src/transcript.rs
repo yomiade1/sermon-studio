@@ -472,6 +472,15 @@ impl Transcripts {
     }
 }
 
+/// What Undo and Redo would do now (also for Lines and timings).
+///
+/// # Errors
+///
+/// Store errors.
+pub(crate) fn history_of(editor: &Editor) -> Result<History, LibraryError> {
+    history(editor)
+}
+
 fn history(editor: &Editor) -> Result<History, LibraryError> {
     let state = editor.undo_state()?;
     Ok(History {
@@ -890,7 +899,9 @@ pub async fn transcript_replace_all(
         .await
 }
 
-/// The Readable paragraphs, made from the lines as they are now.
+/// The Readable paragraphs, made from the lines as they are now, with each
+/// wording suggestion a person used in place and 1.1.1's hand-shaped
+/// paragraphs kept until Tidy paragraphs.
 ///
 /// # Errors
 ///
@@ -908,8 +919,9 @@ pub async fn transcript_readable(
             let session = transcripts.session(store, i64::from(cut))?;
             let session = lock(&session);
             let transcript = session.editor.transcript();
-            transcript
-                .readable()
+            session
+                .editor
+                .readable_view()?
                 .paragraphs
                 .into_iter()
                 .map(|p| {
