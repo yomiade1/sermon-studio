@@ -182,6 +182,11 @@ test('Tidy paragraphs, and no wording suggestions', async ({ page }) => {
 		page.getByText('The paragraphs are made from the lines. There is nothing to tidy.')
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Undo Tidy paragraphs' })).toBeEnabled();
-	// 1.1.1's Suggest tidier wording was dropped.
-	await expect(page.getByText(/tidier wording/i)).toHaveCount(0);
+	// 1.1.1's Suggest tidier wording was dropped. (Passages to check still
+	// lists the suggestions an imported 1.1.1 sermon has.)
+	const panel = page.getByRole('region', { name: 'Lines and timings' });
+	await expect(panel.getByRole('button', { name: 'Tidy paragraphs' })).toHaveCount(0);
+	await expect(panel.getByRole('heading', { name: 'Readable paragraphs' })).toBeVisible();
+	await expect(panel.getByText(/wording/i)).toHaveCount(0);
+	await expect(panel.getByRole('button', { name: /suggest/i })).toHaveCount(0);
 });
