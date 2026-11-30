@@ -455,7 +455,14 @@ fn approving_starts_the_job_that_writes_the_transcript() {
         .project_record(&id)
         .unwrap()
         .unwrap();
-    assert!(record.requested, "the job was asked for");
+    // The test library has no recording, so the job that approving starts
+    // can run and fail at once, which clears the request. Either the request
+    // is still waiting, or the job has run and said why it stopped.
+    let reader = store(&app).store().reader().unwrap();
+    assert!(
+        record.requested || reader.error_message(&id).unwrap().is_some(),
+        "the job was asked for"
+    );
     // The workspace now opens at Transcript, which shows the transcript so
     // far while the words are written.
     let view = invoke(&main, "workspace_open", json!({ "id": id })).unwrap();
