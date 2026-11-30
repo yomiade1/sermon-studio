@@ -5,8 +5,11 @@
 	const KEYS: [string[], string][] = [
 		[['Ctrl', 'K'], 'Search sermons and commands'],
 		[['Ctrl', 'O'], 'Import a service'],
-		[['F6'], 'Move between the top bar, the sidebar and the page'],
+		[['F6'], 'Move between the top bar, the sidebar, the page and the player'],
 		[['Shift', 'F6'], 'Move back the other way'],
+		[['Ctrl', 'Space'], 'Play or pause the recording, even while typing'],
+		[['Ctrl', '←'], 'Go back 10 seconds in the recording'],
+		[['Ctrl', '→'], 'Go forward 10 seconds in the recording'],
 		[['↑', '↓'], 'Move up and down the list of sermons'],
 		[['Ctrl', 'Home'], 'Go to the first sermon in the list'],
 		[['Ctrl', 'End'], 'Go to the last sermon in the list'],
