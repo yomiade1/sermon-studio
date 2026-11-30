@@ -330,7 +330,10 @@ fn the_job_line_and_choices_survive_closing_and_are_not_logged() {
             speed: "faster".into(),
         })
     );
-    assert_eq!(reader.project_record(PROJECT).unwrap().unwrap().choice, None);
+    assert_eq!(
+        reader.project_record(PROJECT).unwrap().unwrap().choice,
+        None
+    );
 
     // Done or paused: out of the line; asked again, at the back.
     apply(&store, request(other, false)).unwrap();
@@ -341,7 +344,14 @@ fn the_job_line_and_choices_survive_closing_and_are_not_logged() {
         [PROJECT.to_owned(), other.to_owned()]
     );
     // The choice stays for the next run.
-    assert!(reader.project_record(other).unwrap().unwrap().choice.is_some());
+    assert!(
+        reader
+            .project_record(other)
+            .unwrap()
+            .unwrap()
+            .choice
+            .is_some()
+    );
     assert!(reader.changes(other, 0, 10).unwrap().is_empty());
     assert!(matches!(
         apply(&store, request("nobody", true)),

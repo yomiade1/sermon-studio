@@ -15,8 +15,9 @@
 //!   moment, a recording still being copied) is tried again after a pause
 //!   that doubles each time ([`Backoff`]).
 //! - **Closing.** [`Queue::shutdown`] stops every job as
-//!   [`StopReason::Shutdown`]: its stage stays as it was, so the next start
-//!   finds it and carries on ([`Runner::waiting`] keeps the queue order).
+//!   [`StopReason::Shutdown`]: its stage stays as it was, and so does the
+//!   request [`Runner::queued`] saved, so the next start finds it and
+//!   carries on.
 //! - **Events.** Every change is sent to the [`Observer`] as a [`JobEvent`]
 //!   whose `sequence` is one more than the last, in the order the changes
 //!   happened, so a missed event shows as a gap. Progress goes only to
@@ -292,6 +293,10 @@ pub trait Runner: Send + Sync + 'static {
     /// [`RunError::Stopped`] when stopped, or why it failed.
     fn run(&self, job: &JobContext<'_>) -> Result<Stage, RunError>;
 
+    /// A job was queued (started or resumed), so the request can be kept
+    /// for the next start.
+    fn queued(&self, _project: &str) {}
+
     /// A job was paused, stopped or interrupted by closing; also called
     /// for a waiting job that is paused or stopped.
     fn stopped(&self, _project: &str, _reason: StopReason) {}
@@ -299,9 +304,8 @@ pub trait Runner: Send + Sync + 'static {
     /// A job failed, after any retries.
     fn failed(&self, _project: &str, _error: &JobError) {}
 
-    /// The recordings waiting to run, in order, each time that changes,
-    /// so the order can be kept for the next start.
-    fn waiting(&self, _projects: &[String]) {}
+    /// A job finished, reaching `stage`.
+    fn finished(&self, _project: &str, _stage: Stage) {}
 }
 
 /// What happened to a job.
@@ -436,6 +440,8 @@ struct Entry {
     attempt: u32,
     /// The order it was started in, so the status lists jobs that way.
     order: u64,
+    /// Started again while it was stopping: queue it once it has stopped.
+    requeue: bool,
 }
 
 #[derive(Default)]
@@ -455,14 +461,6 @@ impl State {
             Lane::Recognition => &mut self.recognition,
             Lane::Light => &mut self.light,
         }
-    }
-
-    fn waiting(&self) -> Vec<String> {
-        self.recognition
-            .iter()
-            .chain(self.light.iter())
-            .cloned()
-            .collect()
     }
 }
 
@@ -490,12 +488,6 @@ impl Shared {
             project: project.to_owned(),
             kind,
         });
-    }
-
-    fn save_waiting(&self, state: &State) {
-        if !state.closing {
-            self.runner.waiting(&state.waiting());
-        }
     }
 }
 
@@ -570,7 +562,8 @@ impl Queue {
     }
 
     /// Queues `project`, and only it. A paused job is resumed. Starting a
-    /// job that is already waiting or running changes nothing.
+    /// job that is already waiting or running changes nothing; one that is
+    /// still stopping after a pause or stop is queued again once it has.
     ///
     /// # Errors
     ///
@@ -580,9 +573,13 @@ impl Queue {
         if state.closing {
             return Err(QueueError::Closing);
         }
-        match state.jobs.get(project).map(|e| e.state) {
-            Some(JobState::Waiting | JobState::Running) => return Ok(Started::Already),
-            Some(JobState::Paused) => {}
+        match state.jobs.get_mut(project) {
+            Some(entry) if entry.state == JobState::Running && entry.cancel.is_stopped() => {
+                entry.requeue = true;
+                return Ok(Started::Queued);
+            }
+            Some(entry) if entry.state != JobState::Paused => return Ok(Started::Already),
+            Some(_) => {}
             None => {
                 let lane = self.shared.runner.lane(project);
                 state.started += 1;
@@ -596,14 +593,17 @@ impl Queue {
                         progress: None,
                         attempt: 0,
                         order,
+                        requeue: false,
                     },
                 );
             }
         }
-        self.queue_paused(&mut state, project);
+        self.shared.queue_paused(&mut state, project);
         Ok(Started::Queued)
     }
+}
 
+impl Shared {
     /// Moves a paused entry to the back of its lane.
     fn queue_paused(&self, state: &mut State, project: &str) {
         let Some(entry) = state.jobs.get_mut(project) else {
@@ -611,13 +611,16 @@ impl Queue {
         };
         entry.state = JobState::Waiting;
         entry.cancel = JobCancel::new();
+        entry.requeue = false;
         let lane = entry.lane;
         state.lane_mut(lane).push_back(project.to_owned());
-        self.shared.emit(state, project, JobEventKind::Queued);
-        self.shared.save_waiting(state);
-        self.shared.work.notify_all();
+        self.runner.queued(project);
+        self.emit(state, project, JobEventKind::Queued);
+        self.work.notify_all();
     }
+}
 
+impl Queue {
     /// Pauses `project`: a waiting job leaves its lane, a running job stops
     /// at its next checkpoint, keeping what it finished.
     ///
@@ -633,6 +636,9 @@ impl Queue {
             JobState::Paused => Ok(()),
             JobState::Running => {
                 entry.cancel.stop(StopReason::Pause);
+                if let Some(entry) = state.jobs.get_mut(project) {
+                    entry.requeue = false;
+                }
                 Ok(())
             }
             JobState::Waiting => {
@@ -643,7 +649,6 @@ impl Queue {
                 }
                 self.shared.runner.stopped(project, StopReason::Pause);
                 self.shared.emit(&mut state, project, JobEventKind::Paused);
-                self.shared.save_waiting(&state);
                 Ok(())
             }
         }
@@ -673,6 +678,9 @@ impl Queue {
         match entry.state {
             JobState::Running => {
                 entry.cancel.stop(StopReason::Cancel);
+                if let Some(entry) = state.jobs.get_mut(project) {
+                    entry.requeue = false;
+                }
                 Ok(())
             }
             JobState::Waiting | JobState::Paused => {
@@ -682,7 +690,6 @@ impl Queue {
                 self.shared.runner.stopped(project, StopReason::Cancel);
                 self.shared
                     .emit(&mut state, project, JobEventKind::Cancelled);
-                self.shared.save_waiting(&state);
                 Ok(())
             }
         }
@@ -762,7 +769,12 @@ impl Drop for Queue {
 }
 
 /// One worker: takes the next job in its lane and runs it, until closing.
+/// Recognition runs below normal priority (PLAN section 3.3), so editing
+/// stays quick while it works.
 fn worker(shared: Arc<Shared>, lane: Lane) {
+    if lane == Lane::Recognition && !ss_speech::threads::lower_current_thread_priority() {
+        tracing::debug!("the recognition worker kept normal priority");
+    }
     while let Some((project, cancel)) = next_job(&shared, lane) {
         let outcome = run_with_retry(&shared, &project, &cancel);
         finish(&shared, &project, outcome);
@@ -787,7 +799,6 @@ fn next_job(shared: &Shared, lane: Lane) -> Option<(String, JobCancel)> {
             entry.progress = None;
             let cancel = entry.cancel.clone();
             shared.emit(&mut state, &project, JobEventKind::Started { attempt: 1 });
-            shared.save_waiting(&state);
             return Some((project, cancel));
         }
         state = shared
@@ -887,24 +898,32 @@ fn finish(shared: &Shared, project: &str, outcome: Outcome) {
     match outcome {
         Outcome::Finished(stage) => {
             state.jobs.remove(project);
+            shared.runner.finished(project, stage);
             shared.emit(&mut state, project, JobEventKind::Finished { stage });
         }
-        Outcome::Stopped(StopReason::Pause) => {
+        Outcome::Stopped(reason @ (StopReason::Pause | StopReason::Cancel)) => {
+            let requeue = !state.closing && state.jobs.get(project).is_some_and(|e| e.requeue);
             if let Some(entry) = state.jobs.get_mut(project) {
                 entry.state = JobState::Paused;
             }
-            shared.runner.stopped(project, StopReason::Pause);
-            shared.emit(&mut state, project, JobEventKind::Paused);
-        }
-        Outcome::Stopped(reason) => {
-            state.jobs.remove(project);
             shared.runner.stopped(project, reason);
             let kind = if reason == StopReason::Cancel {
                 JobEventKind::Cancelled
             } else {
-                JobEventKind::Interrupted
+                JobEventKind::Paused
             };
             shared.emit(&mut state, project, kind);
+            if requeue {
+                // Started again while it was stopping.
+                shared.queue_paused(&mut state, project);
+            } else if reason == StopReason::Cancel {
+                state.jobs.remove(project);
+            }
+        }
+        Outcome::Stopped(StopReason::Shutdown) => {
+            state.jobs.remove(project);
+            shared.runner.stopped(project, StopReason::Shutdown);
+            shared.emit(&mut state, project, JobEventKind::Interrupted);
         }
         Outcome::Failed(error) => {
             state.jobs.remove(project);

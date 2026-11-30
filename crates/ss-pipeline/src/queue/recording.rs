@@ -18,6 +18,11 @@
 //! (which is only read); 1.1.1's finished recognition is kept, because the
 //! same original gives the same working audio.
 //!
+//! **What is kept between runs.** A started recording keeps its place in
+//! line in the store ([`Change::RequestJob`]) until it finishes, fails or
+//! is paused or stopped, so [`to_resume`] finds it at the next start; how
+//! to recognise it ([`Change::SetJobChoice`]) is kept for every run.
+//!
 //! The media and speech parts are traits ([`Media`], [`Speech`]) so the
 //! queue can be tested with a scripted recognizer and no FFmpeg.
 
@@ -27,15 +32,15 @@ use std::sync::Arc;
 use ss_core::json::{self, Object, Value};
 use ss_core::{Millis, Stage};
 use ss_media::hash::{CacheError, HashCache, HashKey};
-use ss_media::{Ffmpeg, Watchdog};
+use ss_media::{Ffmpeg, MediaError, Watchdog};
 use ss_speech::models::PinnedModel;
 use ss_speech::{
     CancelFlag, Device, LoadOptions, ModelCache, Progress as SpeechProgress, Recognizer,
     SampleRange, Segment, SpeechError, TranscribeOptions, Transcript,
 };
 use ss_store::{
-    Change, CutState, Durability, Line, NewCut, ProjectRecord, RecognisedCue, RecognisedWord,
-    Store, StoreError,
+    Change, CutState, Durability, JobChoice, Line, NewCut, ProjectRecord, Reader, RecognisedCue,
+    RecognisedWord, Store, StoreError,
 };
 
 use crate::checkpoints::{CheckpointStore, StoreCheckpoints, first_artifact_sha256};
@@ -47,8 +52,90 @@ use crate::stages::{
     ServiceAudio, WorkingAudioFile, keys,
 };
 
-/// The settings key the waiting jobs are kept under between runs.
-pub const WAITING_KEY: &str = "job_queue";
+/// The settings key of the usual language, as 1.1.1 keeps it.
+pub const LANGUAGE_SETTING: &str = "language";
+
+/// How fast or how carefully to recognise, as chosen on import or in the
+/// settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Speed {
+    Faster,
+    #[default]
+    Balanced,
+    MostAccurate,
+}
+
+impl Speed {
+    /// The name kept in the store.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Faster => "faster",
+            Self::Balanced => "balanced",
+            Self::MostAccurate => "mostAccurate",
+        }
+    }
+
+    /// The speed a stored name means; anything else is [`Speed::Balanced`].
+    #[must_use]
+    pub fn parse(name: &str) -> Self {
+        match name {
+            "faster" => Self::Faster,
+            "mostAccurate" => Self::MostAccurate,
+            _ => Self::Balanced,
+        }
+    }
+
+    /// Beam search width: one beam (greedy) is fastest; 1.1.1 used 5.
+    #[must_use]
+    pub fn beam_size(self) -> u8 {
+        match self {
+            Self::Faster => 1,
+            Self::Balanced => 5,
+            Self::MostAccurate => 8,
+        }
+    }
+}
+
+/// How to recognise `record`: as chosen for it, or else the usual
+/// language at [`Speed::Balanced`].
+///
+/// # Errors
+///
+/// The settings could not be read.
+pub fn options_for(reader: &Reader, record: &ProjectRecord) -> Result<TranscribeOptions, JobError> {
+    let choice = match &record.choice {
+        Some(choice) => choice.clone(),
+        None => JobChoice {
+            language: reader
+                .setting(LANGUAGE_SETTING)
+                .map_err(store_error)?
+                .as_ref()
+                .and_then(Value::as_str)
+                .filter(|l| !l.trim().is_empty())
+                .unwrap_or("en")
+                .to_owned(),
+            speed: Speed::Balanced.as_str().to_owned(),
+        },
+    };
+    Ok(TranscribeOptions {
+        language: choice.language,
+        beam_size: Speed::parse(&choice.speed).beam_size(),
+        ..TranscribeOptions::default()
+    })
+}
+
+/// An open library. The app keeps its store with other things it opens,
+/// so this is a trait rather than the [`Store`] itself.
+pub trait StoreRef: Send + Sync {
+    fn store(&self) -> &Store;
+}
+
+impl StoreRef for Store {
+    fn store(&self) -> &Store {
+        self
+    }
+}
 
 /// Where the library is. The app's library opens in the background and
 /// closes before the app ends, so it is asked for on each run.
@@ -58,12 +145,12 @@ pub trait StoreSource: Send + Sync + 'static {
     /// # Errors
     ///
     /// The library is not open.
-    fn store(&self) -> Result<Arc<Store>, JobError>;
+    fn open(&self) -> Result<Arc<dyn StoreRef>, JobError>;
 }
 
 impl StoreSource for Arc<Store> {
-    fn store(&self) -> Result<Arc<Store>, JobError> {
-        Ok(Arc::clone(self))
+    fn open(&self) -> Result<Arc<dyn StoreRef>, JobError> {
+        Ok(Arc::clone(self) as Arc<dyn StoreRef>)
     }
 }
 
@@ -94,7 +181,7 @@ pub trait Media: Send + Sync + 'static {
     -> Box<dyn AudioSource + 'a>;
 }
 
-/// The loaded speech engine and its settings.
+/// The loaded speech engine.
 pub trait Speech: Send + Sync + 'static {
     /// Runs `work` with the engine, loading it first if it is not loaded.
     /// Only one recognition runs at a time.
@@ -104,7 +191,7 @@ pub trait Speech: Send + Sync + 'static {
     /// The engine could not be loaded, or `work`'s error.
     fn with_recognizer(
         &self,
-        work: &mut dyn FnMut(&mut dyn Recognizer, &TranscribeOptions) -> Result<(), PipelineError>,
+        work: &mut dyn FnMut(&mut dyn Recognizer) -> Result<(), PipelineError>,
     ) -> Result<(), PipelineError>;
 }
 
@@ -308,12 +395,14 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
 
     fn process(&self, job: &JobContext<'_>) -> Result<Stage, RunError> {
         let id = job.project;
-        let store = self.library.store()?;
+        let library = self.library.open()?;
+        let store = library.store();
         let reader = store.reader().map_err(store_error)?;
         let record = reader
             .project_record(id)
             .map_err(store_error)?
             .ok_or_else(|| JobError::lasting("This recording is no longer in the library."))?;
+        let options = options_for(&reader, &record)?;
         let reporter = job.reporter();
         let progress = move |stage: Stage, fraction: Option<f64>, eta| {
             reporter(JobProgress {
@@ -324,10 +413,10 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
         };
 
         // The original, wherever it is now, and the folder for new files.
-        self.set_stage(&store, id, Stage::PreparingAudio)?;
+        self.set_stage(store, id, Stage::PreparingAudio)?;
         progress(Stage::PreparingAudio, None, None);
         let located = relink::locate(
-            &store,
+            store,
             &reader,
             &record,
             &self.layout.search,
@@ -336,7 +425,7 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
         if job.cancel.is_stopped() {
             return Err(RunError::Stopped);
         }
-        let folder = self.work_folder(&store, &record)?;
+        let folder = self.work_folder(store, &record)?;
         let files = ProjectFiles {
             folder,
             source: located.path.clone(),
@@ -353,9 +442,9 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
                 o.insert("mtime_ns", located.mtime_ns);
                 Value::Object(o)
             });
-        let mut checkpoints = StoreCheckpoints::new(&store, id)?;
+        let mut checkpoints = StoreCheckpoints::new(store, id)?;
         let audio = self.media.working_audio(
-            &store,
+            store,
             &mut checkpoints,
             &files,
             &located,
@@ -366,7 +455,7 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
         )?;
         if record.duration_ms != Some(audio.duration.as_millis()) {
             apply(
-                &store,
+                store,
                 Change::SetDuration {
                     project: id.to_owned(),
                     duration_ms: audio.duration.as_millis(),
@@ -375,7 +464,7 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
         }
 
         // The service, recognised once.
-        self.set_stage(&store, id, Stage::AnalyzingService)?;
+        self.set_stage(store, id, Stage::AnalyzingService)?;
         progress(Stage::AnalyzingService, Some(0.0), None);
         let existing = if record.service_analysis_complete {
             Some(segments_of(&reader.service_lines(id).map_err(store_error)?))
@@ -390,9 +479,9 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
                 progress(Stage::AnalyzingService, Some(p.fraction), p.eta);
             })
         };
-        self.speech.with_recognizer(&mut |recognizer, options| {
+        self.speech.with_recognizer(&mut |recognizer| {
             let mut recognizer = DynRecognizer(recognizer);
-            let inputs = stages::recognition_inputs(recognizer.model(), options);
+            let inputs = stages::recognition_inputs(recognizer.model(), &options);
             service = Some(stages::transcribe_service(
                 &mut checkpoints,
                 &files,
@@ -400,7 +489,7 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
                 source.as_mut(),
                 Recognition {
                     recognizer: &mut recognizer,
-                    options,
+                    options: &options,
                     inputs,
                 },
                 existing.as_deref(),
@@ -410,9 +499,11 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
             Ok(())
         })?;
         let service = service.ok_or(PipelineError::ServiceNotRecognised)?;
-        if !service.reused {
+        // Saved again after a run that stopped between its receipt and
+        // its lines.
+        if !service.reused || !record.service_analysis_complete {
             apply(
-                &store,
+                store,
                 Change::SetServiceLines {
                     project: id.to_owned(),
                     lines: lines_of(&service.segments),
@@ -422,12 +513,12 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
         }
 
         // Where the sermon is.
-        self.set_stage(&store, id, Stage::ProposingCuts)?;
+        self.set_stage(store, id, Stage::ProposingCuts)?;
         progress(Stage::ProposingCuts, None, None);
         let proposals =
             stages::propose_boundaries(&mut checkpoints, &service.segments, audio.duration)?;
         apply(
-            &store,
+            store,
             Change::SetProposals {
                 project: id.to_owned(),
                 proposals: json::to_value(&proposals).map_err(PipelineError::from)?,
@@ -441,7 +532,7 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
             if job.cancel.is_stopped() {
                 return Err(RunError::Stopped);
             }
-            self.set_stage(&store, id, Stage::TranscribingSermon)?;
+            self.set_stage(store, id, Stage::TranscribingSermon)?;
             progress(Stage::TranscribingSermon, Some(0.0), None);
             let input = CutInput {
                 id: cut.id.clone(),
@@ -459,9 +550,9 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
                 })
             };
             let mut outcome = None;
-            self.speech.with_recognizer(&mut |recognizer, options| {
+            let ran = self.speech.with_recognizer(&mut |recognizer| {
                 let mut recognizer = DynRecognizer(recognizer);
-                let inputs = stages::recognition_inputs(recognizer.model(), options);
+                let inputs = stages::recognition_inputs(recognizer.model(), &options);
                 outcome = Some(stages::sermon_transcript(
                     &mut checkpoints,
                     &input,
@@ -469,14 +560,24 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
                     source.as_mut(),
                     Recognition {
                         recognizer: &mut recognizer,
-                        options,
+                        options: &options,
                         inputs,
                     },
                     &report,
                     job.cancel.speech(),
                 )?);
                 Ok(())
-            })?;
+            });
+            match ran {
+                Ok(()) => {}
+                // A person edited this sermon's text and then moved its
+                // boundaries: the edit stays, and the other sermons go on.
+                Err(PipelineError::EditedTextOtherBounds) => {
+                    tracing::info!("an edited sermon's boundaries moved; its text is kept");
+                    continue;
+                }
+                Err(other) => return Err(other.into()),
+            }
             if let Some(SermonOutcome::New(transcript)) = outcome {
                 match store.apply(
                     vec![Change::SetCutTranscript {
@@ -507,14 +608,16 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
         } else {
             Stage::AwaitingCutApproval
         };
-        self.set_stage(&store, id, reached)?;
+        self.set_stage(store, id, reached)?;
         Ok(reached)
     }
 
-    /// Saves `stage` with the stage to carry on from.
+    /// Saves `stage` with the stage to carry on from, and takes the
+    /// recording out of the line.
     fn record_stop(&self, project: &str, stage: Stage, error: Option<&JobError>) {
         let saved = (|| {
-            let store = self.library.store()?;
+            let library = self.library.open()?;
+            let store = library.store();
             let reader = store.reader().map_err(store_error)?;
             let Some(record) = reader.project_record(project).map_err(store_error)? else {
                 return Ok(());
@@ -523,19 +626,58 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
                 Stage::Paused | Stage::Cancelled | Stage::Failed => record.resume_stage,
                 other => Some(other),
             };
-            apply(
-                &store,
-                Change::SetJobStage {
-                    project: project.to_owned(),
-                    stage,
-                    resume_stage: resume,
-                    error_message: error.map(|e| e.message.clone()),
-                },
-            )
+            store
+                .apply(
+                    vec![
+                        Change::SetJobStage {
+                            project: project.to_owned(),
+                            stage,
+                            resume_stage: resume,
+                            error_message: error.map(|e| e.message.clone()),
+                        },
+                        Change::RequestJob {
+                            project: project.to_owned(),
+                            requested: false,
+                        },
+                    ],
+                    Durability::Normal,
+                )
+                .map(|_| ())
+                .map_err(store_error)
         })();
         if let Err(error) = saved {
             tracing::warn!(%error, "where processing stopped could not be saved");
         }
+    }
+
+    /// Keeps the request, and takes a stopped recording back to the stage
+    /// it stopped at, so its row no longer says it is paused or failed.
+    fn record_queued(&self, project: &str) -> Result<(), JobError> {
+        let library = self.library.open()?;
+        let store = library.store();
+        let reader = store.reader().map_err(store_error)?;
+        let Some(record) = reader.project_record(project).map_err(store_error)? else {
+            return Ok(());
+        };
+        let mut changes = vec![Change::RequestJob {
+            project: project.to_owned(),
+            requested: true,
+        }];
+        if matches!(
+            record.stage,
+            Stage::Paused | Stage::Cancelled | Stage::Failed
+        ) {
+            changes.push(Change::SetJobStage {
+                project: project.to_owned(),
+                stage: record.resume_stage.unwrap_or(Stage::Queued),
+                resume_stage: record.resume_stage,
+                error_message: None,
+            });
+        }
+        store
+            .apply(changes, Durability::Normal)
+            .map(|_| ())
+            .map_err(store_error)
     }
 }
 
@@ -546,6 +688,12 @@ impl<M: Media, S: Speech> Runner for RecordingRunner<M, S> {
             return Err(RunError::Stopped);
         }
         result
+    }
+
+    fn queued(&self, project: &str) {
+        if let Err(error) = self.record_queued(project) {
+            tracing::warn!(%error, "a started recording could not be saved as started");
+        }
     }
 
     fn stopped(&self, project: &str, reason: StopReason) {
@@ -561,48 +709,32 @@ impl<M: Media, S: Speech> Runner for RecordingRunner<M, S> {
         self.record_stop(project, Stage::Failed, Some(error));
     }
 
-    fn waiting(&self, projects: &[String]) {
-        let saved = self.library.store().and_then(|store| {
+    fn finished(&self, project: &str, _stage: Stage) {
+        let saved = self.library.open().and_then(|library| {
             apply(
-                &store,
-                Change::SetSetting {
-                    key: WAITING_KEY.into(),
-                    value: Value::Array(projects.iter().map(|p| Value::from(p.as_str())).collect()),
+                library.store(),
+                Change::RequestJob {
+                    project: project.to_owned(),
+                    requested: false,
                 },
             )
         });
         if let Err(error) = saved {
-            tracing::warn!(%error, "the waiting recordings could not be saved");
+            tracing::warn!(%error, "a finished recording could not be taken out of the line");
         }
     }
 }
 
-/// The recordings to carry on with at start-up, in order: those that were
-/// running when the app closed (their stage is a working one), then those
-/// that were waiting. Paused and stopped ones stay as they are.
+/// The recordings to carry on with at start-up, in the order they were
+/// asked for: those that were running or waiting when the app closed.
+/// Paused, stopped, failed and finished ones stay as they are, and nothing
+/// no one asked for is started (1.1.1 started every unfinished recording).
 ///
 /// # Errors
 ///
 /// The library could not be read.
-pub fn to_resume(store: &Store) -> Result<Vec<String>, JobError> {
-    let reader = store.reader().map_err(store_error)?;
-    let mut out = reader
-        .projects_at(&[
-            Stage::PreparingAudio,
-            Stage::AnalyzingService,
-            Stage::ProposingCuts,
-            Stage::ExtractingSermon,
-            Stage::TranscribingSermon,
-        ])
-        .map_err(store_error)?;
-    if let Some(Value::Array(waiting)) = reader.setting(WAITING_KEY).map_err(store_error)? {
-        for id in waiting.iter().filter_map(Value::as_str) {
-            if !out.iter().any(|o| o == id) {
-                out.push(id.to_owned());
-            }
-        }
-    }
-    Ok(out)
+pub fn to_resume(reader: &Reader) -> Result<Vec<String>, JobError> {
+    reader.requested_jobs().map_err(store_error)
 }
 
 // ---------------------------------------------------------------------------
@@ -638,10 +770,53 @@ impl HashCache for LibraryHashCache<'_> {
     }
 }
 
-/// The bundled FFmpeg.
-#[derive(Debug)]
+/// Finds the bundled FFmpeg.
+pub type FindFfmpeg = dyn Fn() -> Result<Ffmpeg, MediaError> + Send + Sync;
+
+/// The bundled FFmpeg, found again for each job, so one installed or
+/// repaired while the app runs is used. Every file is still checked
+/// against its pins before each run.
 pub struct FfmpegMedia {
-    pub ffmpeg: Ffmpeg,
+    find: Box<FindFfmpeg>,
+}
+
+impl std::fmt::Debug for FfmpegMedia {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FfmpegMedia").finish_non_exhaustive()
+    }
+}
+
+impl FfmpegMedia {
+    /// The FFmpeg `find` gives, such as [`Ffmpeg::beside_app`].
+    #[must_use]
+    pub fn new(find: Box<FindFfmpeg>) -> Self {
+        Self { find }
+    }
+}
+
+/// The working audio, decoded by an FFmpeg found when first read.
+struct LazyWorkingAudio<'a> {
+    find: &'a FindFfmpeg,
+    ffmpeg: Option<Ffmpeg>,
+    path: PathBuf,
+    cancel: ss_media::Cancel,
+}
+
+impl AudioSource for LazyWorkingAudio<'_> {
+    fn samples(&mut self, start: Millis, end: Millis) -> Result<Vec<f32>, PipelineError> {
+        let ffmpeg = match self.ffmpeg.take() {
+            Some(ffmpeg) => ffmpeg,
+            None => (self.find)()?,
+        };
+        let result = WorkingAudioFile {
+            ffmpeg: &ffmpeg,
+            path: self.path.clone(),
+            cancel: self.cancel.clone(),
+        }
+        .samples(start, end);
+        self.ffmpeg = Some(ffmpeg);
+        result
+    }
 }
 
 impl Media for FfmpegMedia {
@@ -672,10 +847,11 @@ impl Media for FfmpegMedia {
                 peaks,
             });
         }
+        let ffmpeg = (self.find)()?;
         let media_cancel = cancel.media();
-        let info = self.ffmpeg.probe(&files.source, &media_cancel)?;
+        let info = ffmpeg.probe(&files.source, &media_cancel)?;
         let hashes = LibraryHashCache(store);
-        let working = self.ffmpeg.prepare_working_audio(
+        let working = ffmpeg.prepare_working_audio(
             &files.source,
             &info,
             &paths,
@@ -694,8 +870,9 @@ impl Media for FfmpegMedia {
         files: &ProjectFiles,
         cancel: &JobCancel,
     ) -> Box<dyn AudioSource + 'a> {
-        Box::new(WorkingAudioFile {
-            ffmpeg: &self.ffmpeg,
+        Box::new(LazyWorkingAudio {
+            find: self.find.as_ref(),
+            ffmpeg: None,
             path: files.folder.join(ss_media::decode::SERVICE_AUDIO_FILE),
             cancel: cancel.media(),
         })
@@ -703,11 +880,10 @@ impl Media for FfmpegMedia {
 }
 
 /// The speech engine kept in a [`ModelCache`], with the settings to load
-/// and run it with.
+/// it with.
 pub struct ModelSpeech<R: Recognizer> {
     pub cache: Arc<ModelCache<R>>,
     pub load: LoadOptions,
-    pub options: TranscribeOptions,
 }
 
 impl<R: Recognizer> std::fmt::Debug for ModelSpeech<R> {
@@ -721,9 +897,8 @@ impl<R: Recognizer> std::fmt::Debug for ModelSpeech<R> {
 impl<R: Recognizer + 'static> Speech for ModelSpeech<R> {
     fn with_recognizer(
         &self,
-        work: &mut dyn FnMut(&mut dyn Recognizer, &TranscribeOptions) -> Result<(), PipelineError>,
+        work: &mut dyn FnMut(&mut dyn Recognizer) -> Result<(), PipelineError>,
     ) -> Result<(), PipelineError> {
-        self.cache
-            .with(&self.load, |recognizer| work(recognizer, &self.options))?
+        self.cache.with(&self.load, |recognizer| work(recognizer))?
     }
 }
