@@ -274,7 +274,9 @@ test.describe('spelling', () => {
 		await expect(bar.getByRole('button', { name: 'receive' })).toBeFocused();
 		await bar.getByRole('button', { name: 'Add to dictionary' }).click();
 		await expect(
-			page.getByText('“recieve” was added to Names and words.', { exact: false }).first()
+			page
+				.getByText('“recieve” was added to Added words in Names and words.', { exact: false })
+				.first()
 		).toBeVisible();
 		expect(await page.evaluate(() => window.__ssMock?.transcript.added)).toEqual(['recieve']);
 		await expect(page.getByText('0 spellings to check')).toBeVisible();

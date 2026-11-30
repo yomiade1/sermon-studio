@@ -538,5 +538,25 @@ export function transcriptMock(params: URLSearchParams) {
 		}
 	}
 
-	return { control, answer };
+	/** The lines and undo history, for Names and words' corrections (`vocabulary/fake.ts`). */
+	const forVocabulary = {
+		lines: () => lines,
+		added: control.added,
+		latest: () => steps.findLast((s) => !s.undone)?.kind ?? null,
+		anyCorrections: () => steps.some((s) => !s.undone && s.kind === 'corrections'),
+		correct(changes: Step['changes']): EditOutcome {
+			record('corrections', changes, false);
+			apply(changes.map((c) => ({ id: c.id, text: c.after })));
+			return outcome(changes.map((c) => c.id));
+		},
+		undo(): EditOutcome {
+			const step = steps.findLast((s) => !s.undone);
+			if (!step) return outcome([]);
+			step.undone = true;
+			apply(step.changes.map((c) => ({ id: c.id, text: c.before })));
+			return outcome(step.changes.map((c) => c.id));
+		}
+	};
+
+	return { control, answer, vocabulary: forVocabulary };
 }

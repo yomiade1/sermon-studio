@@ -48,10 +48,12 @@
 		PAGES,
 		PAGE_NAMES,
 		lockedReason,
+		pageOf,
 		workspace,
 		workspaceHref,
 		type Page
 	} from '../workspace/workspace.svelte';
+	import { vocabularyRequests } from '../vocabulary/vocabulary.svelte';
 
 	interface Props {
 		children: Snippet;
@@ -131,7 +133,17 @@
 				icon: 'check',
 				keywords: ['verify', 'repair', 'files']
 			},
-			{ id: 'details', label: 'Show the recording details', icon: 'info', keywords: ['edit'] }
+			{ id: 'details', label: 'Show the recording details', icon: 'info', keywords: ['edit'] },
+			...(lockedReason(view, 'transcript') === null
+				? [
+						{
+							id: 'names',
+							label: 'Open Names and words',
+							icon: 'book',
+							keywords: ['vocabulary', 'dictionary', 'corrections', 'spelling', 'Bible names']
+						} satisfies Command
+					]
+				: [])
 		];
 	});
 	const paletteCommands = $derived([...sermonCommands, ...PALETTE]);
@@ -173,7 +185,12 @@
 		else if (id === 'output' || id === 'folder') void openFolder(id);
 		else if (id === 'check') workspace.checkFiles();
 		else if (id === 'details' && openId) void details.show(openId);
-		else if (id.startsWith('filter:')) showFilter(id.slice('filter:'.length) as LibraryFilter);
+		else if (id === 'names' && openId) {
+			vocabularyRequests.open();
+			if (pageOf(page.url.pathname) !== 'transcript')
+				// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in workspaceHref
+				void goto(workspaceHref(openId, 'transcript'));
+		} else if (id.startsWith('filter:')) showFilter(id.slice('filter:'.length) as LibraryFilter);
 		else if (id === 'search') void tick().then(focusSearch);
 		else if (id === 'settings') sheets.settings = true;
 		else if (id === 'help') sheets.help = true;
