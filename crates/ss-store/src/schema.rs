@@ -77,6 +77,10 @@ CREATE TABLE cuts (
     human_edited INTEGER NOT NULL DEFAULT 0,
     transcription_complete INTEGER NOT NULL DEFAULT 0,
     exported INTEGER NOT NULL DEFAULT 0,
+    -- The stretch of the service the cut's lines, shown and hidden, were
+    -- made from. NULL: the bounds its text was made for (`audio_*`).
+    held_start_ms INTEGER,
+    held_end_ms INTEGER,
     extra TEXT,
     UNIQUE(project, id)
 );
@@ -92,6 +96,9 @@ CREATE TABLE cues (
     heard_text TEXT,
     human_edited INTEGER NOT NULL DEFAULT 0,
     checked INTEGER NOT NULL DEFAULT 0,
+    -- 1 when the line is outside the section's boundaries: hidden, and
+    -- shown again when the boundaries take it back in. NULL: shown.
+    outside INTEGER,
     extra TEXT
 );
 CREATE INDEX cues_cut ON cues(cut, ord);
@@ -493,6 +500,21 @@ const UNRELEASED_COLUMNS: &[(&str, &str, &str)] = &[
         "projects",
         "job_speed",
         "ALTER TABLE projects ADD COLUMN job_speed TEXT",
+    ),
+    (
+        "cuts",
+        "held_start_ms",
+        "ALTER TABLE cuts ADD COLUMN held_start_ms INTEGER",
+    ),
+    (
+        "cuts",
+        "held_end_ms",
+        "ALTER TABLE cuts ADD COLUMN held_end_ms INTEGER",
+    ),
+    (
+        "cues",
+        "outside",
+        "ALTER TABLE cues ADD COLUMN outside INTEGER",
     ),
 ];
 

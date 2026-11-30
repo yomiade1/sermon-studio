@@ -23,10 +23,15 @@
 //! - [`Change::Review`]: marks made while checking passages, saved with the
 //!   edits they go with as one undo step, read back with
 //!   [`Reader::review_items`].
+//! - [`Change::SetCutBounds`], [`Change::SetCutApproved`], [`Change::AddCut`],
+//!   [`Change::RenameCut`], [`Change::DeleteCut`] and [`Change::MergeCutText`]:
+//!   a recording's sections on the Boundaries page. Moving a boundary never
+//!   discards a line: lines outside the bounds are hidden, not deleted.
 //!
 //! Nothing here may run on the interface thread.
 #![forbid(unsafe_code)]
 
+mod cuts;
 mod edits;
 mod error;
 mod flush;
@@ -41,6 +46,7 @@ mod sources;
 mod store;
 mod writer;
 
+pub use cuts::{CutDetail, MAX_CUT_NAME, MIN_CUT_MS, MergeText};
 pub use edits::{
     CueChange, CueEdit, CueValue, HistoryState, MAX_VERSION_NAME, UndoStep, VersionRow,
 };

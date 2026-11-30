@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-boundaries-open"
+description = "Enables the boundaries_open command without any pre-configured scope."
+commands.allow = ["boundaries_open"]
+
+[[permission]]
+identifier = "deny-boundaries-open"
+description = "Denies the boundaries_open command without any pre-configured scope."
+commands.deny = ["boundaries_open"]

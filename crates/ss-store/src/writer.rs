@@ -171,6 +171,45 @@ pub enum Change {
         text_bounds: (i64, i64),
         cues: Vec<RecognisedCue>,
     },
+    /// A person moved a section's start or end, in milliseconds from the
+    /// start of the recording. Leaves it not approved (1.1.1 `_set_bounds`)
+    /// and its lines untouched: [`Change::MergeCutText`] brings them up to
+    /// date when the job queue runs. Logged. Refused for bounds outside the
+    /// recording, in the wrong order, or under 1 second apart.
+    SetCutBounds {
+        project: String,
+        cut: String,
+        start_ms: i64,
+        end_ms: i64,
+    },
+    /// A person approved a section's boundaries, or they were set aside.
+    /// Logged. Approval is refused for bounds that cannot be used.
+    SetCutApproved {
+        project: String,
+        cut: String,
+        approved: bool,
+    },
+    /// A person added a section (1.1.1 "Add another section"). Logged.
+    AddCut { project: String, cut: NewCut },
+    /// A person renamed a section. Logged.
+    RenameCut {
+        project: String,
+        cut: String,
+        name: String,
+    },
+    /// A person deleted a section, with its lines. Logged. Refused for the
+    /// only section.
+    DeleteCut { project: String, cut: String },
+    /// Brings a section's text up to date with its bounds without changing
+    /// any line's words: lines outside are hidden and lines inside shown,
+    /// new lines are added for audio it never had, and times are moved to
+    /// count from the new start. Logs a named version of the text as it
+    /// was, if asked and there are lines; nothing else is logged.
+    MergeCutText {
+        project: String,
+        cut: String,
+        merge: crate::cuts::MergeText,
+    },
     /// The recording was found at another path with the same contents
     /// (SHA-256). Not logged.
     SetSource {
@@ -877,6 +916,27 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             pipeline::set_cut_transcript(conn, project, cut, *text_bounds, cues, now)?;
             Ok(None)
         }
+        Change::SetCutBounds {
+            project,
+            cut,
+            start_ms,
+            end_ms,
+        } => crate::cuts::set_bounds(conn, project, cut, *start_ms, *end_ms, now),
+        Change::SetCutApproved {
+            project,
+            cut,
+            approved,
+        } => crate::cuts::set_approved(conn, project, cut, *approved, now),
+        Change::AddCut { project, cut } => crate::cuts::add(conn, project, cut, now),
+        Change::RenameCut { project, cut, name } => {
+            crate::cuts::rename(conn, project, cut, name, now)
+        }
+        Change::DeleteCut { project, cut } => crate::cuts::delete(conn, project, cut, now),
+        Change::MergeCutText {
+            project,
+            cut,
+            merge,
+        } => crate::cuts::merge_text(conn, project, cut, merge, now),
         Change::SetSource {
             project,
             path,

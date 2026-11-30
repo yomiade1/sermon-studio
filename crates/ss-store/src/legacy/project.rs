@@ -631,7 +631,7 @@ pub fn compose(conn: &Connection, id: &str) -> Result<Value> {
             ) = row?;
             let cues = read_lines(
                 conn,
-                "SELECT start_ms, end_ms, text, extra FROM cues WHERE cut = ?1 ORDER BY ord",
+                "SELECT start_ms, end_ms, text, extra FROM cues WHERE cut = ?1 AND outside IS NULL ORDER BY ord",
                 &key,
                 "text",
             )?;

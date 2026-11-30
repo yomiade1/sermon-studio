@@ -627,7 +627,7 @@ impl Reader {
     pub fn cut_words(&self, cut: i64) -> Result<Vec<(i64, crate::StoredWord)>> {
         let mut stmt = self.conn.prepare_cached(
             "SELECT w.cue, w.idx, w.start_ms, w.end_ms, w.text, w.probability
-             FROM words w JOIN cues c ON c.id = w.cue WHERE c.cut = ?1 ORDER BY c.ord, w.idx",
+             FROM words w JOIN cues c ON c.id = w.cue WHERE c.cut = ?1 AND c.outside IS NULL ORDER BY c.ord, w.idx",
         )?;
         let rows = stmt.query_map([cut], |r| {
             Ok((

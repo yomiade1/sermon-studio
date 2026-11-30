@@ -277,3 +277,26 @@ All five cuts' golden review files (`review_before` and `review_after`: `review_
 - **Numbers in a wording suggestion** (`polishing.protected_changes`, `\b\d+(?::\d+)?\b`): any Unicode number counts as a digit, where Python counts decimal digits only, so a suggestion that changes a superscript or a fraction sign is also refused.
 - **Why:** `ss-transcript` has no Unicode database of its own; P3-09 owns wording suggestions and may tighten the second.
 - **Stored data:** none.
+
+## P3-04 Boundaries page
+
+### 1. Moving a boundary keeps the transcript: PROPOSED
+
+- **1.1.1** (`ui/cut_review.py:716`, `_set_bounds`) clears the section's lines, paragraphs, `raw_text` and replacements whenever its start or end moves, and recognises it again from the start once approved.
+- **Rebuild** (`ss_store::Change::MergeCutText`, `ss_pipeline::stages::sermon_merge`) never touches a section's lines when its bounds move. When it is approved again, the job queue keeps every line: lines whose middle is inside the new bounds are shown, lines outside are hidden (`cues.outside`) and shown again if the bounds take them back in, lines are added only for audio the section never held (the service's words there, or chunks recognised again where the service has no word times), and times are moved to count from the new start. A named version, "Before the boundaries changed (start to end)", marks the text as it was. Nudging a boundary and back leaves lines, words, times and edits identical (`ss-pipeline` `nudging_a_boundary_and_back_leaves_the_transcript_identical`).
+- **Why:** the package's rule: changing a boundary never discards a transcript by itself.
+- **Stored data:** two nullable columns, `cuts.held_start_ms` and `held_end_ms`, and one, `cues.outside`, added to schema version 3 in place. Hidden lines are left out of `segments` in `job_manifest.json`, of search and of the transcript; 1.1.1 reading the manifest sees only the shown lines. A line straddling the new start keeps its words and can start slightly before 0; the Phase 4 exporters must clamp it. New `<cut>/transcript` receipts have `"algorithm": "sermon-merge-v1"` with `start`, `end`, `held_start` and `held_end`, and no data fingerprint.
+
+### 2. A corrected section can be moved after the person says yes: PROPOSED
+
+- **1.1.1** refuses to move the start or end of a section whose text a person corrected ("add another section"), and the P2-05 pipeline refused other bounds for edited text.
+- **Rebuild** asks first ("Move a corrected section?"), once per visit to the page, and then moves it; every correction is kept, as entry 1 says. The pipeline's refusal stays only for a section with edited text and no recorded text bounds (none made by the rebuild).
+- **Why:** the package asks for sections with human edits to ask before any change, and with entry 1 nothing is lost by moving.
+- **Stored data:** none beyond entry 1.
+
+### 3. Sections can be renamed and deleted, and a new section never reuses an old id: PROPOSED
+
+- **1.1.1** has Add another section only, naming the new one `cut_<number of sections + 1>`.
+- **Rebuild** also renames (1 to 200 characters) and deletes sections (never the last one; one with a transcript asks first, one without has Undo). A new section takes the first `cut_<n>`, from the number of sections + 1, that no section, receipt or package of the recording uses, so it never takes a deleted section's files. Every change is logged (`cut.bounds`, `cut.approved`, `cut.add`, `cut.name`, `cut.delete`).
+- **Why:** the package asks for several sections with names, rename and delete; publication packages are never overwritten.
+- **Stored data:** cut rows only. Approving or moving a section puts a recording at Awaiting text review or Completed back to Awaiting cut approval while any section is not approved, as 1.1.1's `refresh_job_stage` does.
