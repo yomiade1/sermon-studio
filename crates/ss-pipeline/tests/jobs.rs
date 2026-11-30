@@ -633,15 +633,22 @@ fn a_continued_1_1_1_project_never_writes_to_its_folder() {
         )
         .unwrap();
     let before = snapshot(&lab.path("legacy"));
-    // Part way through processing when 1.1.1 closed.
+    // Part way through processing when 1.1.1 closed. The output folder the
+    // import brought from 1.1.1's settings is moved into the test's folder.
     lab.store
         .apply(
-            vec![Change::SetJobStage {
-                project: LEGACY_CLIP.into(),
-                stage: Stage::AnalyzingService,
-                resume_stage: None,
-                error_message: None,
-            }],
+            vec![
+                Change::SetSetting {
+                    key: "output_dir".into(),
+                    value: Value::from(lab.path("rebuild-output").to_string_lossy().as_ref()),
+                },
+                Change::SetJobStage {
+                    project: LEGACY_CLIP.into(),
+                    stage: Stage::AnalyzingService,
+                    resume_stage: None,
+                    error_message: None,
+                },
+            ],
             Durability::Normal,
         )
         .unwrap();

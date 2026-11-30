@@ -698,7 +698,10 @@ fn start_processing_really_starts_the_job_and_keeps_the_choices() {
     let batch = s.check(s.choose("files").unwrap().id);
     let later = s.start(request(&batch, false, "2026-11-22")).unwrap();
     std::thread::sleep(Duration::from_millis(200));
-    assert_eq!(runner.runs.lock().unwrap().as_slice(), std::slice::from_ref(&id));
+    assert_eq!(
+        runner.runs.lock().unwrap().as_slice(),
+        std::slice::from_ref(&id)
+    );
 
     // How to recognise each is kept with it, for every later run.
     let open = s.app.state::<Library>().handle().open().unwrap();
