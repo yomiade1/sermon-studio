@@ -25,9 +25,9 @@
 //!   corrections) and the list file 1.1.1 imports and exports.
 //! - [`cues`]: Edit lines and timings: join, split, add, remove and retime
 //!   lines, each saved as an undo step.
-//! - [`polish`]: Tidy paragraphs and the Readable text, and the optional
-//!   local wording-suggestion feature (protected words, a verified local
-//!   runner, never online).
+//! - [`polish`]: Tidy paragraphs and the Readable text. 1.1.1's wording
+//!   suggestions (Polishing) were dropped; those in imported sermons are
+//!   still read.
 //!
 //! The editor's commands map onto [`Editor`]: [`Editor::edit_lines`] and
 //! [`Editor::set_cue_text`] (apply an edit), [`Editor::replace_all`],
@@ -94,7 +94,4 @@ pub enum TranscriptError {
     /// A change of the lines was refused.
     #[error(transparent)]
     Lines(#[from] cues::LinesError),
-    /// A wording suggestion could not be made.
-    #[error(transparent)]
-    Polish(#[from] polish::PolishError),
 }

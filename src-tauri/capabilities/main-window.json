@@ -11,8 +11,6 @@
 		"allow-app-ready",
 		"allow-boundaries-open",
 		"allow-cues-act",
-		"allow-cues-suggest",
-		"allow-cues-suggest-stop",
 		"allow-cues-tidy",
 		"allow-cues-view",
 		"allow-cut-add",

@@ -1,50 +1,32 @@
-//! Edit lines and timings, Tidy paragraphs and Suggest tidier wording,
-//! beside the transcript (`ss_transcript::cues` and `ss_transcript::polish`).
+//! Edit lines and timings and Tidy paragraphs, beside the transcript
+//! (`ss_transcript::cues` and `ss_transcript::polish`).
 //!
-//! - [`cues_view`]: the sermon's length, whether its Readable paragraphs
-//!   can be tidied, and whether wording suggestions can be asked for.
+//! - [`cues_view`]: the sermon's length, and whether its Readable
+//!   paragraphs can be tidied.
 //! - [`cues_act`]: join, split, add, remove or retime lines, each one undo
 //!   step on the sermon's one history.
 //! - [`cues_tidy`]: Tidy paragraphs, one undo step.
-//! - [`cues_suggest`] and [`cues_suggest_stop`]: ask the local wording
-//!   helper for one line. The suggestion only ever goes to Passages to
-//!   check; it changes nothing until a person listens and uses it there.
 //!
 //! Every command works on the Transcript page's own open sermon
 //! ([`Transcripts`]) on a blocking thread through [`Library::write`], so
 //! nothing runs on the interface thread and Undo there sees each change.
-//! The wording helper runs on a blocking thread of its own with nothing
-//! locked, and the line is checked again before its suggestion is kept.
 //! No command takes or returns a path.
 //!
-//! **Wording suggestions are off.** They need the `wording_suggestions`
-//! setting turned on and a helper this build ships and pins
-//! ([`Wording::shipped`]). This build ships none, so the interface says so
-//! and the action stays unavailable.
+//! 1.1.1's wording suggestions (Polishing) were dropped (owner,
+//! 2026-11-30): nothing here makes one. Those in an imported 1.1.1 sermon
+//! are still read: Passages to check lists them, and a used one still
+//! reads in the Readable text ([`CuesView::suggestions_used`]).
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use ss_core::Millis;
-use ss_core::json::Value;
 use ss_store::Store;
-use ss_transcript::polish::{Benchmark, PolishError, Runner, WordingRequest};
 use ss_transcript::{Editor, LinesError, TranscriptError};
 use tauri::State;
 
 use crate::library::{Library, LibraryError};
-use crate::passages::find_references;
 use crate::transcript::{History, Transcripts, history_of};
-
-/// The setting that turns wording suggestions on. Off unless it is `true`.
-pub const WORDING_SETTING: &str = "wording_suggestions";
-
-fn refused(message: impl Into<String>) -> LibraryError {
-    LibraryError::Unavailable {
-        message: message.into(),
-    }
-}
 
 fn ms(t: Millis) -> u32 {
     u32::try_from(t.as_millis().max(0)).unwrap_or(u32::MAX)
@@ -53,16 +35,6 @@ fn ms(t: Millis) -> u32 {
 // ---------------------------------------------------------------------------
 // What the interface gets
 // ---------------------------------------------------------------------------
-
-/// Whether Suggest tidier wording can be used now.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "state", rename_all = "camelCase")]
-pub enum WordingState {
-    /// Ready: a line can be sent to the helper.
-    Ready,
-    /// Not available; `message` says why, in words for a volunteer.
-    Unavailable { message: String },
-}
 
 /// What the Lines and timings panel needs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -74,9 +46,9 @@ pub struct CuesView {
     /// The Readable paragraphs were shaped by hand in 1.1.1, so Tidy
     /// paragraphs would change them.
     pub can_tidy: bool,
-    /// Wording suggestions used in the Readable text.
+    /// Wording suggestions used in the Readable text: only in a sermon
+    /// brought from 1.1.1, which made them.
     pub suggestions_used: u32,
-    pub wording: WordingState,
 }
 
 /// A change of the lines.
@@ -123,94 +95,6 @@ pub struct CuesOutcome {
 }
 
 // ---------------------------------------------------------------------------
-// The wording helper
-// ---------------------------------------------------------------------------
-
-/// The wording helper, and the Stop button for the suggestion being made.
-#[derive(Clone)]
-pub struct Wording {
-    runner: Option<Arc<dyn Runner>>,
-    stop: Arc<AtomicBool>,
-    busy: Arc<Mutex<bool>>,
-}
-
-impl std::fmt::Debug for Wording {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Wording")
-            .field("ready", &self.runner.is_some())
-            .finish_non_exhaustive()
-    }
-}
-
-impl Default for Wording {
-    fn default() -> Self {
-        Self::shipped()
-    }
-}
-
-/// Why no helper is available in this build.
-pub const NOT_INCLUDED: &str = "Suggest tidier wording is not included in this version of Sermon Studio. Nothing is downloaded.";
-
-/// Why the setting is off.
-pub const TURNED_OFF: &str =
-    "Suggest tidier wording is turned off. It is an optional test feature.";
-
-impl Wording {
-    /// The helper this build ships and pins: none yet. A shipped helper
-    /// would be a [`ss_transcript::polish::LocalModel`] whose program and
-    /// model hashes are compiled in.
-    #[must_use]
-    pub fn shipped() -> Self {
-        Self::with(None)
-    }
-
-    /// With `runner` (tests).
-    #[must_use]
-    pub fn with(runner: Option<Arc<dyn Runner>>) -> Self {
-        Self {
-            runner,
-            stop: Arc::new(AtomicBool::new(false)),
-            busy: Arc::new(Mutex::new(false)),
-        }
-    }
-
-    fn state(&self, store: &Store) -> Result<WordingState, LibraryError> {
-        let on = store
-            .reader()?
-            .setting(WORDING_SETTING)?
-            .as_ref()
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        Ok(if !on {
-            WordingState::Unavailable {
-                message: TURNED_OFF.to_owned(),
-            }
-        } else if self.runner.is_none() {
-            WordingState::Unavailable {
-                message: NOT_INCLUDED.to_owned(),
-            }
-        } else {
-            WordingState::Ready
-        })
-    }
-
-    /// Marks a suggestion as being made; false if one already is.
-    fn start(&self) -> bool {
-        let mut busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
-        if *busy {
-            return false;
-        }
-        *busy = true;
-        self.stop.store(false, Ordering::SeqCst);
-        true
-    }
-
-    fn finish(&self) {
-        *self.busy.lock().unwrap_or_else(PoisonError::into_inner) = false;
-    }
-}
-
-// ---------------------------------------------------------------------------
 // Blocking work
 // ---------------------------------------------------------------------------
 
@@ -218,13 +102,12 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn view_of(editor: &Editor, wording: &Wording, store: &Store) -> Result<CuesView, LibraryError> {
+fn view_of(editor: &Editor) -> Result<CuesView, LibraryError> {
     let readable = editor.readable_view()?;
     Ok(CuesView {
         length: ms(editor.length()?),
         can_tidy: readable.hand_shaped,
         suggestions_used: u32::try_from(readable.suggestions_used).unwrap_or(u32::MAX),
-        wording: wording.state(store)?,
     })
 }
 
@@ -235,14 +118,13 @@ fn view_of(editor: &Editor, wording: &Wording, store: &Store) -> Result<CuesView
 /// Store errors.
 pub fn view_blocking(
     transcripts: &Transcripts,
-    wording: &Wording,
     store: &Store,
     cut: i64,
 ) -> Result<CuesView, LibraryError> {
     let session = transcripts.session(store, cut)?;
     let mut session = lock(&session);
     session.editor.refresh()?;
-    view_of(&session.editor, wording, store)
+    view_of(&session.editor)
 }
 
 /// A place in `text` in UTF-16 code units, as a byte offset; `None` inside
@@ -282,7 +164,6 @@ fn lines_word(n: usize) -> String {
 /// lines and times (the message says which); store errors.
 pub fn act_blocking(
     transcripts: &Transcripts,
-    wording: &Wording,
     store: &Store,
     cut: i64,
     action: &LineAction,
@@ -343,7 +224,7 @@ pub fn act_blocking(
         message,
         line: focus.and_then(|id| u32::try_from(id).ok()),
         history: history_of(editor)?,
-        view: view_of(editor, wording, store)?,
+        view: view_of(editor)?,
     })
 }
 
@@ -354,7 +235,6 @@ pub fn act_blocking(
 /// Store errors.
 pub fn tidy_blocking(
     transcripts: &Transcripts,
-    wording: &Wording,
     store: &Store,
     cut: i64,
 ) -> Result<CuesOutcome, LibraryError> {
@@ -370,79 +250,8 @@ pub fn tidy_blocking(
         },
         line: None,
         history: history_of(&session.editor)?,
-        view: view_of(&session.editor, wording, store)?,
+        view: view_of(&session.editor)?,
     })
-}
-
-/// The request for a suggestion for `line`, when suggestions can be made.
-///
-/// # Errors
-///
-/// Refused when wording suggestions are off or not included, or the line
-/// has no words or is too long.
-pub fn request_blocking(
-    transcripts: &Transcripts,
-    wording: &Wording,
-    store: &Store,
-    cut: i64,
-    line: u32,
-) -> Result<WordingRequest, LibraryError> {
-    if let WordingState::Unavailable { message } = wording.state(store)? {
-        return Err(refused(message));
-    }
-    let session = transcripts.session(store, cut)?;
-    let mut session = lock(&session);
-    session.editor.refresh()?;
-    Ok(session.editor.wording_request(i64::from(line), &[])?)
-}
-
-/// Keeps the helper's suggestion in Passages to check.
-///
-/// # Errors
-///
-/// Refused when the line changed meanwhile; store errors.
-pub fn keep_blocking(
-    transcripts: &Transcripts,
-    wording: &Wording,
-    store: &Store,
-    cut: i64,
-    request: &WordingRequest,
-    after: &str,
-    benchmark: &Benchmark,
-) -> Result<CuesOutcome, LibraryError> {
-    let session = transcripts.session(store, cut)?;
-    let mut session = lock(&session);
-    session
-        .editor
-        .add_suggestion(store, &find_references, request, after, Some(benchmark))?;
-    Ok(CuesOutcome {
-        message: "A wording suggestion was added to Passages to check. Listen to the line before you use it.".to_owned(),
-        line: u32::try_from(request.cue).ok(),
-        history: history_of(&session.editor)?,
-        view: view_of(&session.editor, wording, store)?,
-    })
-}
-
-/// Runs the helper for `request`, with nothing locked. Slow: call it on a
-/// blocking thread.
-///
-/// # Errors
-///
-/// [`PolishError`], as a refusal.
-pub fn run_blocking(
-    wording: &Wording,
-    request: &WordingRequest,
-) -> Result<(String, Benchmark), LibraryError> {
-    let runner = wording
-        .runner
-        .as_ref()
-        .ok_or_else(|| refused(NOT_INCLUDED))?;
-    let stop = Arc::clone(&wording.stop);
-    runner
-        .suggest(&request.text, &request.protected, &move || {
-            stop.load(Ordering::SeqCst)
-        })
-        .map_err(|e: PolishError| refused(e.to_string()))
 }
 
 // ---------------------------------------------------------------------------
@@ -459,13 +268,11 @@ pub fn run_blocking(
 pub async fn cues_view(
     library: State<'_, Library>,
     transcripts: State<'_, Transcripts>,
-    wording: State<'_, Wording>,
     cut: u32,
 ) -> Result<CuesView, LibraryError> {
     let transcripts = transcripts.inner().clone();
-    let wording = wording.inner().clone();
     library
-        .write(move |store| view_blocking(&transcripts, &wording, store, i64::from(cut)))
+        .write(move |store| view_blocking(&transcripts, store, i64::from(cut)))
         .await
 }
 
@@ -480,14 +287,12 @@ pub async fn cues_view(
 pub async fn cues_act(
     library: State<'_, Library>,
     transcripts: State<'_, Transcripts>,
-    wording: State<'_, Wording>,
     cut: u32,
     action: LineAction,
 ) -> Result<CuesOutcome, LibraryError> {
     let transcripts = transcripts.inner().clone();
-    let wording = wording.inner().clone();
     library
-        .write(move |store| act_blocking(&transcripts, &wording, store, i64::from(cut), &action))
+        .write(move |store| act_blocking(&transcripts, store, i64::from(cut), &action))
         .await
 }
 
@@ -501,84 +306,12 @@ pub async fn cues_act(
 pub async fn cues_tidy(
     library: State<'_, Library>,
     transcripts: State<'_, Transcripts>,
-    wording: State<'_, Wording>,
     cut: u32,
 ) -> Result<CuesOutcome, LibraryError> {
     let transcripts = transcripts.inner().clone();
-    let wording = wording.inner().clone();
     library
-        .write(move |store| tidy_blocking(&transcripts, &wording, store, i64::from(cut)))
+        .write(move |store| tidy_blocking(&transcripts, store, i64::from(cut)))
         .await
-}
-
-/// Asks the wording helper for tidier wording for one line, and adds it to
-/// Passages to check. One at a time; [`cues_suggest_stop`] stops it.
-///
-/// # Errors
-///
-/// [`LibraryError`]: refused when suggestions are off or not included,
-/// one is already being made, the helper could not make one, or the line
-/// changed meanwhile. The transcript is unchanged then.
-#[tauri::command]
-#[specta::specta]
-pub async fn cues_suggest(
-    library: State<'_, Library>,
-    transcripts: State<'_, Transcripts>,
-    wording: State<'_, Wording>,
-    cut: u32,
-    line: u32,
-) -> Result<CuesOutcome, LibraryError> {
-    let transcripts = transcripts.inner().clone();
-    let wording = wording.inner().clone();
-    if !wording.start() {
-        return Err(refused(
-            "A suggestion is already being made. Wait for it, or stop it.",
-        ));
-    }
-    let result = suggest(&library, transcripts, wording.clone(), i64::from(cut), line).await;
-    wording.finish();
-    result
-}
-
-async fn suggest(
-    library: &Library,
-    transcripts: Transcripts,
-    wording: Wording,
-    cut: i64,
-    line: u32,
-) -> Result<CuesOutcome, LibraryError> {
-    let (t, w) = (transcripts.clone(), wording.clone());
-    let request = library
-        .write(move |store| request_blocking(&t, &w, store, cut, line))
-        .await?;
-    let w = wording.clone();
-    let asked = request.clone();
-    let (after, benchmark) = tauri::async_runtime::spawn_blocking(move || run_blocking(&w, &asked))
-        .await
-        .unwrap_or_else(|error| {
-            tracing::error!(%error, "the wording helper stopped");
-            Err(refused(PolishError::Failed.to_string()))
-        })?;
-    library
-        .write(move |store| {
-            keep_blocking(
-                &transcripts,
-                &wording,
-                store,
-                cut,
-                &request,
-                &after,
-                &benchmark,
-            )
-        })
-        .await
-}
-
-/// Stops the suggestion being made, if any.
-#[tauri::command]
-#[specta::specta]
-pub fn cues_suggest_stop(wording: State<'_, Wording>) {
-    wording.stop.store(true, Ordering::SeqCst);
 }
 
 #[cfg(test)]

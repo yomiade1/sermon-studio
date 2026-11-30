@@ -1,20 +1,18 @@
-//! Tidy paragraphs, the Readable text with used suggestions, and the
-//! optional wording-suggestion feature (P3-09), with 1.1.1's
-//! `tests/test_polishing.py` ported.
+//! Tidy paragraphs and the Readable text with used wording suggestions
+//! (P3-09), with the read side of 1.1.1's `tests/test_polishing.py`
+//! ported. Wording suggestions were dropped (owner, 2026-11-30); these
+//! tests make them as 1.1.1 did, through Passages to check, to show how one
+//! in an imported sermon is read and used.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use common::{recognised, store_with};
 use ss_store::Store;
 use ss_store::legacy::LegacySource;
-use ss_transcript::polish::{
-    Benchmark, LocalModel, PROTECTED, PolishError, Runner, protected_changes, protected_words,
-};
-use ss_transcript::review::{ReviewAction, ReviewError};
+use ss_transcript::review::{ItemKind, PROTECTED, ReviewAction, ReviewError, protected_changes};
 use ss_transcript::{EditKind, Editor, Reference, TranscriptError};
 
 fn find(text: &str) -> Vec<Reference> {
@@ -36,42 +34,29 @@ fn one_line(dir: &Path) -> (Store, Editor) {
     (store, editor)
 }
 
-/// A runner that answers with set words, as a stand-in for the model.
-struct Says(&'static str);
-
-impl Runner for Says {
-    fn suggest(
-        &self,
-        _text: &str,
-        _protected: &[String],
-        _stop: &dyn Fn() -> bool,
-    ) -> Result<(String, Benchmark), PolishError> {
-        Ok((
-            self.0.to_owned(),
-            Benchmark {
-                elapsed_seconds: 0.5,
-                input_characters: 24,
-                model_bytes: 22,
-                backend: "test".into(),
-                runner_sha256: "r".into(),
-                model_sha256: "m".into(),
-            },
-        ))
-    }
-}
-
-/// Asks `runner` for a suggestion for line 0, as the app does: the request
-/// read first, the runner run with nothing locked, then the suggestion
-/// added.
-fn suggest(editor: &mut Editor, store: &Store, runner: &dyn Runner) -> String {
+/// A wording suggestion for line 0, as 1.1.1 made one (the golden
+/// sermons' files hold such suggestions).
+fn suggest(editor: &mut Editor, store: &Store, after: &str) -> String {
     let cue = editor.transcript().cues()[0].id;
-    let request = editor.wording_request(cue, &[]).unwrap();
-    let (after, benchmark) = runner
-        .suggest(&request.text, &request.protected, &|| false)
+    editor
+        .review(
+            store,
+            &find,
+            &ReviewAction::Suggest {
+                cue,
+                after: after.into(),
+            },
+        )
         .unwrap();
     editor
-        .add_suggestion(store, &find, &request, &after, Some(&benchmark))
+        .passages(&find)
         .unwrap()
+        .items
+        .into_iter()
+        .rev()
+        .find(|i| i.kind == ItemKind::WordingSuggestion && i.suggestion.as_deref() == Some(after))
+        .unwrap()
+        .id
 }
 
 fn readable(editor: &Editor) -> String {
@@ -83,7 +68,7 @@ fn readable(editor: &Editor) -> String {
 fn ported_no_unapproved_model_text_can_enter_the_readable_text() {
     let dir = tempfile::tempdir().unwrap();
     let (store, mut editor) = one_line(dir.path());
-    let id = suggest(&mut editor, &store, &Says("A completely different meaning"));
+    let id = suggest(&mut editor, &store, "A completely different meaning");
     assert_eq!(readable(&editor), "Jesus said this is grace");
     assert_eq!(editor.undo_state().unwrap().undo, Some(EditKind::Review));
     let use_it = |id: &str, listened| ReviewAction::Change {
@@ -96,7 +81,7 @@ fn ported_no_unapproved_model_text_can_enter_the_readable_text() {
         editor.review(&store, &find, &use_it(&id, true)),
         Err(TranscriptError::Review(ReviewError::Protected(_)))
     ));
-    let id = suggest(&mut editor, &store, &Says("Jesus said: this is grace."));
+    let id = suggest(&mut editor, &store, "Jesus said: this is grace.");
     assert!(matches!(
         editor.review(&store, &find, &use_it(&id, false)),
         Err(TranscriptError::Review(ReviewError::NotListened))
@@ -129,7 +114,7 @@ fn ported_no_unapproved_model_text_can_enter_the_readable_text() {
 fn ported_source_changes_invalidate_approval() {
     let dir = tempfile::tempdir().unwrap();
     let (store, mut editor) = one_line(dir.path());
-    let id = suggest(&mut editor, &store, &Says("Jesus said: this is grace."));
+    let id = suggest(&mut editor, &store, "Jesus said: this is grace.");
     let cue = editor.transcript().cues()[0].id;
     editor
         .set_cue_text(&store, cue, "Jesus said this is grace New correction")
@@ -149,48 +134,9 @@ fn ported_source_changes_invalidate_approval() {
             ReviewError::Changed | ReviewError::Stale
         ))
     ));
-    let protected = protected_words(&[]);
+    let protected: Vec<String> = PROTECTED.iter().map(|p| (*p).to_owned()).collect();
     assert!(!protected_changes("Read John 3:16", "Read Romans 3:16", &protected, &find).is_empty());
     assert!(!protected_changes("A statement", "A statement in 2026", &protected, &find).is_empty());
-}
-
-#[test]
-fn a_persons_protected_words_block_a_suggestion() {
-    let dir = tempfile::tempdir().unwrap();
-    let (store, cut) = store_with(dir.path(), vec![recognised(0, 4_000, "We went up to Zion")]);
-    let mut editor = Editor::open(&store, cut).unwrap();
-    let cue = editor.transcript().cues()[0].id;
-    let request = editor.wording_request(cue, &["Zion".into()]).unwrap();
-    assert_eq!(request.protected.len(), PROTECTED.len() + 1);
-    let id = editor
-        .add_suggestion(&store, &find, &request, "We went up to the city.", None)
-        .unwrap();
-    let (_, s) = editor
-        .suggestions()
-        .unwrap()
-        .into_iter()
-        .find(|(_, s)| s.id == id)
-        .unwrap();
-    assert_eq!(s.blocked_terms(), ["Zion"]);
-}
-
-#[test]
-fn a_suggestion_for_a_line_that_changed_meanwhile_is_not_kept() {
-    let dir = tempfile::tempdir().unwrap();
-    let (store, mut editor) = one_line(dir.path());
-    let cue = editor.transcript().cues()[0].id;
-    let request = editor.wording_request(cue, &[]).unwrap();
-    // Another window edits the line while the model works.
-    let mut other = Editor::open(&store, editor.cut()).unwrap();
-    other
-        .set_cue_text(&store, cue, "Jesus said this is grace indeed")
-        .unwrap();
-    let result = editor.add_suggestion(&store, &find, &request, "Jesus said: grace.", None);
-    assert!(matches!(
-        result,
-        Err(TranscriptError::Polish(PolishError::LineChanged))
-    ));
-    assert!(editor.suggestions().unwrap().is_empty());
 }
 
 fn fixtures() -> PathBuf {
@@ -295,107 +241,4 @@ fn a_sermon_made_here_has_nothing_to_tidy() {
     assert!(!editor.readable_view().unwrap().hand_shaped);
     assert!(!editor.tidy_paragraphs(&store).unwrap());
     assert!(!editor.undo_state().unwrap().can_undo());
-}
-
-// ---------------------------------------------------------------------------
-// The local runner, with a stand-in program (1.1.1
-// `test_optional_runner_is_offline_explicit_and_measured`)
-// ---------------------------------------------------------------------------
-
-#[cfg(unix)]
-fn program(dir: &Path, body: &str) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
-    let path = dir.join("llama-cli");
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    path
-}
-
-#[cfg(unix)]
-fn local(dir: &Path, body: &str) -> LocalModel {
-    let program = program(dir, body);
-    let model = dir.join("model.gguf");
-    std::fs::write(&model, b"GGUFtest model fixture").unwrap();
-    let sha = |p: &Path| ss_store::hash::sha256_file(p).unwrap().1;
-    LocalModel {
-        program_sha256: sha(&program),
-        model_sha256: sha(&model),
-        program,
-        model,
-        model_bytes: 22,
-        time_limit: Duration::from_secs(20),
-    }
-}
-
-/// Checks what 1.1.1's test checks, then answers.
-#[cfg(unix)]
-const CHECKS: &str = r#"
-case "$*" in *--offline*) ;; *) exit 3 ;; esac
-case "$*" in *"--n-gpu-layers 0"*) ;; *) exit 4 ;; esac
-case "$*" in *"Jesus said"*) exit 5 ;; esac
-[ "$HF_HUB_OFFLINE" = 1 ] || exit 6
-[ "$LLAMA_ARG_OFFLINE" = 1 ] || exit 7
-[ -z "$LLAMA_ARG_MODEL" ] || exit 8
-while [ $# -gt 0 ]; do
-  if [ "$1" = "-f" ]; then grep -q "Transcript data" "$2" || exit 9; fi
-  shift
-done
-echo '{"replacement": "Jesus said: this is grace."}'
-"#;
-
-#[cfg(unix)]
-#[test]
-fn ported_the_local_runner_is_offline_explicit_and_measured() {
-    let dir = tempfile::tempdir().unwrap();
-    let runner = local(dir.path(), CHECKS);
-    let protected = protected_words(&[]);
-    let (replacement, measured) = runner
-        .suggest("Jesus said this is grace", &protected, &|| false)
-        .unwrap();
-    assert_eq!(replacement, "Jesus said: this is grace.");
-    assert!(measured.elapsed_seconds >= 0.0);
-    assert_eq!(measured.model_sha256, runner.model_sha256);
-    // A changed model file is refused before anything runs.
-    std::fs::write(&runner.model, b"GGUFchanged").unwrap();
-    assert_eq!(
-        runner.suggest("Jesus said this is grace", &protected, &|| false),
-        Err(PolishError::Changed)
-    );
-}
-
-#[cfg(unix)]
-#[test]
-fn the_runner_stops_when_asked_or_too_slow_and_refuses_chatty_answers() {
-    let dir = tempfile::tempdir().unwrap();
-    let words = protected_words(&[]);
-    let mut slow = local(dir.path(), "sleep 30");
-    slow.time_limit = Duration::from_millis(300);
-    assert_eq!(
-        slow.suggest("Grace is gonna carry us.", &words, &|| false),
-        Err(PolishError::TooSlow)
-    );
-    slow.time_limit = Duration::from_secs(20);
-    assert_eq!(
-        slow.suggest("Grace is gonna carry us.", &words, &|| true),
-        Err(PolishError::Stopped)
-    );
-    let dir = tempfile::tempdir().unwrap();
-    let chatty = local(
-        dir.path(),
-        "echo 'Sure! Here it is: {\"replacement\": \"x\"}'",
-    );
-    assert_eq!(
-        chatty.suggest("Grace is gonna carry us.", &words, &|| false),
-        Err(PolishError::BadAnswer)
-    );
-    let dir = tempfile::tempdir().unwrap();
-    let failing = local(dir.path(), "exit 1");
-    assert_eq!(
-        failing.suggest("Grace is gonna carry us.", &words, &|| false),
-        Err(PolishError::Failed)
-    );
-    assert_eq!(
-        failing.suggest(" ", &words, &|| false),
-        Err(PolishError::BadLine)
-    );
 }
