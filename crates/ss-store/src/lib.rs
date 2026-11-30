@@ -44,6 +44,7 @@ pub mod schema;
 mod search;
 mod sources;
 mod store;
+mod vocabulary;
 mod writer;
 
 pub use cuts::{CutDetail, MAX_CUT_NAME, MIN_CUT_MS, MergeText};
@@ -67,4 +68,5 @@ pub use search::{
 };
 pub use sources::{NewProject, RecentDetails, SourceFile, SourceMatch};
 pub use store::Store;
+pub use vocabulary::{CorrectionRow, MAX_ADDED_WORDS, MAX_RULES, POLICIES, VocabularyRows};
 pub use writer::{Applied, Change, Durability, Pending};

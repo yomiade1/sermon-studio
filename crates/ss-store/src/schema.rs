@@ -174,6 +174,14 @@ CREATE TABLE corrections (
     PRIMARY KEY(project, ord)
 ) WITHOUT ROWID;
 
+-- Added words: the library's own list, shared by every sermon. Add to
+-- dictionary puts a word here and the spelling check knows it.
+CREATE TABLE added_words (
+    id INTEGER PRIMARY KEY,
+    term TEXT NOT NULL,
+    added_at_ms INTEGER NOT NULL
+);
+
 CREATE TABLE versions (
     id INTEGER PRIMARY KEY,
     project TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -540,7 +548,20 @@ const UNRELEASED_OBJECTS: &[(&str, &str)] = &[
         );
         CREATE INDEX IF NOT EXISTS edit_steps_cut ON edit_steps(cut, id);",
     ),
+    (
+        ADDED_WORDS,
+        "CREATE TABLE IF NOT EXISTS added_words (
+            id INTEGER PRIMARY KEY,
+            term TEXT NOT NULL,
+            added_at_ms INTEGER NOT NULL
+        );",
+    ),
 ];
+
+/// The Added words table. Made in a store from an earlier development
+/// build, it takes the words Add to dictionary had put in Church names
+/// ([`crate::vocabulary::move_dictionary_words`]).
+const ADDED_WORDS: &str = "added_words";
 
 /// Adds any [`UNRELEASED_COLUMNS`] and [`UNRELEASED_OBJECTS`] a version 3
 /// store made by an earlier development build lacks.
@@ -554,6 +575,9 @@ fn add_unreleased_columns(conn: &Connection) -> Result<()> {
         if found.is_none() {
             conn.execute_batch(sql)?;
             tracing::info!(name, "store table or index added");
+            if *name == ADDED_WORDS {
+                crate::vocabulary::move_dictionary_words(conn, now_ms())?;
+            }
         }
     }
     for (table, column, sql) in UNRELEASED_COLUMNS {
