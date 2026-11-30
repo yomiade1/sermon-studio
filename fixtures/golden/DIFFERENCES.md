@@ -167,3 +167,33 @@ Receipts keep 1.1.1's shape, key names and fingerprints: every `input_fingerprin
 - **Rebuild** never writes into a 1.1.1 project folder (legacy data is read-only). The first time an imported 1.1.1 project is processed, it makes a new folder in the output folder (the `output_dir` setting, or the default), named as 1.1.1 names folders with the next free suffix (for example `service-a_flac_2`), and saves it as the project's work folder. 1.1.1's `full_service.mp3` and `waveform_peaks.npy` are copied there so its receipts still hold and its finished chunks are not recognised again.
 - **Why:** the importer copies and never modifies a 1.1.1 library, project folder or package.
 - **Stored data:** the 1.1.1 folder is unchanged, byte for byte (tested). New files appear only in the new folder.
+
+## P2-09 Activity, settings and details
+
+### 1. Recognition settings are a speed, a device and threads: PROPOSED
+
+- **1.1.1** (`core/settings.py`) keeps `model_name` (tiny to medium), `device` and `compute_type` (`cpu`/`int8`, `cuda`/…) and `cpu_threads`, with `beam_size` fixed at 5.
+- **Rebuild** keeps the speed as `beam_size` (1 Faster, 5 Balanced, 8 Most accurate; owner, 2026-11-30), keeps `cpu_threads` as 1.1.1 does (0 for as many as suit), and adds `speech_device` (`auto`, `cpu` or `gpu`). 1.1.1's `model_name`, `device` and `compute_type` are left in the library as they were and not read: they described its old engine, and the rebuild has one model (ENGINE_DECISION). Reading a 1.1.1 `beam_size` of 5 gives Balanced; anything from 2 to 7 also reads as Balanced.
+- **Why:** the planned change in the parity checklist (Faster, Balanced, Most accurate, with raw choices behind Advanced), and 1.1.1's `device` names CTranslate2 devices the rebuild does not have.
+- **Stored data:** settings rows only. A settings file written for 1.1.1 gets `beam_size` 1 or 8 when those speeds are chosen, which 1.1.1 also accepts, and an extra `speech_device` member, which 1.1.1's `AppSettings.from_dict` ignores.
+
+### 2. The usual output folder is saved as empty: PROPOSED
+
+- **1.1.1** fills `output_dir` with `Documents\SermonStudio\output` (or a portable folder) whenever it is empty, and saves that path.
+- **Rebuild** saves `output_dir` as empty when the person keeps the usual folder, and works the folder out when it is needed; a folder the person chose is saved as its full path.
+- **Why:** a library moved to another computer or user keeps using that computer's Documents folder.
+- **Stored data:** settings rows only. 1.1.1 reads an empty `output_dir` as its default, as before.
+
+### 3. Opening Settings checks no files' contents: PROPOSED
+
+- **1.1.1** (`ReadinessWorker`) verified the speech model's files each time its setup dialog opened.
+- **Rebuild** only looks at whether FFmpeg and the speech model are there with the right sizes when Settings opens; **Check the files** hashes them on request, and both are hashed before every use as before (P2-01, P2-03).
+- **Why:** the package's acceptance test: opening Settings does no hashing (it takes seconds).
+- **Stored data:** none.
+
+### 4. The service date is required in Recording details: PROPOSED
+
+- **1.1.1** (`metadata_dialog.py`) lets every detail be empty, the date included.
+- **Rebuild** asks for the date of the service before saving the details, as Import does (owner, 2026-11-30).
+- **Why:** one rule for the date wherever it is entered.
+- **Stored data:** none rewritten. A 1.1.1 project with no date keeps it empty until its details are next saved.
