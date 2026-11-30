@@ -95,7 +95,15 @@ fn a_file_name_starting_with_a_dash_is_read_as_a_file() {
     let dir = tempfile::tempdir().unwrap();
     // Names FFmpeg would take as options if they were passed bare: "-y"
     // (overwrite), "-i" (an input), and one that looks like a protocol.
-    for name in ["-y.wav", "-i", "-f lavfi.wav", "pipe:0.wav"] {
+    // Windows does not allow ":" in a file name ("pipe:0.wav" would be an
+    // alternate data stream of a file called "pipe"), so that case is
+    // Unix-only there.
+    let mut names = vec!["-y.wav", "-i", "-f lavfi.wav"];
+    if cfg!(not(windows)) {
+        names.push("pipe:0.wav");
+    }
+    for name in &names {
+        let name = *name;
         let source = dir.path().join(name);
         std::fs::copy(fixtures().join("media/short-clip.wav"), &source).unwrap();
         let before = sha256(&source);
@@ -122,12 +130,12 @@ fn a_file_name_starting_with_a_dash_is_read_as_a_file() {
         assert_eq!(sha256(&source), before, "{name}: the original changed");
     }
     // Nothing else appeared beside the recordings.
-    let mut names: Vec<String> = std::fs::read_dir(dir.path())
+    let mut found: Vec<String> = std::fs::read_dir(dir.path())
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
-    names.sort();
-    assert_eq!(names.len(), 8, "{names:?}");
+    found.sort();
+    assert_eq!(found.len(), names.len() * 2, "{found:?}");
 }
 
 fn write_disguises(dir: &Path) -> Vec<std::path::PathBuf> {
