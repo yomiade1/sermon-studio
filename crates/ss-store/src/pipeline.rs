@@ -355,6 +355,19 @@ pub(crate) fn set_work_folder(conn: &Connection, project: &str, folder: &str) ->
     Ok(())
 }
 
+/// `SetDuration`.
+pub(crate) fn set_duration(conn: &Connection, project: &str, duration_ms: i64) -> Result<()> {
+    let mut shape = project_shape(conn, project)?;
+    shape.forget("duration");
+    let n = conn
+        .prepare_cached("UPDATE projects SET duration_ms = ?2, extra = ?3 WHERE id = ?1")?
+        .execute(params![project, duration_ms, shape.to_extra()])?;
+    if n == 0 {
+        return Err(StoreError::NotFound { what: "recording" });
+    }
+    Ok(())
+}
+
 impl Reader {
     /// What the job queue needs to know about `project`.
     ///

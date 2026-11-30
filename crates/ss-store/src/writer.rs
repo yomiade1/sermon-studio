@@ -130,6 +130,9 @@ pub enum Change {
     /// Where this build writes a project's new files, when its own folder
     /// may not be written (a 1.1.1 project). Not logged.
     SetWorkFolder { project: String, folder: String },
+    /// The recording's length, from the working audio's sample count: the
+    /// one length every later step uses. Not logged.
+    SetDuration { project: String, duration_ms: i64 },
 }
 
 /// What a request did: for each change, the change-log position it was
@@ -667,6 +670,13 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
         }
         Change::SetWorkFolder { project, folder } => {
             pipeline::set_work_folder(conn, project, folder)?;
+            Ok(None)
+        }
+        Change::SetDuration {
+            project,
+            duration_ms,
+        } => {
+            pipeline::set_duration(conn, project, *duration_ms)?;
             Ok(None)
         }
     }
