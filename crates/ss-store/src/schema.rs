@@ -410,6 +410,22 @@ pub fn open_writer(path: &Path) -> Result<(Connection, Opened)> {
     ))
 }
 
+/// Opens a second read-write connection to a store [`open_writer`] has
+/// opened, for the flusher's checkpoints. It never writes rows. With
+/// `synchronous = NORMAL` a checkpoint syncs the WAL before copying it and
+/// the main file after.
+///
+/// # Errors
+///
+/// SQLite errors.
+pub(crate) fn open_checkpointer(path: &Path) -> Result<Connection> {
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(path, flags)?;
+    conn.pragma_update(None, "synchronous", "NORMAL")?;
+    conn.pragma_update(None, "wal_autocheckpoint", 0)?;
+    Ok(conn)
+}
+
 /// Opens a read-only connection to an existing store.
 ///
 /// # Errors
