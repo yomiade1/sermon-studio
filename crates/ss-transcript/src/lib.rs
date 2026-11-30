@@ -17,6 +17,9 @@
 //! - [`review`]: Passages to check (hard-to-hear lines, Bible references
 //!   and wording suggestions), and their Keep, Change and Use the
 //!   suggestion, each saved as an undo step.
+//! - [`speakers`]: who is speaking. 1.1.1's guess (`cepstral-clusters-v1`)
+//!   and the speakers, parts and preacher as changes on the sermon's undo
+//!   history.
 //!
 //! The editor's commands map onto [`Editor`]: [`Editor::edit_lines`] and
 //! [`Editor::set_cue_text`] (apply an edit), [`Editor::replace_all`],
@@ -30,6 +33,7 @@ pub mod align;
 pub mod earlier;
 pub mod model;
 pub mod review;
+pub mod speakers;
 pub mod spelling;
 pub mod undo;
 pub mod versions;
@@ -44,6 +48,7 @@ pub use review::{
     BibleTag, FindReferences, ItemKind, PassageItem, Passages, Reference, ReviewAction,
     ReviewError, ReviewItem, ReviewLine, ReviewState, Source, Suggestion,
 };
+pub use speakers::{Diarizer, Guess, GuessTurn, Speakers, SpeakersError, TurnEdit};
 pub use spelling::{Misspelt, Speller};
 pub use undo::{UNDO_STEPS, UndoState};
 pub use versions::{DiffPart, LineDiff, LineState, Version};

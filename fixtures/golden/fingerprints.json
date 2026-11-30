@@ -4,6 +4,7 @@
   "common/canonical_json_cases.json": "bd1a47f6d91f82a546b69b1e94cecbd10a8f1b8cb1bbe6878036f8c5543aabc9",
   "common/fileutil_cases.json": "dd33571ad9acac9460ed098432586dc9b2cc8e8f3f10e067a23c7a71fff19200",
   "common/python_text_classes.json": "aa9aa90013d06846ea94c4de4de6f370022674fdfe10e9628d095ed2b86e6e5c",
+  "common/speakers_cases.json": "7596afa10d7bfa23172a84294d3369821c7cfe58d3b5fbc275d8320600a00f01",
   "common/text_analysis_cases.json": "2687861b314523a0d0ec78cf4bf79cd77cea6c08b086a13d35c8d2e17ec0c909",
   "common/timeutil_cases.json": "f5f17f3110ab63470ca9803b939d775e67aea164fbe139c0065ac212b38605f2",
   "service-a/bible_references.json": "37a5b3798e5f91bb3e31e88cf0549366a1d74a14dc88b6232a8e8815c234a53b",
