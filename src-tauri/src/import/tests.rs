@@ -662,3 +662,56 @@ fn the_ffmpeg_probe_refuses_damaged_and_disguised_files() {
     s.start(request(&checked, true, "")).unwrap();
     assert_eq!(s.list("all").items[0].title, "2026-11-29 clip");
 }
+
+#[test]
+fn start_processing_really_starts_the_job_and_keeps_the_choices() {
+    use ss_pipeline::queue::recording::StoreSource as _;
+
+    let s = setup();
+    let runner = crate::jobs::tests::Counting::new(1, 1);
+    let jobs = s.app.state::<crate::jobs::Jobs>();
+    jobs.install(
+        s.app.handle(),
+        Arc::clone(&runner) as Arc<dyn ss_pipeline::queue::Runner>,
+    )
+    .unwrap();
+    // As the app is built: Start processing hands to the job queue.
+    s.app.state::<Queue>().set(Arc::new(jobs.handle()));
+
+    s.pick(vec![s.file("2026-11-29 Morning.mp4", "video 88")]);
+    let batch = s.check(s.choose("files").unwrap().id);
+    let mut asked = request(&batch, true, "");
+    asked["recognition"] = json!({ "language": "yo", "speed": "faster" });
+    let done = s.start(asked).unwrap();
+    let id = done.added[0].clone();
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while !runner.runs.lock().unwrap().contains(&id) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the job never started"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+
+    // Add without processing starts nothing.
+    s.pick(vec![s.file("Evening.wav", "sound 40")]);
+    let batch = s.check(s.choose("files").unwrap().id);
+    let later = s.start(request(&batch, false, "2026-11-22")).unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(runner.runs.lock().unwrap().as_slice(), std::slice::from_ref(&id));
+
+    // How to recognise each is kept with it, for every later run.
+    let open = s.app.state::<Library>().handle().open().unwrap();
+    let reader = open.store().reader().unwrap();
+    let record = reader.project_record(&id).unwrap().unwrap();
+    assert_eq!(
+        record.choice,
+        Some(JobChoice {
+            language: "yo".into(),
+            speed: "faster".into(),
+        })
+    );
+    let waiting = reader.project_record(&later.added[0]).unwrap().unwrap();
+    assert!(!waiting.requested);
+    assert_eq!(waiting.choice.unwrap().speed, "balanced");
+}
