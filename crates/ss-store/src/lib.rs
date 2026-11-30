@@ -55,7 +55,7 @@ mod writer;
 pub use cuts::{CutDetail, MAX_CUT_NAME, MIN_CUT_MS, MergeText};
 pub use edits::{
     CueChange, CueEdit, CueValue, HistoryState, MAX_LIST_TERMS, MAX_TERM_CHARS, MAX_VERSION_NAME,
-    UndoStep, VOCABULARY_LISTS, VersionRow,
+    NewLine, UndoStep, VOCABULARY_LISTS, VersionRow,
 };
 pub use error::{Result, StoreError};
 pub use pipeline::{

@@ -23,6 +23,11 @@
 //! - [`vocabulary`]: Names and words: the word lists, corrections (Show
 //!   what would change, Apply approved corrections and Undo last
 //!   corrections) and the list file 1.1.1 imports and exports.
+//! - [`cues`]: Edit lines and timings: join, split, add, remove and retime
+//!   lines, each saved as an undo step.
+//! - [`polish`]: Tidy paragraphs and the Readable text, and the optional
+//!   local wording-suggestion feature (protected words, a verified local
+//!   runner, never online).
 //!
 //! The editor's commands map onto [`Editor`]: [`Editor::edit_lines`] and
 //! [`Editor::set_cue_text`] (apply an edit), [`Editor::replace_all`],
@@ -33,8 +38,10 @@
 #![forbid(unsafe_code)]
 
 pub mod align;
+pub mod cues;
 pub mod earlier;
 pub mod model;
+pub mod polish;
 pub mod review;
 pub mod speakers;
 pub mod spelling;
@@ -43,6 +50,7 @@ pub mod versions;
 pub mod vocabulary;
 
 pub use align::Find;
+pub use cues::{LinesDone, LinesError, LinesPlan};
 pub use earlier::{OldVersion, OldVersionKind};
 pub use model::{
     ChangeSet, Cue, EditKind, Editor, PARAGRAPH_CHARS, Paragraph, Readable, TextEdit, TimedWord,
@@ -83,4 +91,10 @@ pub enum TranscriptError {
     /// Names and words refused a list or a correction.
     #[error(transparent)]
     Vocabulary(#[from] vocabulary::VocabularyError),
+    /// A change of the lines was refused.
+    #[error(transparent)]
+    Lines(#[from] cues::LinesError),
+    /// A wording suggestion could not be made.
+    #[error(transparent)]
+    Polish(#[from] polish::PolishError),
 }

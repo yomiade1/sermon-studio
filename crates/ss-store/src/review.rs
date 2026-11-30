@@ -29,7 +29,8 @@ pub struct ReviewMark {
     /// The item's identity within the cut (1.1.1's passage fingerprint, or
     /// a wording suggestion's id).
     pub key: String,
-    /// `passage` or `wording`.
+    /// `passage`, `wording`, or `layout` (the Readable paragraphs: Tidy
+    /// paragraphs).
     pub kind: String,
     /// The line it belongs to (`cues.id`), if any.
     pub cue: Option<i64>,
@@ -139,7 +140,7 @@ pub(crate) fn save_mark(
     mark: &ReviewMark,
     now: i64,
 ) -> Result<Option<i64>> {
-    if mark.key.is_empty() || !matches!(mark.kind.as_str(), "passage" | "wording") {
+    if mark.key.is_empty() || !matches!(mark.kind.as_str(), "passage" | "wording" | "layout") {
         return Err(StoreError::Refused(
             "This passage could not be saved. Open the sermon again and try again.".into(),
         ));

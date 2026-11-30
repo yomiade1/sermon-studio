@@ -133,6 +133,10 @@ pub enum StepKind {
     Speakers,
     /// Apply approved corrections in Names and words ("Undo corrections").
     Corrections,
+    /// Edit lines and timings: join, split, add, remove or retime lines.
+    Lines,
+    /// Tidy paragraphs.
+    Tidy,
 }
 
 impl From<EditKind> for StepKind {
@@ -145,6 +149,8 @@ impl From<EditKind> for StepKind {
             EditKind::Review => Self::Review,
             EditKind::Speakers => Self::Speakers,
             EditKind::Corrections => Self::Corrections,
+            EditKind::Lines => Self::Lines,
+            EditKind::Tidy => Self::Tidy,
         }
     }
 }
@@ -514,6 +520,15 @@ fn known_words(store: &Store) -> Result<Speller, LibraryError> {
     let mut words = reader.added_words()?;
     words.extend(reader.vocabulary_terms()?);
     Ok(Speller::new(words))
+}
+
+/// What Undo and Redo would do now (also for Lines and timings).
+///
+/// # Errors
+///
+/// Store errors.
+pub(crate) fn history_of(editor: &Editor) -> Result<History, LibraryError> {
+    history(editor)
 }
 
 fn history(editor: &Editor) -> Result<History, LibraryError> {
@@ -934,7 +949,9 @@ pub async fn transcript_replace_all(
         .await
 }
 
-/// The Readable paragraphs, made from the lines as they are now.
+/// The Readable paragraphs, made from the lines as they are now, with each
+/// wording suggestion a person used in place and 1.1.1's hand-shaped
+/// paragraphs kept until Tidy paragraphs.
 ///
 /// # Errors
 ///
@@ -952,8 +969,9 @@ pub async fn transcript_readable(
             let session = transcripts.session(store, i64::from(cut))?;
             let session = lock(&session);
             let transcript = session.editor.transcript();
-            transcript
-                .readable()
+            session
+                .editor
+                .readable_view()?
                 .paragraphs
                 .into_iter()
                 .map(|p| {

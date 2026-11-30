@@ -18,6 +18,7 @@
 #![forbid(unsafe_code)]
 
 pub mod bridge;
+pub mod cues;
 pub mod cuts;
 pub mod dialogs;
 mod error;
@@ -126,6 +127,7 @@ pub fn build<R: Bridged>(
         .manage(transcript::Transcripts::default())
         .manage(std::sync::Arc::new(speakers::Guesses::default()))
         .manage(vocabulary::Vocabularies::default())
+        .manage(cues::Wording::shipped())
         .on_window_event(|window, event| {
             workspace::on_window_event(window, event);
             import::on_window_event(window, event);

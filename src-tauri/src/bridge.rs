@@ -33,6 +33,11 @@ const BINDINGS_HEADER: &str = "// Generated from src-tauri/src/bridge.rs. Regene
 pub const COMMANDS: &[&str] = &[
     "app_ready",
     "boundaries_open",
+    "cues_act",
+    "cues_suggest",
+    "cues_suggest_stop",
+    "cues_tidy",
+    "cues_view",
     "cut_add",
     "cut_approve",
     "cut_delete",
@@ -123,6 +128,11 @@ macro_rules! bridge_builder {
             .commands(tauri_specta::collect_commands![
                 app_ready::<$runtime>,
                 crate::cuts::boundaries_open,
+                crate::cues::cues_act,
+                crate::cues::cues_suggest,
+                crate::cues::cues_suggest_stop,
+                crate::cues::cues_tidy,
+                crate::cues::cues_view,
                 crate::cuts::cut_add::<$runtime>,
                 crate::cuts::cut_approve::<$runtime>,
                 crate::cuts::cut_delete::<$runtime>,

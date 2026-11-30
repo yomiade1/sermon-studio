@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cues-suggest"
+description = "Enables the cues_suggest command without any pre-configured scope."
+commands.allow = ["cues_suggest"]
+
+[[permission]]
+identifier = "deny-cues-suggest"
+description = "Denies the cues_suggest command without any pre-configured scope."
+commands.deny = ["cues_suggest"]

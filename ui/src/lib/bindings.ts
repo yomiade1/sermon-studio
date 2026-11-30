@@ -19,6 +19,44 @@ export const commands = {
 	 */
 	boundariesOpen: (id: string, options?: InvokeOptions) => typedError<Boundaries_Serialize, LibraryError>(__TAURI_INVOKE("boundaries_open", { id }, options)),
 	/**
+	 *  Join, split, add, remove or retime lines, as one undo step.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: refused, with nothing changed, when the change breaks
+	 *  the rules for lines and times.
+	 */
+	cuesAct: (cut: number, action: LineAction, options?: InvokeOptions) => typedError<CuesOutcome_Serialize, LibraryError>(__TAURI_INVOKE("cues_act", { cut, action }, options)),
+	/**
+	 *  Asks the wording helper for tidier wording for one line, and adds it to
+	 *  Passages to check. One at a time; [`cues_suggest_stop`] stops it.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: refused when suggestions are off or not included,
+	 *  one is already being made, the helper could not make one, or the line
+	 *  changed meanwhile. The transcript is unchanged then.
+	 */
+	cuesSuggest: (cut: number, line: number, options?: InvokeOptions) => typedError<CuesOutcome_Serialize, LibraryError>(__TAURI_INVOKE("cues_suggest", { cut, line }, options)),
+	/**  Stops the suggestion being made, if any. */
+	cuesSuggestStop: (options?: InvokeOptions) => __TAURI_INVOKE<void>("cues_suggest_stop", undefined, options),
+	/**
+	 *  Tidy paragraphs, as one undo step. The words never change.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be saved.
+	 */
+	cuesTidy: (cut: number, options?: InvokeOptions) => typedError<CuesOutcome_Serialize, LibraryError>(__TAURI_INVOKE("cues_tidy", { cut }, options)),
+	/**
+	 *  The Lines and timings panel's view of sermon `cut` (`cuts.key`).
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the sermon cannot be read.
+	 */
+	cuesView: (cut: number, options?: InvokeOptions) => typedError<CuesView, LibraryError>(__TAURI_INVOKE("cues_view", { cut }, options)),
+	/**
 	 *  Adds a section to sermon `id` (1.1.1 Add another section): named
 	 *  `name`, or "Section 2" and so on, over `start_ms`..`end_ms`, or the
 	 *  whole recording.
@@ -414,7 +452,9 @@ export const commands = {
 	 */
 	transcriptOpen: (id: string, options?: InvokeOptions) => typedError<TranscriptView_Serialize, LibraryError>(__TAURI_INVOKE("transcript_open", { id }, options)),
 	/**
-	 *  The Readable paragraphs, made from the lines as they are now.
+	 *  The Readable paragraphs, made from the lines as they are now, with each
+	 *  wording suggestion a person used in place and 1.1.1's hand-shaped
+	 *  paragraphs kept until Tidy paragraphs.
 	 * 
 	 *  # Errors
 	 * 
@@ -843,6 +883,52 @@ export type CorrectionsOutcome_Serialize = {
 	/**  The lines that changed, and the undo history. */
 	outcome: EditOutcome_Serialize,
 	view: VocabularyView,
+};
+
+/**  What a change did. */
+export type CuesOutcome = CuesOutcome_Serialize | CuesOutcome_Deserialize;
+
+/**  What a change did. */
+export type CuesOutcome_Deserialize = {
+	/**  What happened, in words, for the screen reader and the toast. */
+	message: string,
+	/**
+	 *  The line to put the caret on afterwards (the joined, split, added or
+	 *  retimed line), if any.
+	 */
+	line?: number | null,
+	history: History_Deserialize,
+	view: CuesView,
+};
+
+/**  What a change did. */
+export type CuesOutcome_Serialize = {
+	/**  What happened, in words, for the screen reader and the toast. */
+	message: string,
+	/**
+	 *  The line to put the caret on afterwards (the joined, split, added or
+	 *  retimed line), if any.
+	 */
+	line: number | null,
+	history: History_Serialize,
+	view: CuesView,
+};
+
+/**  What the Lines and timings panel needs. */
+export type CuesView = {
+	/**
+	 *  How long the sermon's text is, in milliseconds: line times run from
+	 *  0 to this.
+	 */
+	length: number,
+	/**
+	 *  The Readable paragraphs were shaped by hand in 1.1.1, so Tidy
+	 *  paragraphs would change them.
+	 */
+	canTidy: boolean,
+	/**  Wording suggestions used in the Readable text. */
+	suggestionsUsed: number,
+	wording: WordingState,
 };
 
 /**  One of the recording details. */
@@ -1565,6 +1651,25 @@ export type LibraryUpdate = {
 	/**  The `libraryChanged` event sent for it. */
 	sequence: number,
 };
+
+/**  A change of the lines. */
+export type LineAction = 
+/**  Join two or more lines next to each other, by id. */
+{ kind: "join"; lines: number[] } | 
+/**
+ *  Split a line in two at `at`, a place in the line as shown, in
+ *  UTF-16 code units (as the editor counts).
+ */
+{ kind: "split"; line: number; at: number } | 
+/**
+ *  Add a line with its words and times (milliseconds from the
+ *  sermon's start).
+ */
+{ kind: "add"; startMs: number; endMs: number; text: string } | 
+/**  Remove lines, by id. They are hidden, and Undo brings them back. */
+{ kind: "remove"; lines: number[] } | 
+/**  New times for a line. */
+{ kind: "retime"; line: number; startMs: number; endMs: number };
 
 /**
  *  A line a correction would change, as shown (no white space at the
@@ -2315,7 +2420,11 @@ export type StepKind = "typing" | "edit" | "replace" | "goBack" |
 /**  A change in Speakers ("Undo speaker change"). */
 "speakers" | 
 /**  Apply approved corrections in Names and words ("Undo corrections"). */
-"corrections";
+"corrections" | 
+/**  Edit lines and timings: join, split, add, remove or retime lines. */
+"lines" | 
+/**  Tidy paragraphs. */
+"tidy";
 
 /**  Where a step is. */
 export type StepState = "done" | 
@@ -2532,6 +2641,13 @@ export type WordView_Serialize = {
 	/**  The speech model was not sure of it. */
 	unsure: boolean,
 };
+
+/**  Whether Suggest tidier wording can be used now. */
+export type WordingState = 
+/**  Ready: a line can be sent to the helper. */
+{ state: "ready" } | 
+/**  Not available; `message` says why, in words for a volunteer. */
+{ state: "unavailable"; message: string };
 
 /**  A sermon, as the workspace shows it. */
 export type WorkspaceView = WorkspaceView_Serialize | WorkspaceView_Deserialize;

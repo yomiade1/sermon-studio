@@ -420,11 +420,12 @@ pub(crate) fn merge_text(
             ])?;
         }
     }
-    // A line is inside when its middle is (as the sermon's words are cut).
+    // A line is inside when its middle is (as the sermon's words are cut). A
+    // line a person removed (`outside = 2`) stays removed.
     conn.prepare_cached(
         "UPDATE cues SET outside = CASE WHEN start_ms + end_ms >= 0 AND start_ms + end_ms < 2 * ?2
              THEN NULL ELSE 1 END
-         WHERE cut = ?1",
+         WHERE cut = ?1 AND (outside IS NULL OR outside = 1)",
     )?
     .execute(params![key, end - start])?;
     let extra = forget(
@@ -478,7 +479,7 @@ impl Reader {
             "SELECT key, id, name, start_ms, end_ms, approved,
                 human_edited OR EXISTS (SELECT 1 FROM cues WHERE cues.cut = cuts.key AND cues.human_edited = 1),
                 (SELECT COUNT(*) FROM cues WHERE cues.cut = cuts.key AND cues.outside IS NULL),
-                (SELECT COUNT(*) FROM cues WHERE cues.cut = cuts.key AND cues.outside IS NOT NULL),
+                (SELECT COUNT(*) FROM cues WHERE cues.cut = cuts.key AND cues.outside = 1),
                 audio_start_ms, audio_end_ms
              FROM cuts WHERE project = ?1 ORDER BY position",
         )?;
@@ -557,9 +558,9 @@ impl Reader {
     ///
     /// SQLite errors.
     pub fn hidden_cues(&self, cut_key: i64) -> Result<Vec<i64>> {
-        let mut stmt = self.conn.prepare_cached(
-            "SELECT id FROM cues WHERE cut = ?1 AND outside IS NOT NULL ORDER BY ord",
-        )?;
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT id FROM cues WHERE cut = ?1 AND outside = 1 ORDER BY ord")?;
         let rows = stmt.query_map([cut_key], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }

@@ -139,7 +139,8 @@ test.describe('saving', () => {
 		expect(s.edits.map((e) => e.id)).toEqual([1010, 1011, 1012]);
 		expect(await page.evaluate(() => window.__ssTranscript?.lines())).toBe(LINES);
 		expect(await text(page, 11)).toBe('');
-		// Enter never adds a line.
+		// Enter with words selected never adds a line (at the cursor it splits the line).
+		await page.evaluate(([a]) => window.__ssTranscript?.select(a - 3, a), [from] as const);
 		await page.keyboard.press('Enter');
 		await expect(announced(page)).toHaveText(
 			'Each line stays one line. A line break is not added.'

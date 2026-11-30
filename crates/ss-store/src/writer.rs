@@ -181,6 +181,21 @@ pub enum Change {
         kind: String,
         writes: Vec<crate::speakers::SpeakerWrite>,
     },
+    /// A person's change of a sermon's lines themselves (Edit lines and
+    /// timings: join, split, add, remove, retime), saved and logged as one
+    /// undo step of `kind`: new words and times for `edits`, the line
+    /// `added` (shown after the line it names), and lines removed (`false`)
+    /// or brought back (`true`) in `shown`. A removed line is hidden, never
+    /// deleted. Refused, with nothing changed, as [`Change::EditCues`], for
+    /// an added line with no words or times out of order, and for a line
+    /// outside the section's bounds. Marks the cut as edited by a person.
+    EditLines {
+        cut: i64,
+        kind: String,
+        edits: Vec<CueEdit>,
+        added: Option<crate::edits::NewLine>,
+        shown: Vec<(i64, bool)>,
+    },
     /// Undoes the cut's latest undo step that has not been undone. Logged.
     /// Nothing happens when there is none, or its log entries were
     /// compacted away. Refused when a line it touched has changed since.
@@ -968,6 +983,23 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
         Change::Speakers { cut, kind, writes } => {
             crate::speakers::apply(conn, *cut, kind, writes, now)
         }
+        Change::EditLines {
+            cut,
+            kind,
+            edits,
+            added,
+            shown,
+        } => edits::edit_lines(
+            conn,
+            *cut,
+            kind,
+            edits::LinesChange {
+                edits,
+                added: added.as_ref(),
+                shown,
+            },
+            now,
+        ),
         Change::UndoEdit { cut } => edits::undo(conn, *cut, now),
         Change::RedoEdit { cut } => edits::redo(conn, *cut, now),
         Change::SaveVersion { cut, name } => edits::save_version(conn, *cut, name, now),
