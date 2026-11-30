@@ -12,6 +12,9 @@
 //!   that is never quadratic, and find and replace as 1.1.1 does it.
 //! - [`undo`]: Undo and Redo from the change log, kept across closing.
 //! - [`versions`]: named versions, what changed since, and going back.
+//! - [`review`]: Passages to check (hard-to-hear lines, Bible references
+//!   and wording suggestions), and their Keep, Change and Use the
+//!   suggestion, each saved as an undo step.
 //!
 //! The editor's commands map onto [`Editor`]: [`Editor::edit_lines`] and
 //! [`Editor::set_cue_text`] (apply an edit), [`Editor::replace_all`],
@@ -23,6 +26,7 @@
 
 pub mod align;
 pub mod model;
+pub mod review;
 pub mod undo;
 pub mod versions;
 
@@ -30,6 +34,10 @@ pub use align::Find;
 pub use model::{
     ChangeSet, Cue, EditKind, Editor, PARAGRAPH_CHARS, Paragraph, Readable, TextEdit, TimedWord,
     Transcript, Word, paragraphs, readable_text,
+};
+pub use review::{
+    BibleTag, FindReferences, ItemKind, PassageItem, Passages, Reference, ReviewAction,
+    ReviewError, ReviewItem, ReviewLine, ReviewState, Source, Suggestion,
 };
 pub use undo::UndoState;
 pub use versions::{DiffPart, LineDiff, LineState, Version};
@@ -50,4 +58,7 @@ pub enum TranscriptError {
     /// Replace all with nothing to find.
     #[error("Type the words to find.")]
     EmptyFind,
+    /// Checking a passage was refused.
+    #[error(transparent)]
+    Review(#[from] review::ReviewError),
 }
