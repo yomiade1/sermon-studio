@@ -311,7 +311,17 @@ export function install(): void {
 	const passages = fakePassages();
 	const boundaries = boundariesMock({
 		status: async (id) =>
-			((await sermon.answer('project_view', { id })) as SermonView_Serialize).status
+			((await sermon.answer('project_view', { id })) as SermonView_Serialize).status,
+		oldWords: params.get('mockOldWords') === '1',
+		writing: async (id, ready) => {
+			const row = rows.find((r) => r.id === id);
+			if (!row) return;
+			const [status, tone]: [string, StatusTone] = ready
+				? ['Transcript to review', 'todo']
+				: ['Writing the transcript', 'neutral'];
+			Object.assign(row, { status, tone, percent: null, group: groupOf(status, tone) });
+			await emit('library-changed', { sequence: ++sequence } satisfies LibraryChanged);
+		}
 	});
 	const control: MockControl = {
 		count: rows.length,

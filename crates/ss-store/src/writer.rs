@@ -137,8 +137,22 @@ pub enum Change {
     /// replaced by new recognition. Refused for an empty name or one over
     /// 200 characters.
     SaveVersion { cut: i64, name: String },
-    /// Removes a named version. Not logged.
+    /// Deletes a named version: it is no longer listed, and no longer keeps
+    /// the history it needs from being trimmed. [`Change::RestoreVersion`]
+    /// brings it back until that history is trimmed; then trimming removes
+    /// its row. Not logged.
     DeleteVersion { version: i64 },
+    /// Brings back a deleted named version (Undo). Refused once the history
+    /// it needs has been trimmed. Not logged.
+    RestoreVersion { version: i64 },
+    /// Hides one of the versions 1.1.1 kept for a cut (`version`: `readable`
+    /// or its position in `transcript_state.versions`), or shows it again.
+    /// 1.1.1's own record of it is never changed. Not logged.
+    SetOldVersionHidden {
+        cut: i64,
+        version: String,
+        hidden: bool,
+    },
     /// Saves one processing receipt (1.1.1 `processing_records[key]`),
     /// replacing the one with the same key and keeping its position. Not
     /// logged: a receipt says what the pipeline did, not what a person
@@ -864,7 +878,19 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
         Change::RedoEdit { cut } => edits::redo(conn, *cut, now),
         Change::SaveVersion { cut, name } => edits::save_version(conn, *cut, name, now),
         Change::DeleteVersion { version } => {
-            edits::delete_version(conn, *version)?;
+            edits::delete_version(conn, *version, now)?;
+            Ok(None)
+        }
+        Change::RestoreVersion { version } => {
+            edits::restore_version(conn, *version)?;
+            Ok(None)
+        }
+        Change::SetOldVersionHidden {
+            cut,
+            version,
+            hidden,
+        } => {
+            edits::set_old_version_hidden(conn, *cut, version, *hidden)?;
             Ok(None)
         }
         Change::SetReceipt {

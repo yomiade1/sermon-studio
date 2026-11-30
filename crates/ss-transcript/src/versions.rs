@@ -142,7 +142,8 @@ impl Editor {
         self.versions()?.pop().ok_or(TranscriptError::NoSuchVersion)
     }
 
-    /// Removes a named version (the transcript does not change).
+    /// Deletes a named version (the transcript does not change).
+    /// [`Editor::restore_version`] brings it back.
     ///
     /// # Errors
     ///
@@ -153,6 +154,39 @@ impl Editor {
             vec![Change::DeleteVersion { version }],
             ss_store::Durability::Normal,
         )?;
+        Ok(())
+    }
+
+    /// Brings back a named version deleted from this sermon (Undo), as it
+    /// was.
+    ///
+    /// # Errors
+    ///
+    /// [`TranscriptError::NoSuchVersion`] if it is not a deleted version of
+    /// this sermon; refused once the history it needs was trimmed; store
+    /// errors.
+    pub fn restore_version(&mut self, store: &Store, version: i64) -> Result<(), TranscriptError> {
+        if self.row(version).is_ok() {
+            return Ok(());
+        }
+        // Only a version of this sermon: the store checks it was deleted.
+        let project = self.reader.cut_project(self.cut)?;
+        let mine = self
+            .reader
+            .version_cut(version)?
+            .is_some_and(|(p, c)| p == project && c == Some(self.cut));
+        if !mine {
+            return Err(TranscriptError::NoSuchVersion);
+        }
+        store
+            .apply(
+                vec![Change::RestoreVersion { version }],
+                ss_store::Durability::Normal,
+            )
+            .map_err(|e| match e {
+                ss_store::StoreError::NotFound { .. } => TranscriptError::NoSuchVersion,
+                other => other.into(),
+            })?;
         Ok(())
     }
 

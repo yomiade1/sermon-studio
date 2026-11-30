@@ -23,9 +23,12 @@ import {
 	needsStateView,
 	pageFor,
 	pageOf,
+	focusHeading,
 	workspaceHref,
+	writingHere,
 	type WorkspaceCommands
 } from './workspace.svelte';
+import Writing from './Writing.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
 vi.mock('$app/paths', () => ({
@@ -68,12 +71,14 @@ const LOCK = 'Check the boundaries first. The transcript is written after that.'
 const ANALYSED: WorkspaceView = {
 	sermon: SERMON,
 	steps: steps(2, [null, null, null, LOCK, LOCK]),
-	next: 'boundaries'
+	next: 'boundaries',
+	writing: false
 };
 const REVIEW: WorkspaceView = {
 	sermon: { ...SERMON, status: 'Transcript to review' },
 	steps: steps(3, []),
-	next: 'transcript'
+	next: 'transcript',
+	writing: false
 };
 
 describe('where the workspace opens', () => {
@@ -110,6 +115,39 @@ describe('where the workspace opens', () => {
 			)
 		).toBe(true);
 		expect(needsStateView(null, false)).toBe(true);
+	});
+
+	it('shows the transcript being written on the Transcript step once every section is approved', async () => {
+		const WRITING: WorkspaceView = {
+			...ANALYSED,
+			steps: steps(3, [null, null, null, null, 'The transcript is being written.']),
+			next: 'transcript',
+			writing: true
+		};
+		expect(pageFor(WRITING)).toBe('transcript');
+		expect(lockedReason(WRITING, 'transcript')).toBe(null);
+		expect(writingHere(WRITING, 'transcript')).toBe(true);
+		expect(writingHere(WRITING, 'boundaries')).toBe(false);
+		expect(writingHere(REVIEW, 'transcript')).toBe(false);
+		expect(writingHere({ ...WRITING, sermon: { ...SERMON, unfinished: true } }, 'transcript')).toBe(
+			false
+		);
+
+		const soFar = {
+			workspaceSoFar: vi.fn(() =>
+				ok({
+					lines: [{ time: '0:05', spokenTime: '5 seconds', text: 'Grace and peace.' }],
+					partsDone: 1
+				})
+			)
+		};
+		render(Writing, { id: 's1', job: undefined, queue: {} as never, source: soFar });
+		const heading = screen.getByRole('heading', { level: 2, name: 'Transcript' });
+		expect(screen.getByRole('heading', { level: 3, name: 'Transcript so far' })).toBeTruthy();
+		expect(await focusHeading('transcript-heading')).toBe(true);
+		expect(document.activeElement).toBe(heading);
+		expect(await focusHeading('no-such-heading', 2)).toBe(false);
+		await expectNoAxeViolations();
 	});
 });
 

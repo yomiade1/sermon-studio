@@ -77,6 +77,38 @@ fn old_versions_are_offered_compared_and_gone_back_to() {
 }
 
 #[test]
+fn a_deleted_old_version_is_only_hidden_and_comes_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, cut) = imported(dir.path());
+    let mut editor = Editor::open(&store, cut).unwrap();
+    let reader = store.reader().unwrap();
+    let project = reader.cut_project(cut).unwrap();
+    let manifest = reader.legacy_manifest(&project).unwrap();
+    let old = editor.old_versions().unwrap();
+    assert_eq!(old.len(), 2);
+
+    editor.hide_old_version(&store, old[0].kind, true).unwrap();
+    assert_eq!(editor.old_versions().unwrap(), &old[1..]);
+    editor
+        .hide_old_version(&store, OldVersionKind::Readable, true)
+        .unwrap();
+    assert!(editor.old_versions().unwrap().is_empty());
+    // 1.1.1's record of them is unchanged.
+    assert_eq!(reader.legacy_manifest(&project).unwrap(), manifest);
+
+    // Undo: back as they were.
+    editor.hide_old_version(&store, old[0].kind, false).unwrap();
+    editor
+        .hide_old_version(&store, OldVersionKind::Readable, false)
+        .unwrap();
+    assert_eq!(editor.old_versions().unwrap(), old);
+    assert!(matches!(
+        editor.hide_old_version(&store, OldVersionKind::Named(9), true),
+        Err(ss_transcript::TranscriptError::NoSuchVersion)
+    ));
+}
+
+#[test]
 fn history_keeps_the_newest_steps_and_every_named_version() {
     let dir = tempfile::tempdir().unwrap();
     let (store, cut) = imported(dir.path());

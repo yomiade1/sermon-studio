@@ -43,11 +43,41 @@ async function everyLook(page: Page, what: string) {
 	await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none' });
 }
 
-async function open(page: Page, id = TO_CHECK) {
-	await page.goto(`/workspace/boundaries?id=${id}`);
+async function open(page: Page, id = TO_CHECK, extra = '') {
+	await page.goto(`/workspace/boundaries?id=${id}${extra}`);
 	await expect(page.getByRole('heading', { level: 2, name: 'Boundaries' })).toBeVisible();
 	await expect(page.getByRole('slider', { name: 'Sermon start' })).toBeVisible();
 }
+
+/** Back to Boundaries by its step tab, keeping the mock core's state. */
+async function backToBoundaries(page: Page) {
+	await page.getByRole('tab', { name: /^Boundaries/ }).click();
+	await expect(page.getByRole('slider', { name: 'Sermon start' })).toBeVisible();
+}
+
+/** After the last Approve: the Transcript step, with focus on its heading. */
+async function onTranscript(page: Page) {
+	await expect(page).toHaveURL(/\/workspace\/transcript\?/);
+	await expect(page.locator('#transcript-heading')).toBeFocused();
+}
+
+/** Records every range the player is asked to play, in seconds. */
+async function recordRanges(page: Page) {
+	await page.evaluate(() => {
+		const w = window as unknown as { __ranges: [number, number][] };
+		w.__ranges = [];
+		const player = window.__ssPlayer;
+		if (!player) return;
+		const play = player.playRange.bind(player);
+		player.playRange = (start: number, end: number) => {
+			w.__ranges.push([start, end]);
+			return play(start, end);
+		};
+	});
+}
+
+const ranges = (page: Page) =>
+	page.evaluate(() => (window as unknown as { __ranges: [number, number][] }).__ranges);
 
 const field = (page: Page, edge: 'Start' | 'End') =>
 	page.getByRole('textbox', { name: `${edge} time, in hours, minutes and seconds` });
@@ -119,6 +149,41 @@ test('±1 second, typed times, words and other suggested times move the boundari
 	await expect(field(page, 'Start')).not.toHaveValue('00:22:00');
 });
 
+test('close-up words have their true times: selecting one moves the boundary there and plays exactly that word', async ({
+	page
+}) => {
+	await open(page);
+	await recordRanges(page);
+	const words = page.getByRole('group', { name: 'Words heard around the start' });
+	const start = page.getByRole('region', { name: 'Start' });
+	await expect(start.getByText(/You hear the word as you select it\./)).toBeVisible();
+	await expect(start.getByText(/guess/)).toHaveCount(0);
+	// The line at 26:00 begins 0.4 s in: "And" from 26:00.400 to 26:00.730.
+	const and = words.getByRole('button', {
+		name: 'And, at 26:00.4: move the start here and hear the word'
+	});
+	await and.focus();
+	await page.keyboard.press('Enter');
+	await expect(field(page, 'Start')).toHaveValue('00:26:00.400');
+	expect(await ranges(page)).toEqual([[1560.4, 1560.73]]);
+});
+
+test('a service 1.1.1 recognised has no word times: the close-ups spread them and say it is a guess', async ({
+	page
+}) => {
+	await open(page, TO_CHECK, '&mockOldWords=1');
+	await recordRanges(page);
+	const start = page.getByRole('region', { name: 'Start' });
+	await expect(start.getByText(/Version 1\.1\.1 kept no word times/)).toBeVisible();
+	const word = start
+		.getByRole('group', { name: 'Words heard around the start' })
+		.getByRole('button', { name: 'And, at about 26:00.0: move the start here and hear it' });
+	await word.click();
+	await expect(field(page, 'Start')).toHaveValue('00:26:00');
+	// Evenly spread: 9 words over the line's 7 seconds.
+	expect(await ranges(page)).toEqual([[1560, 1560.778]]);
+});
+
 test('choosing lines from the service transcript sets the start and end, by keyboard', async ({
 	page
 }) => {
@@ -169,12 +234,41 @@ test('approve shows a reason when it cannot proceed, and approves when it can', 
 	await expect(page.getByRole('alert')).toHaveText(/The end must be before the recording ends\./);
 	await expect(field(page, 'End')).toHaveValue('01:14:00');
 
+	// Approved: on to Transcript at once, which shows the transcript so far
+	// while the words are written, then the transcript itself.
+	await page.evaluate(() => {
+		if (window.__ssMock) window.__ssMock.boundaries.holdWriting = true;
+	});
 	await approveButton(page).click();
-	await expect(page.getByText(/Main Sermon is approved\./)).toBeVisible();
-	await expect(page.getByText('These boundaries are approved.')).toBeVisible();
-	await expect(approveButton(page)).toHaveCount(0);
+	await onTranscript(page);
 	const approved = await page.evaluate(() => window.__ssMock?.boundaries.approved);
 	expect(approved).toEqual([`${TO_CHECK}/cut_1`]);
+	await expect(page.getByRole('tab', { name: /^Transcript/ })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(page.getByText(/The transcript is being written, and opens here/)).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Transcript so far' })).toBeVisible();
+	await everyLook(page, 'Transcript being written');
+
+	await page.evaluate((id) => window.__ssMock?.boundaries.finishWriting(id), TO_CHECK);
+	await expect(page.getByRole('heading', { name: 'Transcript so far' })).toHaveCount(0);
+	await expect(page.getByRole('textbox', { name: 'Transcript', exact: true })).toBeVisible();
+	await expect(page.locator('#transcript-heading')).toBeFocused();
+
+	// Back on Boundaries, it says so.
+	await backToBoundaries(page);
+	await expect(page.getByText('These boundaries are approved.')).toBeVisible();
+	await expect(approveButton(page)).toHaveCount(0);
+});
+
+test('with words ready, Approve opens the transcript at once', async ({ page }) => {
+	await open(page);
+	await approveButton(page).focus();
+	await page.keyboard.press('Enter');
+	await onTranscript(page);
+	await expect(page.getByText(/The transcript is being written, and opens here/)).toHaveCount(0);
+	await expect(page.getByRole('textbox', { name: 'Transcript', exact: true })).toBeVisible();
 });
 
 test('several sections: add, choose, rename, delete with Undo', async ({ page }) => {
@@ -226,7 +320,7 @@ test('a corrected section asks first; nudging 1 second and back leaves its trans
 	await expect(field(page, 'Start')).toHaveValue('00:26:01');
 	await expect(page.getByText(/made for other times/)).toBeVisible();
 	await approveButton(page).click();
-	await expect(page.getByText('These boundaries are approved.')).toBeVisible();
+	await onTranscript(page);
 	// Every line kept, the same rows, a second earlier from the new start.
 	const moved = await transcript(page, REVIEWED);
 	expect(moved?.hidden).toEqual([]);
@@ -234,27 +328,40 @@ test('a corrected section asks first; nudging 1 second and back leaves its trans
 		before?.shown.map((l) => ({ ...l, startMs: l.startMs - 1000, endMs: l.endMs - 1000 }))
 	);
 
-	// And back, by keyboard, without being asked again.
+	// And back, by keyboard. A new visit to the page asks again.
+	await backToBoundaries(page);
+	await expect(page.getByText('These boundaries are approved.')).toBeVisible();
 	await page.getByRole('button', { name: 'Start: 1 second earlier' }).focus();
 	await page.keyboard.press('Enter');
+	ask = page.getByRole('dialog', { name: 'Move a corrected section?' });
+	await ask.getByRole('button', { name: 'Move it' }).click();
 	await expect(field(page, 'Start')).toHaveValue('00:26:00');
-	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await approveButton(page).focus();
 	await page.keyboard.press('Enter');
-	await expect(page.getByText('These boundaries are approved.')).toBeVisible();
+	await onTranscript(page);
 	expect(await transcript(page, REVIEWED)).toEqual(before);
 
 	// Four seconds later: the corrected first line is hidden, not lost; and
 	// back, it is shown again as it was.
+	await backToBoundaries(page);
 	await field(page, 'Start').fill('00:26:04');
 	await field(page, 'Start').press('Enter');
+	await page
+		.getByRole('dialog', { name: 'Move a corrected section?' })
+		.getByRole('button', { name: 'Move it' })
+		.click();
 	await approveButton(page).click();
-	await expect(page.getByText('These boundaries are approved.')).toBeVisible();
+	await onTranscript(page);
 	expect((await transcript(page, REVIEWED))?.hidden).toEqual([before?.shown[0].id]);
+	await backToBoundaries(page);
 	await field(page, 'Start').fill('00:26:00');
 	await field(page, 'Start').press('Enter');
+	await page
+		.getByRole('dialog', { name: 'Move a corrected section?' })
+		.getByRole('button', { name: 'Move it' })
+		.click();
 	await approveButton(page).click();
-	await expect(page.getByText('These boundaries are approved.')).toBeVisible();
+	await onTranscript(page);
 	expect(await transcript(page, REVIEWED)).toEqual(before);
 });
 
