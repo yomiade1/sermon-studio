@@ -1945,7 +1945,11 @@ export type StepKey = "prepareAudio" | "analyseService" | "boundaries" | "transc
 /**  What kind of edit Undo or Redo would reverse or make again. */
 export type StepKind = "typing" | "edit" | "replace" | "goBack" | 
 /**  Keep, Change or Use the suggestion in Passages to check ("Undo checking"). */
-"review";
+"review" | 
+/**  Edit lines and timings: join, split, add, remove or retime lines. */
+"lines" | 
+/**  Tidy paragraphs. */
+"tidy";
 
 /**  Where a step is. */
 export type StepState = "done" | 

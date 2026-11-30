@@ -128,6 +128,10 @@ pub enum StepKind {
     GoBack,
     /// Keep, Change or Use the suggestion in Passages to check ("Undo checking").
     Review,
+    /// Edit lines and timings: join, split, add, remove or retime lines.
+    Lines,
+    /// Tidy paragraphs.
+    Tidy,
 }
 
 impl From<EditKind> for StepKind {
@@ -138,6 +142,8 @@ impl From<EditKind> for StepKind {
             EditKind::ReplaceAll => Self::Replace,
             EditKind::GoBack => Self::GoBack,
             EditKind::Review => Self::Review,
+            EditKind::Lines => Self::Lines,
+            EditKind::Tidy => Self::Tidy,
         }
     }
 }
