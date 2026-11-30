@@ -17,7 +17,7 @@ use ss_core::{SermonMetadata, Stage};
 
 use crate::error::{Result, StoreError};
 use crate::legacy::shape::Shape;
-use crate::pipeline::{self, Line, NewCut, RecognisedCue};
+use crate::pipeline::{self, JobChoice, Line, NewCut, RecognisedCue};
 use crate::schema::{self, now_ms};
 use crate::sources::{self, NewProject};
 
@@ -134,6 +134,14 @@ pub enum Change {
     /// The recording's length, from the working audio's sample count: the
     /// one length every later step uses. Not logged.
     SetDuration { project: String, duration_ms: i64 },
+    /// How to recognise the recording, kept for every later run. Not
+    /// logged.
+    SetJobChoice { project: String, choice: JobChoice },
+    /// Someone asked for the recording to be processed (`true`: a place at
+    /// the back of the line, kept if it has one), or it finished, failed or
+    /// was paused or stopped (`false`). Kept so the line survives closing
+    /// the app. Not logged.
+    RequestJob { project: String, requested: bool },
     /// Adds a project for a new recording, queued and not yet processed.
     /// Refused when the id or folder is taken or the details are not valid.
     AddProject { project: NewProject },
@@ -681,6 +689,14 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             duration_ms,
         } => {
             pipeline::set_duration(conn, project, *duration_ms)?;
+            Ok(None)
+        }
+        Change::SetJobChoice { project, choice } => {
+            pipeline::set_job_choice(conn, project, choice)?;
+            Ok(None)
+        }
+        Change::RequestJob { project, requested } => {
+            pipeline::request_job(conn, project, *requested)?;
             Ok(None)
         }
         Change::AddProject { project } => {

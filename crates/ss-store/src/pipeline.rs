@@ -79,6 +79,20 @@ pub struct ProjectRecord {
     pub service_analysis_complete: bool,
     /// `new`, or where an import found it (`legacy`, `legacy-folder`).
     pub origin: String,
+    /// How a person asked for it to be recognised, if they did.
+    pub choice: Option<JobChoice>,
+    /// Someone asked for it to be processed and it has not finished,
+    /// failed or been paused or stopped since.
+    pub requested: bool,
+}
+
+/// How to recognise a recording, as chosen when it was added or started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JobChoice {
+    /// An ISO 639-1 code, or `auto`.
+    pub language: String,
+    /// `faster`, `balanced` or `mostAccurate`.
+    pub speed: String,
 }
 
 impl ProjectRecord {
@@ -368,7 +382,53 @@ pub(crate) fn set_duration(conn: &Connection, project: &str, duration_ms: i64) -
     Ok(())
 }
 
+/// `SetJobChoice`.
+pub(crate) fn set_job_choice(conn: &Connection, project: &str, choice: &JobChoice) -> Result<()> {
+    let n = conn
+        .prepare_cached("UPDATE projects SET job_language = ?2, job_speed = ?3 WHERE id = ?1")?
+        .execute(params![project, choice.language, choice.speed])?;
+    if n == 0 {
+        return Err(StoreError::NotFound { what: "recording" });
+    }
+    Ok(())
+}
+
+/// `RequestJob`: a place at the back of the line, kept if it has one.
+pub(crate) fn request_job(conn: &Connection, project: &str, requested: bool) -> Result<()> {
+    let n = if requested {
+        conn.prepare_cached(
+            "UPDATE projects SET job_requested = COALESCE(job_requested,
+                (SELECT COALESCE(MAX(job_requested), 0) + 1 FROM projects))
+             WHERE id = ?1",
+        )?
+        .execute([project])?
+    } else {
+        conn.prepare_cached("UPDATE projects SET job_requested = NULL WHERE id = ?1")?
+            .execute([project])?
+    };
+    if n == 0 {
+        return Err(StoreError::NotFound { what: "recording" });
+    }
+    Ok(())
+}
+
 impl Reader {
+    /// The recordings someone asked to be processed that have not
+    /// finished, failed or been paused or stopped, in the order asked.
+    /// Removed ones are left out.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn requested_jobs(&self) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT id FROM projects WHERE job_requested IS NOT NULL AND hidden = 0
+             ORDER BY job_requested, id",
+        )?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// What the job queue needs to know about `project`.
     ///
     /// # Errors
@@ -379,7 +439,8 @@ impl Reader {
             .conn
             .prepare_cached(
                 "SELECT id, folder, work_folder, source_path, source_size, source_mtime_ns, source_sha256,
-                    stage, resume_stage, duration_ms, service_analysis_complete, origin
+                    stage, resume_stage, duration_ms, service_analysis_complete, origin,
+                    job_language, job_speed, job_requested IS NOT NULL
                  FROM projects WHERE id = ?1",
             )?
             .query_row([project], |r| {
@@ -398,6 +459,11 @@ impl Reader {
                     duration_ms: r.get(9)?,
                     service_analysis_complete: r.get(10)?,
                     origin: r.get(11)?,
+                    choice: match (r.get(12)?, r.get(13)?) {
+                        (Some(language), Some(speed)) => Some(JobChoice { language, speed }),
+                        _ => None,
+                    },
+                    requested: r.get(14)?,
                 })
             })
             .optional()?)

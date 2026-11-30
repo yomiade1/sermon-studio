@@ -33,7 +33,7 @@ mod writer;
 
 pub use error::{Result, StoreError};
 pub use pipeline::{
-    CutState, HashedFile, Line, NewCut, ProjectRecord, RecognisedCue, RecognisedWord, StoredWord,
+    CutState, HashedFile, JobChoice, Line, NewCut, ProjectRecord, RecognisedCue, RecognisedWord, StoredWord,
 };
 pub use read::{
     ChangeRecord, Cue, CutSummary, MAX_PAGE, PageCursor, PageQuery, ProjectPage, ProjectSummary,

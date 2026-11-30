@@ -8,7 +8,7 @@ use ss_core::Stage;
 use ss_core::json::{self, Value};
 use ss_store::legacy::project::ProjectRows;
 use ss_store::{
-    Change, Durability, Line, NewCut, RecognisedCue, RecognisedWord, Store, StoreError,
+    Change, Durability, JobChoice, Line, NewCut, RecognisedCue, RecognisedWord, Store, StoreError,
 };
 
 const PROJECT: &str = "p-new";
@@ -272,4 +272,79 @@ fn a_relinked_recording_and_work_folder_are_recorded() {
         manifest.get("source_path").and_then(Value::as_str),
         Some("/moved/service.mp4")
     );
+}
+
+#[test]
+fn the_job_line_and_choices_survive_closing_and_are_not_logged() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store(dir.path());
+    let other = "p-other";
+    {
+        let conn = rusqlite::Connection::open(dir.path().join("library.sqlite3")).unwrap();
+        let manifest = json::parse(
+            r#"{"id": "p-other", "source_path": "/in/other.mp4", "folder": "/out/other_mp4",
+                "stage": "queued", "created_at": 1, "updated_at": 1, "cuts": []}"#,
+        )
+        .unwrap();
+        ProjectRows::from_legacy(&manifest, "new")
+            .unwrap()
+            .insert(&conn)
+            .unwrap();
+    }
+    let request = |project: &str, requested: bool| Change::RequestJob {
+        project: project.into(),
+        requested,
+    };
+    store
+        .apply(
+            vec![
+                Change::SetJobChoice {
+                    project: other.into(),
+                    choice: JobChoice {
+                        language: "yo".into(),
+                        speed: "faster".into(),
+                    },
+                },
+                request(other, true),
+                request(PROJECT, true),
+                // Asking again keeps its place.
+                request(other, true),
+            ],
+            Durability::Full,
+        )
+        .unwrap();
+    store.close().unwrap();
+
+    let store = Store::open(&dir.path().join("library.sqlite3")).unwrap();
+    let reader = store.reader().unwrap();
+    assert_eq!(
+        reader.requested_jobs().unwrap(),
+        [other.to_owned(), PROJECT.to_owned()]
+    );
+    let record = reader.project_record(other).unwrap().unwrap();
+    assert!(record.requested);
+    assert_eq!(
+        record.choice,
+        Some(JobChoice {
+            language: "yo".into(),
+            speed: "faster".into(),
+        })
+    );
+    assert_eq!(reader.project_record(PROJECT).unwrap().unwrap().choice, None);
+
+    // Done or paused: out of the line; asked again, at the back.
+    apply(&store, request(other, false)).unwrap();
+    assert_eq!(reader.requested_jobs().unwrap(), [PROJECT.to_owned()]);
+    apply(&store, request(other, true)).unwrap();
+    assert_eq!(
+        reader.requested_jobs().unwrap(),
+        [PROJECT.to_owned(), other.to_owned()]
+    );
+    // The choice stays for the next run.
+    assert!(reader.project_record(other).unwrap().unwrap().choice.is_some());
+    assert!(reader.changes(other, 0, 10).unwrap().is_empty());
+    assert!(matches!(
+        apply(&store, request("nobody", true)),
+        Err(StoreError::NotFound { .. })
+    ));
 }

@@ -52,6 +52,13 @@ CREATE TABLE projects (
     -- Where this build writes the project's new files when `folder` may
     -- not be written (a 1.1.1 project's folder is only read). NULL: `folder`.
     work_folder TEXT,
+    -- The job queue: the place in line of a recording someone asked to be
+    -- processed (NULL when it is not waiting or running), and how to
+    -- recognise it (an ISO 639-1 code or `auto`, and `faster`, `balanced`
+    -- or `mostAccurate`). Kept here so they survive closing the app.
+    job_requested INTEGER,
+    job_language TEXT,
+    job_speed TEXT,
     extra TEXT
 );
 CREATE INDEX projects_library ON projects(hidden, updated_at_ms DESC, id);
@@ -438,6 +445,21 @@ const UNRELEASED_COLUMNS: &[(&str, &str, &str)] = &[
         "projects",
         "work_folder",
         "ALTER TABLE projects ADD COLUMN work_folder TEXT",
+    ),
+    (
+        "projects",
+        "job_requested",
+        "ALTER TABLE projects ADD COLUMN job_requested INTEGER",
+    ),
+    (
+        "projects",
+        "job_language",
+        "ALTER TABLE projects ADD COLUMN job_language TEXT",
+    ),
+    (
+        "projects",
+        "job_speed",
+        "ALTER TABLE projects ADD COLUMN job_speed TEXT",
     ),
 ];
 
