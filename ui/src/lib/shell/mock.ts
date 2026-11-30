@@ -25,6 +25,10 @@ import { mockIPC } from '@tauri-apps/api/mocks';
 import { NOT_MINE, sermonMock, type SermonMockControl } from '../activity/mock';
 import { makePeaks, sliceFrom } from '../waveform/synthetic';
 import { workspaceMock, type WorkspaceMockControl } from '../workspace/mock';
+import {
+	boundariesMock,
+	type BoundariesMockControl
+} from '../../routes/(app)/workspace/boundaries/mock';
 import type {
 	AppFailed,
 	ImportBatch_Serialize as ImportBatch,
@@ -263,6 +267,8 @@ interface MockControl {
 	sermon: SermonMockControl;
 	/** The workspace: folders opened, the file check, the layout. */
 	workspace: WorkspaceMockControl;
+	/** The Boundaries page: sections, approvals and their lines. */
+	boundaries: BoundariesMockControl;
 }
 
 declare global {
@@ -294,6 +300,10 @@ export function install(): void {
 			return row && /%|^Preparing|^Listening|^Finding/.test(row.status) ? (row.percent ?? 0) : null;
 		}
 	});
+	const boundaries = boundariesMock({
+		status: async (id) =>
+			((await sermon.answer('project_view', { id })) as SermonView_Serialize).status
+	});
 	const control: MockControl = {
 		count: rows.length,
 		delay: Number(params.get('mockDelay') ?? 0),
@@ -311,7 +321,8 @@ export function install(): void {
 		queued: [],
 		cancelled: [],
 		sermon: sermon.control,
-		workspace: workspace.control
+		workspace: workspace.control,
+		boundaries: boundaries.control
 	};
 	window.__ssMock = control;
 
@@ -693,6 +704,8 @@ export function install(): void {
 				if (answered !== NOT_MINE) return answered;
 				const forWorkspace = await workspace.answer(cmd, args);
 				if (forWorkspace !== NOT_MINE) return forWorkspace;
+				const forBoundaries = await boundaries.answer(cmd, args);
+				if (forBoundaries !== NOT_MINE) return forBoundaries;
 				throw new Error(`The mock core has no command ${cmd}`);
 			}
 		}
