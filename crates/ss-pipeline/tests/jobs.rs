@@ -687,3 +687,143 @@ fn a_continued_1_1_1_project_never_writes_to_its_folder() {
     assert_eq!(rig.media.load(Ordering::SeqCst), made);
     assert!(lab.record(LEGACY_SERVICE).work_folder.is_none());
 }
+
+/// Everything about a sermon's lines: those shown with their words and
+/// times, and those hidden outside its bounds.
+type Lines = (
+    Vec<ss_store::Cue>,
+    Vec<i64>,
+    Vec<(i64, ss_store::StoredWord)>,
+);
+
+fn lines(lab: &Lab, project: &str) -> Lines {
+    let reader = lab.store.reader().unwrap();
+    let cut = reader.cuts(project).unwrap()[0].key;
+    (
+        reader.cues(cut).unwrap(),
+        reader.hidden_cues(cut).unwrap(),
+        reader.cut_words(cut).unwrap(),
+    )
+}
+
+/// Moves cut_1 to `start`..`end`, approves it and runs the job, as the
+/// Boundaries page does.
+fn move_and_approve(lab: &Lab, rig: &Rig, project: &str, start: i64, end: i64) {
+    lab.store
+        .apply(
+            vec![
+                Change::SetCutBounds {
+                    project: project.into(),
+                    cut: "cut_1".into(),
+                    start_ms: start,
+                    end_ms: end,
+                },
+                Change::SetCutApproved {
+                    project: project.into(),
+                    cut: "cut_1".into(),
+                    approved: true,
+                },
+            ],
+            Durability::Normal,
+        )
+        .unwrap();
+    rig.queue.start(project).unwrap();
+    let seen = until_ended(&rig.events, project);
+    assert!(
+        matches!(
+            seen.last().unwrap().kind,
+            JobEventKind::Finished {
+                stage: Stage::AwaitingTextReview
+            }
+        ),
+        "{seen:?}"
+    );
+}
+
+#[test]
+fn nudging_a_boundary_and_back_leaves_the_transcript_identical() {
+    let lab = Lab::new();
+    let project = lab.add("service-a");
+    let rig = rig(&lab, "service-a", Duration::ZERO, Vec::new());
+    rig.queue.start(&project).unwrap();
+    until_ended(&rig.events, &project);
+    let cut = lab.store.reader().unwrap().cut_states(&project).unwrap()[0].clone();
+    let (start, end) = (cut.start_ms, cut.end_ms);
+    move_and_approve(&lab, &rig, &project, start, end);
+    // A person's edit is part of what must come back.
+    let first = lines(&lab, &project).0[0].clone();
+    lab.store
+        .apply(
+            vec![Change::SetCueText {
+                cue: first.id,
+                text: "Edited by a person.".into(),
+            }],
+            Durability::Normal,
+        )
+        .unwrap();
+    let before = lines(&lab, &project);
+    let calls = rig.calls.lock().unwrap().len();
+
+    // Later by the length of the first line: that line is hidden, not lost.
+    let later = start + first.end_ms;
+    move_and_approve(&lab, &rig, &project, later, end);
+    let (shown, hidden, _) = lines(&lab, &project);
+    assert_eq!(hidden, [first.id]);
+    assert_eq!(shown.len(), before.0.len() - 1);
+    assert_eq!(shown[0].id, before.0[1].id);
+    assert_eq!(shown[0].start_ms, before.0[1].start_ms - first.end_ms);
+
+    // And back: the same lines, words and times, the edit included.
+    move_and_approve(&lab, &rig, &project, start, end);
+    assert_eq!(lines(&lab, &project), before);
+    // Then one second and back.
+    move_and_approve(&lab, &rig, &project, start + 1_000, end - 1_000);
+    move_and_approve(&lab, &rig, &project, start, end);
+    assert_eq!(lines(&lab, &project), before);
+    // Nothing was recognised again for any of it.
+    assert_eq!(rig.calls.lock().unwrap().len(), calls);
+
+    // A version kept the text as it was before each change.
+    let reader = lab.store.reader().unwrap();
+    let versions = reader.versions(cut.key).unwrap();
+    assert_eq!(versions.len(), 4);
+    assert!(
+        versions[0]
+            .name
+            .starts_with("Before the boundaries changed ("),
+        "{}",
+        versions[0].name
+    );
+    // The section is still the person's: their edit stays theirs.
+    assert!(reader.cut_states(&project).unwrap()[0].human_edited);
+}
+
+#[test]
+fn moving_a_boundary_out_adds_lines_only_for_the_new_audio() {
+    let lab = Lab::new();
+    let project = lab.add("service-a");
+    let rig = rig(&lab, "service-a", Duration::ZERO, Vec::new());
+    rig.queue.start(&project).unwrap();
+    until_ended(&rig.events, &project);
+    let cut = lab.store.reader().unwrap().cut_states(&project).unwrap()[0].clone();
+    let (start, end) = (cut.start_ms, cut.end_ms);
+    move_and_approve(&lab, &rig, &project, start, end);
+    let (before, _, _) = lines(&lab, &project);
+    let calls = rig.calls.lock().unwrap().len();
+
+    move_and_approve(&lab, &rig, &project, start - 60_000, end);
+    let (after, hidden, words) = lines(&lab, &project);
+    assert!(hidden.is_empty());
+    let added = after.len() - before.len();
+    assert!(added > 0, "the new minute has lines");
+    // Every old line is the same row, a minute later from the new start.
+    for (now, was) in after[added..].iter().zip(&before) {
+        assert_eq!((now.id, &now.text), (was.id, &was.text));
+        assert_eq!(now.start_ms, was.start_ms + 60_000);
+    }
+    // The new lines are the service's words in that minute, before the
+    // old ones.
+    assert!(after[..added].iter().all(|c| c.end_ms <= 61_000));
+    assert!(words.windows(2).all(|w| w[0].1.start_ms <= w[1].1.start_ms));
+    assert_eq!(rig.calls.lock().unwrap().len(), calls);
+}
