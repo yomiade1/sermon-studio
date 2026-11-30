@@ -38,7 +38,8 @@ mod store;
 mod writer;
 
 pub use edits::{
-    CueChange, CueEdit, CueValue, HistoryState, MAX_VERSION_NAME, UndoStep, VersionRow,
+    CueChange, CueEdit, CueValue, HistoryState, MAX_LIST_TERMS, MAX_TERM_CHARS, MAX_VERSION_NAME,
+    UndoStep, VOCABULARY_LISTS, VersionRow,
 };
 pub use error::{Result, StoreError};
 pub use pipeline::{

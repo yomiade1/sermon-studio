@@ -26,6 +26,20 @@ use crate::writer::{cue_at, log, set_cue_text, set_cue_times};
 /// The longest version name, in characters (1.1.1 `save_version`).
 pub const MAX_VERSION_NAME: usize = 200;
 
+/// The Names and words lists (1.1.1 `vocabulary`), in 1.1.1's order:
+/// Church names, Preachers, Bible names, Church words.
+pub const VOCABULARY_LISTS: [&str; 4] = [
+    "church_terms",
+    "preacher_terms",
+    "biblical_terms",
+    "theological_terms",
+];
+
+/// The longest Names and words term, in characters, and the most terms a
+/// list holds (1.1.1 `validate_profile`).
+pub const MAX_TERM_CHARS: usize = 200;
+pub const MAX_LIST_TERMS: i64 = 1_000;
+
 /// The change-log kind that holds a line's words (`cue.times` holds its
 /// times).
 const CUE_TEXT: &str = "cue.text";
@@ -427,7 +441,115 @@ pub(crate) fn compact(conn: &Connection, project: &str, keep: i64) -> Result<()>
     Ok(())
 }
 
+/// [`crate::Change::AddVocabularyTerm`].
+pub(crate) fn add_vocabulary_term(
+    conn: &Connection,
+    project: &str,
+    list: &str,
+    term: &str,
+) -> Result<()> {
+    if !VOCABULARY_LISTS.contains(&list) {
+        return Err(refused("That is not one of the Names and words lists."));
+    }
+    let term = term.trim();
+    if term.is_empty() || term.chars().count() > MAX_TERM_CHARS {
+        return Err(refused(
+            "A word or name in Names and words has 1 to 200 characters.",
+        ));
+    }
+    let found: Option<i64> = conn
+        .prepare_cached("SELECT 1 FROM projects WHERE id = ?1")?
+        .query_row([project], |r| r.get(0))
+        .optional()?;
+    if found.is_none() {
+        return Err(StoreError::NotFound { what: "recording" });
+    }
+    let terms: Vec<String> = conn
+        .prepare_cached("SELECT term FROM vocabulary WHERE project = ?1 AND list = ?2")?
+        .query_map(params![project, list], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let lower = term.to_lowercase();
+    if terms.iter().any(|t| t.to_lowercase() == lower) {
+        return Ok(());
+    }
+    if i64::try_from(terms.len()).unwrap_or(i64::MAX) >= MAX_LIST_TERMS {
+        return Err(refused(
+            "This Names and words list is full (1,000 words). Remove some first.",
+        ));
+    }
+    conn.prepare_cached(
+        "INSERT INTO vocabulary (project, list, ord, term)
+         VALUES (?1, ?2, (SELECT COALESCE(MAX(ord), -1) + 1 FROM vocabulary WHERE project = ?1 AND list = ?2), ?3)",
+    )?
+    .execute(params![project, list, term])?;
+    Ok(())
+}
+
 impl Reader {
+    /// Where the change log must be kept from so each of a project's cuts
+    /// keeps its newest `steps` undo steps: the first log entry of the
+    /// oldest step to keep. `None` when no cut has more than `steps` steps
+    /// (there is nothing to drop). Use it with
+    /// [`crate::Change::CompactChanges`]: `keep` is the latest position
+    /// minus this, plus one.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn undo_floor(&self, project: &str, steps: i64) -> Result<Option<i64>> {
+        let steps = steps.max(1);
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT cut, COUNT(*), MIN(first_seq) FROM edit_steps WHERE project = ?1 GROUP BY cut",
+        )?;
+        let cuts: Vec<(i64, i64, i64)> = stmt
+            .query_map([project], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        if !cuts.iter().any(|&(_, n, _)| n > steps) {
+            return Ok(None);
+        }
+        let mut floor = i64::MAX;
+        for (cut, count, oldest) in cuts {
+            let first = if count > steps {
+                self.conn
+                    .prepare_cached(
+                        "SELECT first_seq FROM edit_steps WHERE cut = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2",
+                    )?
+                    .query_row(params![cut, steps - 1], |r| r.get(0))?
+            } else {
+                oldest
+            };
+            floor = floor.min(first);
+        }
+        Ok(Some(floor))
+    }
+
+    /// Every term in every project's Names and words lists, without
+    /// repeats: the words the spelling check knows besides its dictionary.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn vocabulary_terms(&self) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT DISTINCT term FROM vocabulary ORDER BY term")?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// One project's Names and words list, in order.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn vocabulary_list(&self, project: &str, list: &str) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT term FROM vocabulary WHERE project = ?1 AND list = ?2 ORDER BY ord",
+        )?;
+        let rows = stmt.query_map(params![project, list], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// What Undo and Redo would do for a cut now.
     ///
     /// # Errors

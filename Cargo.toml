@@ -66,6 +66,17 @@ inherits = "release"
 lto = false
 codegen-units = 16
 
+# The spelling dictionaries load in well under a second optimised, but take
+# several seconds unoptimised, which the tests and development runs would wait for.
+[profile.dev.package.spellbook]
+opt-level = 3
+
+[profile.dev.package.hashbrown]
+opt-level = 3
+
+[profile.dev.package.foldhash]
+opt-level = 3
+
 # SQLite is C code built by `libsqlite3-sys`. Unoptimised, its full-text index
 # is several times slower, and the speed-budget tests run in this profile.
 [profile.dev.package.libsqlite3-sys]
