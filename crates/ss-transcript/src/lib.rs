@@ -17,6 +17,9 @@
 //! - [`review`]: Passages to check (hard-to-hear lines, Bible references
 //!   and wording suggestions), and their Keep, Change and Use the
 //!   suggestion, each saved as an undo step.
+//! - [`vocabulary`]: Names and words: the word lists, corrections (Show
+//!   what would change, Apply approved corrections and Undo last
+//!   corrections) and the list file 1.1.1 imports and exports.
 //!
 //! The editor's commands map onto [`Editor`]: [`Editor::edit_lines`] and
 //! [`Editor::set_cue_text`] (apply an edit), [`Editor::replace_all`],
@@ -33,6 +36,7 @@ pub mod review;
 pub mod spelling;
 pub mod undo;
 pub mod versions;
+pub mod vocabulary;
 
 pub use align::Find;
 pub use earlier::{OldVersion, OldVersionKind};
@@ -47,6 +51,7 @@ pub use review::{
 pub use spelling::{Misspelt, Speller};
 pub use undo::{UNDO_STEPS, UndoState};
 pub use versions::{DiffPart, LineDiff, LineState, Version};
+pub use vocabulary::{Policy, Profile, Rule, RuleChanges, VocabularyError};
 
 /// What can go wrong editing a transcript. Messages are written for
 /// volunteers.
@@ -70,4 +75,7 @@ pub enum TranscriptError {
     /// Checking a passage was refused.
     #[error(transparent)]
     Review(#[from] review::ReviewError),
+    /// Names and words refused a list or a correction.
+    #[error(transparent)]
+    Vocabulary(#[from] vocabulary::VocabularyError),
 }
