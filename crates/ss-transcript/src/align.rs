@@ -3,10 +3,12 @@
 //! 1.1.1 assigned an edit to its lines with a character diff of the whole
 //! transcript (`exporters.edit_timed_segments`, `difflib.SequenceMatcher`),
 //! which is quadratic in the worst case. Here the unit is the word, the
-//! diff is Myers' with a bound on the number of differences, and past the
-//! bound it anchors on words found once in each text (patience) and diffs
-//! between the anchors. The cost is at most proportional to the length
-//! times the bound, never to the length squared.
+//! diff is Myers' with a bound on the number of differences. Past the
+//! bound it walks both texts and, at each difference, finds the nearest
+//! run of [`RESYNC_RUN`] equal words within [`WINDOW`] words, diffing the
+//! small piece before it exactly. The cost is at most proportional to the
+//! length times the bound, never to the length squared, and an edit stays
+//! where it was made even in very repetitive text.
 //!
 //! The rules for owners follow 1.1.1: a word kept by the edit stays in its
 //! line; new words that replace old ones go to the line of the first word
@@ -18,8 +20,16 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
-/// Most differences one Myers pass looks for before anchoring instead.
+/// Most differences one Myers pass looks for before working window by
+/// window instead.
 pub const MAX_DIFFERENCES: usize = 512;
+
+/// How far ahead, in words, the window-by-window walk looks for the texts
+/// to agree again.
+pub const WINDOW: usize = MAX_DIFFERENCES / 2;
+
+/// How many equal words in a row count as the texts agreeing again.
+pub const RESYNC_RUN: usize = 3;
 
 /// Python's `str.isspace()`, which `str.split()` and `re`'s `\s` use: the
 /// Unicode white space characters and the separators U+001C to U+001F.
@@ -79,25 +89,13 @@ pub fn words(text: &str) -> impl Iterator<Item = &str> {
 
 /// The pairs `(i, j)` with `a[i] == b[j]` that a shortest edit from `a` to
 /// `b` keeps, in increasing order of both. Exact up to
-/// [`MAX_DIFFERENCES`] differences in each stretch between anchors;
-/// beyond that a stretch with no anchor is treated as replaced whole.
+/// [`MAX_DIFFERENCES`] differences; beyond that, exact within each piece
+/// between places where the texts agree again ([`WINDOW`]).
 #[must_use]
-pub fn matches<T: Eq + std::hash::Hash>(a: &[T], b: &[T]) -> Vec<(usize, usize)> {
+pub fn matches<T: Eq>(a: &[T], b: &[T]) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
-    match_into(a, b, 0, 0, &mut out, 0);
-    out
-}
-
-fn match_into<T: Eq + std::hash::Hash>(
-    a: &[T],
-    b: &[T],
-    a0: usize,
-    b0: usize,
-    out: &mut Vec<(usize, usize)>,
-    depth: u32,
-) {
     let prefix = a.iter().zip(b).take_while(|(x, y)| x == y).count();
-    out.extend((0..prefix).map(|k| (a0 + k, b0 + k)));
+    out.extend((0..prefix).map(|k| (k, k)));
     let (a, b) = (&a[prefix..], &b[prefix..]);
     let suffix = a
         .iter()
@@ -106,82 +104,62 @@ fn match_into<T: Eq + std::hash::Hash>(
         .take_while(|(x, y)| x == y)
         .count();
     let (am, bm) = (&a[..a.len() - suffix], &b[..b.len() - suffix]);
-    let (a0m, b0m) = (a0 + prefix, b0 + prefix);
     if !am.is_empty() && !bm.is_empty() {
-        if let Some(pairs) = myers(am, bm, MAX_DIFFERENCES) {
-            out.extend(pairs.into_iter().map(|(i, j)| (a0m + i, b0m + j)));
-        } else if depth < 64 {
-            anchored(am, bm, a0m, b0m, out, depth);
+        match myers(am, bm, MAX_DIFFERENCES) {
+            Some(pairs) => out.extend(pairs.into_iter().map(|(i, j)| (prefix + i, prefix + j))),
+            None => windowed(am, bm, prefix, prefix, &mut out),
         }
     }
-    let (ae, be) = (a0m + am.len(), b0m + bm.len());
+    let (ae, be) = (prefix + am.len(), prefix + bm.len());
     out.extend((0..suffix).map(|k| (ae + k, be + k)));
-}
-
-/// Patience: anchors on the items found exactly once in each side, kept in
-/// order (longest increasing run), and matches between them.
-fn anchored<T: Eq + std::hash::Hash>(
-    a: &[T],
-    b: &[T],
-    a0: usize,
-    b0: usize,
-    out: &mut Vec<(usize, usize)>,
-    depth: u32,
-) {
-    let mut counts: HashMap<&T, (u32, u32, usize, usize)> = HashMap::new();
-    for (i, x) in a.iter().enumerate() {
-        let e = counts.entry(x).or_insert((0, 0, 0, 0));
-        e.0 += 1;
-        e.2 = i;
-    }
-    for (j, y) in b.iter().enumerate() {
-        if let Some(e) = counts.get_mut(y) {
-            e.1 += 1;
-            e.3 = j;
-        }
-    }
-    let mut unique: Vec<(usize, usize)> = counts
-        .values()
-        .filter(|e| e.0 == 1 && e.1 == 1)
-        .map(|e| (e.2, e.3))
-        .collect();
-    if unique.is_empty() {
-        return; // Nothing in common to hold on to: replaced whole.
-    }
-    unique.sort_unstable();
-    let anchors = longest_increasing(&unique);
-    let (mut ai, mut bi) = (0, 0);
-    for (i, j) in anchors {
-        match_into(&a[ai..i], &b[bi..j], a0 + ai, b0 + bi, out, depth + 1);
-        out.push((a0 + i, b0 + j));
-        ai = i + 1;
-        bi = j + 1;
-    }
-    match_into(&a[ai..], &b[bi..], a0 + ai, b0 + bi, out, depth + 1);
-}
-
-/// The longest run of `pairs` (sorted by the first item) whose second items
-/// increase, in O(n log n).
-fn longest_increasing(pairs: &[(usize, usize)]) -> Vec<(usize, usize)> {
-    let mut tails: Vec<usize> = Vec::new(); // index into pairs
-    let mut back: Vec<Option<usize>> = vec![None; pairs.len()];
-    for (k, &(_, j)) in pairs.iter().enumerate() {
-        let pos = tails.partition_point(|&t| pairs[t].1 < j);
-        back[k] = pos.checked_sub(1).map(|p| tails[p]);
-        if pos == tails.len() {
-            tails.push(k);
-        } else {
-            tails[pos] = k;
-        }
-    }
-    let mut out = Vec::with_capacity(tails.len());
-    let mut at = tails.last().copied();
-    while let Some(k) = at {
-        out.push(pairs[k]);
-        at = back[k];
-    }
-    out.reverse();
     out
+}
+
+/// Whether `a` from `i` and `b` from `j` agree for [`RESYNC_RUN`] items,
+/// or to the end of either.
+fn agree<T: Eq>(a: &[T], i: usize, b: &[T], j: usize) -> bool {
+    (0..RESYNC_RUN)
+        .take_while(|k| i + k < a.len() && j + k < b.len())
+        .all(|k| a[i + k] == b[j + k])
+        && i < a.len()
+        && j < b.len()
+}
+
+/// The walk past the bound: equal items match; at a difference, the
+/// nearest place within [`WINDOW`] where the texts agree again ends a piece
+/// that Myers diffs exactly. With no such place, a window of each is diffed
+/// and the walk goes on. Each step costs at most O(WINDOW² · RESYNC_RUN)
+/// and moves on by at least one item, and usually by as many as it looked
+/// at, so the whole costs O((n + m) · WINDOW · RESYNC_RUN).
+fn windowed<T: Eq>(a: &[T], b: &[T], a0: usize, b0: usize, out: &mut Vec<(usize, usize)>) {
+    let (n, m) = (a.len(), b.len());
+    let (mut i, mut j) = (0, 0);
+    while i < n && j < m {
+        if a[i] == b[j] {
+            out.push((a0 + i, b0 + j));
+            i += 1;
+            j += 1;
+            continue;
+        }
+        // Nearest agreement, by total distance.
+        let mut found = None;
+        'search: for s in 1..2 * WINDOW {
+            for di in s.saturating_sub(WINDOW - 1)..=s.min(WINDOW - 1) {
+                let dj = s - di;
+                if agree(a, i + di, b, j + dj) {
+                    found = Some((di, dj));
+                    break 'search;
+                }
+            }
+        }
+        let (di, dj) = found.unwrap_or((WINDOW.min(n - i), WINDOW.min(m - j)));
+        let (di, dj) = (di.min(n - i), dj.min(m - j));
+        if let Some(pairs) = myers(&a[i..i + di], &b[j..j + dj], 2 * WINDOW) {
+            out.extend(pairs.into_iter().map(|(x, y)| (a0 + i + x, b0 + j + y)));
+        }
+        i += di;
+        j += dj;
+    }
 }
 
 /// Myers' greedy shortest edit, or `None` if it needs more than
@@ -524,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn past_the_bound_anchors_keep_the_unique_words() {
+    fn past_the_bound_the_walk_still_finds_matches() {
         // Two texts with many differences but shared unique words.
         let a: Vec<u32> = (0..3000)
             .map(|i| if i % 3 == 0 { i } else { 1_000_000 })

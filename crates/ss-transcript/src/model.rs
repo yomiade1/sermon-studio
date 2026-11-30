@@ -616,7 +616,8 @@ impl Editor {
     }
 
     /// Brings the lines up to date with the change log (after another
-    /// window or command changed them) and returns those that changed.
+    /// window or command changed them) and returns those that changed, in
+    /// order.
     ///
     /// # Errors
     ///
@@ -638,6 +639,7 @@ impl Editor {
         // Logged changes of other kinds (a version's name) move the
         // position too.
         self.seen = self.seen.max(latest);
+        changed.sort_by_key(|&cue| self.transcript.position(cue));
         Ok(changed)
     }
 }
