@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-version-delete"
+description = "Enables the transcript_version_delete command without any pre-configured scope."
+commands.allow = ["transcript_version_delete"]
+
+[[permission]]
+identifier = "deny-transcript-version-delete"
+description = "Denies the transcript_version_delete command without any pre-configured scope."
+commands.deny = ["transcript_version_delete"]

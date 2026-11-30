@@ -433,6 +433,18 @@ export const commands = {
 	 */
 	transcriptUndo: (cut: number, options?: InvokeOptions) => typedError<EditOutcome_Serialize, LibraryError>(__TAURI_INVOKE("transcript_undo", { cut }, options)),
 	/**
+	 *  Deletes a version from Earlier versions. The transcript does not
+	 *  change, and [`transcript_version_restore`] brings the version back
+	 *  (Undo). One version 1.1.1 kept is only hidden here: 1.1.1's files and
+	 *  its record of the version are never changed. Returns Earlier versions
+	 *  again.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: no such version, or it could not be saved.
+	 */
+	transcriptVersionDelete: (cut: number, version: string, options?: InvokeOptions) => typedError<VersionItem_Serialize[], LibraryError>(__TAURI_INVOKE("transcript_version_delete", { cut, version }, options)),
+	/**
 	 *  The lines that differ between a version and now, word by word.
 	 * 
 	 *  # Errors
@@ -448,6 +460,16 @@ export const commands = {
 	 *  [`LibraryError`]: no such version, or it could not be saved.
 	 */
 	transcriptVersionGoBack: (cut: number, version: string, options?: InvokeOptions) => typedError<EditOutcome_Serialize, LibraryError>(__TAURI_INVOKE("transcript_version_go_back", { cut, version }, options)),
+	/**
+	 *  Brings back a version deleted from Earlier versions (Undo), as it was.
+	 *  Returns Earlier versions again.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: no such deleted version, or it can no longer be
+	 *  brought back because the history it needs was cleared.
+	 */
+	transcriptVersionRestore: (cut: number, version: string, options?: InvokeOptions) => typedError<VersionItem_Serialize[], LibraryError>(__TAURI_INVOKE("transcript_version_restore", { cut, version }, options)),
 	/**
 	 *  Names the transcript as it is now. Returns Earlier versions again.
 	 * 
@@ -2079,8 +2101,8 @@ export type VersionItem_Deserialize = {
 	/**  When it was saved, in milliseconds since 1970, if known. */
 	savedAt?: number | null,
 	/**
-	 *  Kept by version 1.1.1: it can be compared and gone back to, not
-	 *  removed.
+	 *  Kept by version 1.1.1: it can be compared and gone back to;
+	 *  deleting it only hides it here, and 1.1.1's files are never changed.
 	 */
 	old: boolean,
 };
@@ -2096,8 +2118,8 @@ export type VersionItem_Serialize = {
 	/**  When it was saved, in milliseconds since 1970, if known. */
 	savedAt: number | null,
 	/**
-	 *  Kept by version 1.1.1: it can be compared and gone back to, not
-	 *  removed.
+	 *  Kept by version 1.1.1: it can be compared and gone back to;
+	 *  deleting it only hides it here, and 1.1.1's files are never changed.
 	 */
 	old: boolean,
 };

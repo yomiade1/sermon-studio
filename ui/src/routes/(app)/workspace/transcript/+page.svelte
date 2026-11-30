@@ -823,6 +823,41 @@
 		return true;
 	}
 
+	/** Deletes a version; the toast's Undo brings it back. The text does not change. */
+	async function deleteVersion(version: string): Promise<boolean> {
+		if (!data || busy) return false;
+		const cut = data.cut;
+		const item = versions?.find((v) => v.id === version);
+		const name = item?.name ?? 'the version';
+		busy = true;
+		const result = await commands.transcriptVersionDelete(cut, version);
+		busy = false;
+		if (result.status === 'error') {
+			versionProblem = describeError(result.error);
+			return false;
+		}
+		versionProblem = null;
+		versions = result.data;
+		if (compared?.id === version) compared = null;
+		toast(
+			item?.old
+				? `Deleted “${name}” from this list. Version 1.1.1’s files are not changed.`
+				: `Deleted the version “${name}”. The transcript has not changed.`,
+			{ action: { label: 'Undo', run: () => void restoreVersion(cut, version, name) } }
+		);
+		return true;
+	}
+
+	async function restoreVersion(cut: number, version: string, name: string) {
+		const result = await commands.transcriptVersionRestore(cut, version);
+		if (result.status === 'error') {
+			toast(describeError(result.error));
+			return;
+		}
+		if (data?.cut === cut) versions = result.data;
+		say(`Brought back the version “${name}”.`);
+	}
+
 	async function compare(version: string) {
 		if (!data) return;
 		if (compared?.id === version) {
@@ -1133,6 +1168,7 @@
 						onsave={saveVersion}
 						oncompare={(v: string) => void compare(v)}
 						ongoback={(v: string) => void goBack(v)}
+						ondelete={deleteVersion}
 						onshow={showLine}
 						onclose={() => (versionsOpen = false)}
 					/>

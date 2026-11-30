@@ -1,6 +1,7 @@
 //! The Transcript page's commands: the sermon's lines for the editor, every
 //! edit saved row by row, Undo and Redo, Replace all, Readable, Earlier
-//! versions (named and 1.1.1's), and the spelling check.
+//! versions (named and 1.1.1's; deleting one can be undone, and a 1.1.1
+//! one is only hidden), and the spelling check.
 //!
 //! Each open sermon has one [`ss_transcript::Editor`] here, behind a lock,
 //! and every command runs it on a blocking thread through
@@ -239,8 +240,8 @@ pub struct VersionItem {
     pub name: String,
     /// When it was saved, in milliseconds since 1970, if known.
     pub saved_at: Option<f64>,
-    /// Kept by version 1.1.1: it can be compared and gone back to, not
-    /// removed.
+    /// Kept by version 1.1.1: it can be compared and gone back to;
+    /// deleting it only hides it here, and 1.1.1's files are never changed.
     pub old: bool,
 }
 
@@ -971,6 +972,68 @@ pub async fn transcript_version_save(
                 ));
             }
             session.editor.save_version(store, name)?;
+            versions_of(&session.editor)
+        })
+        .await
+}
+
+/// Deletes a version from Earlier versions. The transcript does not
+/// change, and [`transcript_version_restore`] brings the version back
+/// (Undo). One version 1.1.1 kept is only hidden here: 1.1.1's files and
+/// its record of the version are never changed. Returns Earlier versions
+/// again.
+///
+/// # Errors
+///
+/// [`LibraryError`]: no such version, or it could not be saved.
+#[tauri::command]
+#[specta::specta]
+pub async fn transcript_version_delete(
+    library: State<'_, Library>,
+    transcripts: State<'_, Transcripts>,
+    cut: u32,
+    version: String,
+) -> Result<Vec<VersionItem>, LibraryError> {
+    let transcripts = transcripts.inner().clone();
+    library
+        .write(move |store| {
+            let version = version_of(&version)?;
+            let session = transcripts.session(store, i64::from(cut))?;
+            let mut session = lock(&session);
+            match version {
+                Version::Named(id) => session.editor.delete_version(store, id)?,
+                Version::Old(kind) => session.editor.hide_old_version(store, kind, true)?,
+            }
+            versions_of(&session.editor)
+        })
+        .await
+}
+
+/// Brings back a version deleted from Earlier versions (Undo), as it was.
+/// Returns Earlier versions again.
+///
+/// # Errors
+///
+/// [`LibraryError`]: no such deleted version, or it can no longer be
+/// brought back because the history it needs was cleared.
+#[tauri::command]
+#[specta::specta]
+pub async fn transcript_version_restore(
+    library: State<'_, Library>,
+    transcripts: State<'_, Transcripts>,
+    cut: u32,
+    version: String,
+) -> Result<Vec<VersionItem>, LibraryError> {
+    let transcripts = transcripts.inner().clone();
+    library
+        .write(move |store| {
+            let version = version_of(&version)?;
+            let session = transcripts.session(store, i64::from(cut))?;
+            let mut session = lock(&session);
+            match version {
+                Version::Named(id) => session.editor.restore_version(store, id)?,
+                Version::Old(kind) => session.editor.hide_old_version(store, kind, false)?,
+            }
             versions_of(&session.editor)
         })
         .await

@@ -180,10 +180,22 @@ CREATE TABLE versions (
     cut INTEGER REFERENCES cuts(key) ON DELETE CASCADE,
     name TEXT NOT NULL,
     change_seq INTEGER NOT NULL,
-    created_at_ms INTEGER NOT NULL
+    created_at_ms INTEGER NOT NULL,
+    -- When a person deleted it; NULL while it is listed. A deleted version
+    -- can be brought back (Undo) until the history it needs is trimmed.
+    deleted_at_ms INTEGER
 );
 
 CREATE INDEX versions_cut ON versions(cut, id);
+
+-- Versions 1.1.1 kept that a person deleted here: they are only hidden,
+-- since 1.1.1's files are never changed. `version` is `readable` or the
+-- position in 1.1.1's `transcript_state.versions`.
+CREATE TABLE old_versions_hidden (
+    cut INTEGER NOT NULL REFERENCES cuts(key) ON DELETE CASCADE,
+    version TEXT NOT NULL,
+    PRIMARY KEY(cut, version)
+) WITHOUT ROWID;
 
 -- One undo step: a person's edit of one cut, as the run of change-log
 -- entries it wrote (`first_seq` to `last_seq`). `undone` steps can be
@@ -516,6 +528,11 @@ const UNRELEASED_COLUMNS: &[(&str, &str, &str)] = &[
         "outside",
         "ALTER TABLE cues ADD COLUMN outside INTEGER",
     ),
+    (
+        "versions",
+        "deleted_at_ms",
+        "ALTER TABLE versions ADD COLUMN deleted_at_ms INTEGER",
+    ),
 ];
 
 /// Tables and indexes added to version 3 before it was released, by name,
@@ -539,6 +556,14 @@ const UNRELEASED_OBJECTS: &[(&str, &str)] = &[
             at_ms INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS edit_steps_cut ON edit_steps(cut, id);",
+    ),
+    (
+        "old_versions_hidden",
+        "CREATE TABLE IF NOT EXISTS old_versions_hidden (
+            cut INTEGER NOT NULL REFERENCES cuts(key) ON DELETE CASCADE,
+            version TEXT NOT NULL,
+            PRIMARY KEY(cut, version)
+        ) WITHOUT ROWID;",
     ),
 ];
 

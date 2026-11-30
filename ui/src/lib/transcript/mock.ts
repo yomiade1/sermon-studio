@@ -236,6 +236,8 @@ interface Saved {
 	savedAt: number | null;
 	old: boolean;
 	texts: Map<number, string>;
+	/** Deleted (a 1.1.1 one only hidden): not listed until Undo brings it back. */
+	deleted?: boolean;
 }
 
 /** Words of two texts compared, as the core's word diff does. */
@@ -291,6 +293,12 @@ export function transcriptMock(params: URLSearchParams) {
 	];
 	const known = new Set<string>();
 	let spellingLoaded = false;
+
+	/** Earlier versions as listed: not the deleted ones. */
+	const listed = (): VersionItem[] =>
+		versions
+			.filter((v) => !v.deleted)
+			.map(({ id, name, savedAt, old }) => ({ id, name, savedAt, old }));
 
 	const control: TranscriptMockControl = {
 		edits: [],
@@ -473,9 +481,15 @@ export function transcriptMock(params: URLSearchParams) {
 				return out;
 			}
 			case 'transcript_versions':
-				return versions.map(
-					({ id, name, savedAt, old }) => ({ id, name, savedAt, old }) satisfies VersionItem
-				);
+				return listed();
+			case 'transcript_version_delete':
+			case 'transcript_version_restore': {
+				const deleting = cmd === 'transcript_version_delete';
+				const v = versions.find((x) => x.id === args.version && !x.deleted === deleting);
+				if (!v) refused('That version is not in this sermon.');
+				v.deleted = deleting;
+				return listed();
+			}
 			case 'transcript_version_save': {
 				const name = (args.name as string).trim();
 				if (!name || name.length > 200) refused('Give the version a name of 1 to 200 characters.');
@@ -486,10 +500,10 @@ export function transcriptMock(params: URLSearchParams) {
 					old: false,
 					texts: new Map(lines.map((l) => [l.id, l.text]))
 				});
-				return versions.map(({ id, name: n, savedAt, old }) => ({ id, name: n, savedAt, old }));
+				return listed();
 			}
 			case 'transcript_version_diff': {
-				const v = versions.find((x) => x.id === args.version);
+				const v = versions.find((x) => x.id === args.version && !x.deleted);
 				if (!v) refused('That version is not in this sermon.');
 				return lines
 					.filter((l) => (v.texts.get(l.id) ?? l.text) !== l.text)

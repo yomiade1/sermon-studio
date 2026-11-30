@@ -240,6 +240,17 @@ fn versions_diff_and_go_back() {
         editor.version_diff(checked.id),
         Err(TranscriptError::NoSuchVersion)
     ));
+    // Undo brings it back as it was, and it compares as before.
+    editor.restore_version(&store, checked.id).unwrap();
+    assert_eq!(editor.versions().unwrap(), [checked.clone()]);
+    assert!(editor.version_diff(checked.id).is_ok());
+    // Bringing back one that is listed changes nothing; an unknown one is
+    // not found.
+    editor.restore_version(&store, checked.id).unwrap();
+    assert!(matches!(
+        editor.restore_version(&store, checked.id + 100),
+        Err(TranscriptError::NoSuchVersion)
+    ));
 }
 
 #[test]

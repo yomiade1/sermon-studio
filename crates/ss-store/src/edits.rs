@@ -493,26 +493,85 @@ pub(crate) fn save_version(
     Ok(Some(seq))
 }
 
-/// [`crate::Change::DeleteVersion`].
-pub(crate) fn delete_version(conn: &Connection, version: i64) -> Result<()> {
+/// [`crate::Change::DeleteVersion`]: the row stays, marked, so Undo can
+/// bring it back.
+pub(crate) fn delete_version(conn: &Connection, version: i64, now: i64) -> Result<()> {
     let n = conn
-        .prepare_cached("DELETE FROM versions WHERE id = ?1")?
-        .execute([version])?;
+        .prepare_cached(
+            "UPDATE versions SET deleted_at_ms = ?2 WHERE id = ?1 AND deleted_at_ms IS NULL",
+        )?
+        .execute(params![version, now])?;
     if n == 0 {
         return Err(StoreError::NotFound { what: "version" });
     }
     Ok(())
 }
 
-/// [`crate::Change::CompactChanges`].
+/// [`crate::Change::RestoreVersion`].
+pub(crate) fn restore_version(conn: &Connection, version: i64) -> Result<()> {
+    let n = conn
+        .prepare_cached(
+            "UPDATE versions SET deleted_at_ms = NULL
+             WHERE id = ?1 AND deleted_at_ms IS NOT NULL
+               AND EXISTS (SELECT 1 FROM changes WHERE changes.seq = versions.change_seq)",
+        )?
+        .execute([version])?;
+    if n > 0 {
+        return Ok(());
+    }
+    let deleted: Option<bool> = conn
+        .prepare_cached("SELECT deleted_at_ms IS NOT NULL FROM versions WHERE id = ?1")?
+        .query_row([version], |r| r.get(0))
+        .optional()?;
+    match deleted {
+        Some(true) => Err(refused(
+            "This version can no longer be brought back. Its history was cleared.",
+        )),
+        _ => Err(StoreError::NotFound { what: "version" }),
+    }
+}
+
+/// [`crate::Change::SetOldVersionHidden`].
+pub(crate) fn set_old_version_hidden(
+    conn: &Connection,
+    cut: i64,
+    version: &str,
+    hidden: bool,
+) -> Result<()> {
+    cut_project(conn, cut)?;
+    let valid = version == "readable" || version.parse::<u32>().is_ok();
+    if !valid {
+        return Err(StoreError::NotFound { what: "version" });
+    }
+    if hidden {
+        conn.prepare_cached(
+            "INSERT OR IGNORE INTO old_versions_hidden (cut, version) VALUES (?1, ?2)",
+        )?
+        .execute(params![cut, version])?;
+    } else {
+        conn.prepare_cached("DELETE FROM old_versions_hidden WHERE cut = ?1 AND version = ?2")?
+            .execute(params![cut, version])?;
+    }
+    Ok(())
+}
+
+/// [`crate::Change::CompactChanges`]. Deleted versions keep no history;
+/// once the entry a deleted version needs is gone, its row goes too.
 pub(crate) fn compact(conn: &Connection, project: &str, keep: i64) -> Result<()> {
     conn.prepare_cached(
         "DELETE FROM changes WHERE project = ?1
            AND seq <= (SELECT MAX(seq) FROM changes WHERE project = ?1) - ?2
-           AND seq < COALESCE((SELECT MIN(change_seq) FROM versions WHERE project = ?1), seq + 1)
-           AND seq NOT IN (SELECT change_seq FROM versions WHERE project = ?1)",
+           AND seq < COALESCE((SELECT MIN(change_seq) FROM versions
+                               WHERE project = ?1 AND deleted_at_ms IS NULL), seq + 1)
+           AND seq NOT IN (SELECT change_seq FROM versions
+                           WHERE project = ?1 AND deleted_at_ms IS NULL)",
     )?
     .execute(params![project, keep.max(0)])?;
+    conn.prepare_cached(
+        "DELETE FROM versions WHERE project = ?1 AND deleted_at_ms IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM changes WHERE changes.seq = versions.change_seq)",
+    )?
+    .execute([project])?;
     conn.prepare_cached(
         "DELETE FROM edit_steps WHERE project = ?1
            AND NOT EXISTS (SELECT 1 FROM changes WHERE changes.seq = edit_steps.first_seq)",
@@ -659,14 +718,42 @@ impl Reader {
         })
     }
 
-    /// A cut's named versions, oldest first.
+    /// A cut's versions 1.1.1 kept that a person deleted here (hidden), by
+    /// `readable` or position.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn hidden_old_versions(&self, cut: i64) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT version FROM old_versions_hidden WHERE cut = ?1")?;
+        let rows = stmt.query_map([cut], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// The project and cut of a named version, deleted or not.
+    ///
+    /// # Errors
+    ///
+    /// SQLite errors.
+    pub fn version_cut(&self, version: i64) -> Result<Option<(String, Option<i64>)>> {
+        Ok(self
+            .conn
+            .prepare_cached("SELECT project, cut FROM versions WHERE id = ?1")?
+            .query_row([version], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?)
+    }
+
+    /// A cut's named versions, oldest first, without the deleted ones.
     ///
     /// # Errors
     ///
     /// SQLite errors.
     pub fn versions(&self, cut: i64) -> Result<Vec<VersionRow>> {
         let mut stmt = self.conn.prepare_cached(
-            "SELECT id, cut, name, change_seq, created_at_ms FROM versions WHERE cut = ?1 ORDER BY id",
+            "SELECT id, cut, name, change_seq, created_at_ms FROM versions
+             WHERE cut = ?1 AND deleted_at_ms IS NULL ORDER BY id",
         )?;
         let rows = stmt.query_map([cut], |r| {
             Ok(VersionRow {

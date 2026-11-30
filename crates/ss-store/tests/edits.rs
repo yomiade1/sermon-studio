@@ -358,6 +358,124 @@ fn versions_are_log_positions_and_protect_the_text() {
 }
 
 #[test]
+fn a_deleted_version_comes_back_until_its_history_is_trimmed() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store(dir.path());
+    let (project, cut, cues) = service_a(&store);
+    let reader = store.reader().unwrap();
+    one(
+        &store,
+        Change::SaveVersion {
+            cut,
+            name: "Before".into(),
+        },
+    )
+    .unwrap();
+    let version = reader.versions(cut).unwrap()[0].clone();
+    edit(
+        &store,
+        cut,
+        "typing",
+        0,
+        vec![text_edit(cues[0], None, "A")],
+    );
+
+    // Deleted: no longer listed; Undo brings it back as it was.
+    one(
+        &store,
+        Change::DeleteVersion {
+            version: version.id,
+        },
+    )
+    .unwrap();
+    assert!(reader.versions(cut).unwrap().is_empty());
+    one(
+        &store,
+        Change::RestoreVersion {
+            version: version.id,
+        },
+    )
+    .unwrap();
+    assert_eq!(reader.versions(cut).unwrap(), [version.clone()]);
+    // Bringing back one that is listed, or that never was, is not found.
+    assert!(matches!(
+        one(
+            &store,
+            Change::RestoreVersion {
+                version: version.id
+            }
+        ),
+        Err(StoreError::NotFound { .. })
+    ));
+
+    // Deleted again, the history is trimmed past it: it cannot come back,
+    // and its row is gone.
+    one(
+        &store,
+        Change::DeleteVersion {
+            version: version.id,
+        },
+    )
+    .unwrap();
+    for i in 0..5 {
+        edit(
+            &store,
+            cut,
+            "typing",
+            0,
+            vec![text_edit(cues[1], None, &format!("B{i}"))],
+        );
+    }
+    one(
+        &store,
+        Change::CompactChanges {
+            project: project.clone(),
+            keep: 2,
+        },
+    )
+    .unwrap();
+    assert!(matches!(
+        one(
+            &store,
+            Change::RestoreVersion {
+                version: version.id
+            }
+        ),
+        Err(StoreError::NotFound { .. })
+    ));
+}
+
+#[test]
+fn a_1_1_1_version_is_hidden_and_shown_again_by_its_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store(dir.path());
+    let (_project, cut, _cues) = service_a(&store);
+    let reader = store.reader().unwrap();
+    let hide = |version: &str, hidden: bool| {
+        one(
+            &store,
+            Change::SetOldVersionHidden {
+                cut,
+                version: version.into(),
+                hidden,
+            },
+        )
+    };
+    hide("0", true).unwrap();
+    hide("readable", true).unwrap();
+    hide("0", true).unwrap();
+    let mut hidden = reader.hidden_old_versions(cut).unwrap();
+    hidden.sort();
+    assert_eq!(hidden, ["0", "readable"]);
+    hide("0", false).unwrap();
+    assert_eq!(reader.hidden_old_versions(cut).unwrap(), ["readable"]);
+    assert!(matches!(
+        hide("not a version", true),
+        Err(StoreError::NotFound { .. })
+    ));
+}
+
+#[test]
 fn compaction_keeps_what_versions_need_and_forgets_lost_steps() {
     let dir = tempfile::tempdir().unwrap();
     let store = store(dir.path());
