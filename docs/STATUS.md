@@ -58,9 +58,9 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | P3-04 Boundaries page | in review | | Suggestion note, close-ups with clickable words, ±1 s fields, What we heard with Listen, several named sections (add, rename, delete), choose from service lines, Approve with a reason when it cannot. Moving a boundary keeps the transcript: lines outside are hidden (`cues.outside`), new audio only is recognised, a version is saved; a corrected section asks first. Nudge +1 s and back leaves the transcript identical (core and browser). Three PROPOSED differences |
 | P3-05 Transcript editor | in review | | CodeMirror 6 reading column with time buttons; Corrected, As heard (read only) and Readable; spoken word highlighted, unsure words underlined, Alt+click plays from a word, Follow playback; each change saved at once (one save in flight; a kill loses at most the save on its way, tested 4 ways); undo by kind on the sermon's one history (capped at 1,000 steps); Find and replace; spelling with compiled-in Hunspell dictionaries (SCOWL) and Add to dictionary (into Names and words); Earlier versions including 1.1.1's; Passages to check mounted beside the text. Keystroke to paint p95 8.8 ms at 1,500 lines (budget 16) |
 | P3-06 Passages to check | in review | | Ported review queue and listening review: hard to hear, Bible reference (Matches or Check), wording suggestion; Listen, Keep, Change, Use the suggestion with "I listened", Check again, Undo, progress, one at a time, Bible references list. Every action one undo step; 44 of 44 golden items. Panel to be mounted by the editor (P3-05). Five PROPOSED differences |
-| P3-07 Speakers | not started | | |
-| P3-08 Names and words | not started | | |
-| P3-09 Lines and timings, tidy paragraphs, wording suggestions | not started | | |
+| P3-07 Speakers | in progress | | |
+| P3-08 Names and words | in progress | | |
+| P3-09 Lines and timings, tidy paragraphs, wording suggestions | in progress | | |
 
 **Gate:** not checked.
 
