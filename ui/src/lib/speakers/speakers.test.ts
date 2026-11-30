@@ -52,7 +52,9 @@ describe('Speakers', () => {
 		// This sermon (0:30 to 1:30): parts 9 to 23 of the service.
 		expect(rows()).toHaveLength(15);
 		expect(
-			within(rows()[0]).getByRole('button', { name: /^Change the times of part 1, 32 seconds/ })
+			within(rows()[0]).getByRole('button', {
+				name: 'Change the times of part 1: 0:32.0 to 0:34.0'
+			})
 		).toBeTruthy();
 		expect(screen.getByRole('table', { name: 'Parts' })).toBeTruthy();
 		expect(screen.getByRole('columnheader', { name: 'Talking over' })).toBeTruthy();

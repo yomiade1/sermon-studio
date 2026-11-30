@@ -456,6 +456,13 @@
 			{:else}
 				<p class="hint" id="{uid}-keys">Alt+P plays the part you are on.</p>
 				<table class="table" aria-labelledby="{uid}-parts-title" aria-describedby="{uid}-keys">
+					<colgroup>
+						<col class="c-when" />
+						<col />
+						<col class="c-tick" />
+						<col class="c-tick" />
+						<col class="c-acts" />
+					</colgroup>
 					<thead>
 						<tr>
 							<th scope="col">When</th>
@@ -479,11 +486,11 @@
 										type="button"
 										class="when num"
 										id="{uid}-when-{part.id}"
-										aria-label="Change the times of {name} to {spoken(part.endMs / 1000)}"
 										aria-expanded={timing?.id === part.id}
 										onclick={() =>
 											timing?.id === part.id ? void closeTimes() : void openTimes(part)}
 									>
+										<span class="sr-only">Change the times of part {index + 1}:</span>
 										<span>{partTime(part.startMs)}</span>
 										<span class="to">to {partTime(part.endMs)}</span>
 									</button>
@@ -745,12 +752,25 @@
 	}
 	.table {
 		width: 100%;
+		table-layout: fixed;
 		border-collapse: collapse;
 		font-size: var(--fs-sm);
 	}
+	.c-when {
+		width: 5rem;
+	}
+	.c-tick {
+		width: 3.5rem;
+	}
+	.c-acts {
+		width: 4.75rem;
+	}
+	.table select {
+		width: 100%;
+	}
 	.table th,
 	.table td {
-		padding: var(--space-1);
+		padding: var(--space-1) 2px;
 		border-bottom: 1px solid var(--border);
 		text-align: left;
 		vertical-align: middle;
