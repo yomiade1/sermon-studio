@@ -4,8 +4,8 @@
  * two-and-a-half-hour sermon): names and roles for screen readers, row-level
  * saves of every keystroke, Undo and Redo by kind, find and replace, the
  * spelling check with Add to dictionary, Corrected, As heard and Readable,
- * Earlier versions with the 1.1.1 version, the spoken word and Follow
- * playback, the caret and scroll kept through every operation, a failed
+ * Earlier versions with the 1.1.1 version, every side panel open at once
+ * at wide and narrow widths, the spoken word and Follow playback, the caret and scroll kept through every operation, a failed
  * save, axe in light, dark and forced colours, and keystroke-to-screen time
  * at 1,500 lines (@timing).
  */
@@ -402,6 +402,63 @@ test.describe('passages to check', () => {
 		await page.getByRole('button', { name: 'Passages to check' }).click();
 		await expect(panel).toHaveCount(0);
 	});
+});
+
+test.describe('the side column', () => {
+	const TOOLS = ['Speakers', 'Names and words', 'Lines and timings'];
+
+	async function openAll(page: Page) {
+		await openTranscript(page);
+		for (const name of TOOLS) {
+			const toggle = page.getByRole('button', { name, exact: true });
+			await toggle.click();
+			await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		}
+		const side = page.getByRole('complementary', { name: 'Transcript tools' });
+		// Every open panel, stacked in toolbar order, with Passages to check last.
+		const headings = side.getByRole('heading', { level: 2 });
+		await expect(headings).toHaveText([...TOOLS, 'Passages to check']);
+		return side;
+	}
+
+	/** True when the page scrolls sideways. */
+	const sideways = (page: Page) =>
+		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+
+	test('holds Speakers, Names and words, Lines and timings and Passages to check together', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 900 });
+		const side = await openAll(page);
+		await caretTo(page, 3);
+		await expect(side.getByText('Line 4, from', { exact: false })).toBeVisible();
+		// Beside the transcript, scrolling on its own.
+		const main = await page.locator('.tx .main').boundingBox();
+		const box = await side.boundingBox();
+		expect(box && main && box.x >= main.x + main.width).toBe(true);
+		expect(await sideways(page)).toBe(false);
+		await everyLook(page, 'Speakers, Names and words and Lines and timings beside the transcript');
+		// Each closes on its own; the others stay.
+		await page.getByRole('button', { name: 'Names and words', exact: true }).click();
+		await expect(side.getByRole('heading', { level: 2 })).toHaveText([
+			'Speakers',
+			'Lines and timings',
+			'Passages to check'
+		]);
+	});
+
+	for (const width of [900, 400]) {
+		test(`stacks below the transcript at ${width} pixels wide`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 800 });
+			const side = await openAll(page);
+			const main = await page.locator('.tx .main').boundingBox();
+			const box = await side.boundingBox();
+			expect(box && main && box.y >= main.y + main.height).toBe(true);
+			expect(box && box.width <= width).toBe(true);
+			expect(await sideways(page)).toBe(false);
+			await axe(page, `the side column at ${width} pixels`);
+		});
+	}
 });
 
 test.describe('playing', () => {
