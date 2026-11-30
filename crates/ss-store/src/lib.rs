@@ -16,10 +16,15 @@
 //! - [`Reader::same_source`], [`Reader::recent_details`] and
 //!   [`Change::AddProject`]: adding a new recording.
 //! - [`hash`]: file identity and streaming SHA-256 for the hash cache.
+//! - [`Change::EditCues`], [`Change::UndoEdit`], [`Change::RedoEdit`] and
+//!   [`Change::SaveVersion`]: a person's edits as undo steps and named
+//!   versions in the change log, read back with [`Reader::history_state`],
+//!   [`Reader::versions`] and [`Reader::cue_changes`].
 //!
 //! Nothing here may run on the interface thread.
 #![forbid(unsafe_code)]
 
+mod edits;
 mod error;
 mod flush;
 pub mod hash;
@@ -32,6 +37,9 @@ mod sources;
 mod store;
 mod writer;
 
+pub use edits::{
+    CueChange, CueEdit, CueValue, HistoryState, MAX_VERSION_NAME, UndoStep, VersionRow,
+};
 pub use error::{Result, StoreError};
 pub use pipeline::{
     CutState, HashedFile, JobChoice, Line, NewCut, ProjectRecord, RecognisedCue, RecognisedWord,

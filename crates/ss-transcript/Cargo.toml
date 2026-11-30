@@ -10,6 +10,15 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+ss-core = { path = "../ss-core" }
+ss-store = { path = "../ss-store" }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
 
 [lints]
 workspace = true
