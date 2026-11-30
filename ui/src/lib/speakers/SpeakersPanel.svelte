@@ -509,22 +509,26 @@
 									</select>
 								</td>
 								<td class="tick">
-									<input
-										type="checkbox"
-										aria-label="Talking over: {name}"
-										checked={part.overlap}
-										disabled={flow.busy || flow.guessing}
-										onchange={(e) => void save(part, { overlap: e.currentTarget.checked })}
-									/>
+									<label class="box">
+										<input
+											type="checkbox"
+											aria-label="Talking over: {name}"
+											checked={part.overlap}
+											disabled={flow.busy || flow.guessing}
+											onchange={(e) => void save(part, { overlap: e.currentTarget.checked })}
+										/>
+									</label>
 								</td>
 								<td class="tick">
-									<input
-										type="checkbox"
-										aria-label="Checked: {name}"
-										checked={part.checked}
-										disabled={flow.busy || flow.guessing}
-										onchange={(e) => void save(part, { checked: e.currentTarget.checked })}
-									/>
+									<label class="box">
+										<input
+											type="checkbox"
+											aria-label="Checked: {name}"
+											checked={part.checked}
+											disabled={flow.busy || flow.guessing}
+											onchange={(e) => void save(part, { checked: e.currentTarget.checked })}
+										/>
+									</label>
 								</td>
 								<td class="acts">
 									<IconButton
@@ -812,6 +816,15 @@
 	}
 	.tick {
 		text-align: center;
+	}
+	/* The whole 32 px square is the target, not the bare checkbox. */
+	.tick .box {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--target-min);
+		height: var(--target-min);
+		cursor: pointer;
 	}
 	.tick input {
 		width: var(--icon-md);
