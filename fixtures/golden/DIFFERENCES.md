@@ -242,7 +242,7 @@ The paragraphs and Readable text of all five golden cuts are reproduced exactly,
 
 All five cuts' golden review files (`review_before` and `review_after`: `review_items.json`, `passage_review_items.json`, `bible_tags.json`) and the passage marks and wording suggestions in `transcript_state.json` are reproduced byte for byte when the fixtures' review edits are made the 1.1.1 way, including its reopen (`crates/ss-transcript/tests/review_golden.rs`): 44 items in all. A 1.1.1 project imported after review lists exactly what 1.1.1 listed (`crates/ss-transcript/tests/review.rs`). The entries below are what differs.
 
-### 1. A "Kept as heard" mark is not lost when an edited sermon is opened again: PROPOSED
+### 1. A "Kept as heard" mark is not lost when an edited sermon is opened again: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** strips every line when an edited sermon is reopened (`synchronize_cut_text`). A passage's identity hashes its line's exact words, so every mark made before the reopen is lost, and the passage shows as not checked again.
 - **Rebuild:** follows from P3-02, 1 (approved): opening a sermon leaves its lines as they were, so the marks stay.
@@ -250,28 +250,28 @@ All five cuts' golden review files (`review_before` and `review_after`: `review_
 - **Why:** the reopen threw away the volunteer's work.
 - **Stored data:** none rewritten.
 
-### 2. Every action is an undo step, including flagging a line and checking a passage again: PROPOSED
+### 2. Every action is an undo step, including flagging a line and checking a passage again: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** records Keep, Change, Use and turning a suggestion down in its in-memory history; flagging a line as hard to hear (`passage_review.flag_uncertain`) records nothing, so Undo then reverses the edit before it.
 - **Rebuild** (`ss_transcript::review`, store `Change::Review`): each action, Flag included, is one undo step in the change log, with the line edit it makes (a correction and its checked mark undo together, as in 1.1.1). A checked passage can also be marked to check again (the prototype's per-passage Undo); a used suggestion goes back to waiting. The line keeps its words either way.
 - **Why:** every action must be reversible (P3-06), and Undo is kept with the library (P3-02, 4).
 - **Stored data:** see 3.
 
-### 3. Marks are kept in `review_items`, beside 1.1.1's own: PROPOSED
+### 3. Marks are kept in `review_items`, beside 1.1.1's own: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** keeps marks in `transcript_state.passage_review` and suggestions in `transcript_state.polish_proposals` (suggestions name their line by its position).
 - **Rebuild:** a new mark or suggestion is a row of `review_items` (key, kind, line id, suggestion, state with 1.1.1's fields), logged in the change log so Undo writes it back. A 1.1.1 project's own marks and suggestions are read from its kept `transcript_state` and never rewritten; a row with the same key stands in front of them. Using a suggestion marks the sermon as edited by a person, as 1.1.1 does; the Readable text with suggestions in place is made when asked (`polished_readable`), never stored (P3-02, 5).
 - **Why:** row-level saves; marks undo with the edits they go with.
 - **Stored data:** new rows only. Rows are not yet written back into `job_manifest.json` (`legacy::project::compose` still gives the kept 1.1.1 values), so a project exported to the 1.1.1 format would not carry marks made in the rebuild. To settle before any export to 1.1.1 (owner).
 
-### 4. The Bible references list is worked out line by line: PROPOSED
+### 4. The Bible references list is worked out line by line: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** (`ui/transcript_review.py` `_update_stats_and_bible_refs`) runs `bible_tags` over the whole text in the editor and selects a reference by its place in that text.
 - **Rebuild** lists each line's references with the line and its time, and choosing one shows that line. A reference split across the break between two lines is not listed; each line's references are those the passage list flags.
 - **Why:** the transcript is a list of lines; the list follows a line however the text is shown.
 - **Stored data:** none.
 
-### 5. Two of Python's character rules are near, not exact: PROPOSED
+### 5. Two of Python's character rules are near, not exact: APPROVED by the owner, 2026-11-30
 
 - **Book names for Matches** are compared with simple case folding and `ß` as `ss`, not Python's full `str.casefold()`. Book names are ASCII in practice; none of the golden or synthetic cases differ.
 - **Numbers in a wording suggestion** (`polishing.protected_changes`, `\b\d+(?::\d+)?\b`): any Unicode number counts as a digit, where Python counts decimal digits only, so a suggestion that changes a superscript or a fraction sign is also refused.
@@ -280,21 +280,21 @@ All five cuts' golden review files (`review_before` and `review_after`: `review_
 
 ## P3-04 Boundaries page
 
-### 1. Moving a boundary keeps the transcript: PROPOSED
+### 1. Moving a boundary keeps the transcript: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** (`ui/cut_review.py:716`, `_set_bounds`) clears the section's lines, paragraphs, `raw_text` and replacements whenever its start or end moves, and recognises it again from the start once approved.
 - **Rebuild** (`ss_store::Change::MergeCutText`, `ss_pipeline::stages::sermon_merge`) never touches a section's lines when its bounds move. When it is approved again, the job queue keeps every line: lines whose middle is inside the new bounds are shown, lines outside are hidden (`cues.outside`) and shown again if the bounds take them back in, lines are added only for audio the section never held (the service's words there, or chunks recognised again where the service has no word times), and times are moved to count from the new start. A named version, "Before the boundaries changed (start to end)", marks the text as it was. Nudging a boundary and back leaves lines, words, times and edits identical (`ss-pipeline` `nudging_a_boundary_and_back_leaves_the_transcript_identical`).
 - **Why:** the package's rule: changing a boundary never discards a transcript by itself.
 - **Stored data:** two nullable columns, `cuts.held_start_ms` and `held_end_ms`, and one, `cues.outside`, added to schema version 3 in place. Hidden lines are left out of `segments` in `job_manifest.json`, of search and of the transcript; 1.1.1 reading the manifest sees only the shown lines. A line straddling the new start keeps its words and can start slightly before 0; the Phase 4 exporters must clamp it. New `<cut>/transcript` receipts have `"algorithm": "sermon-merge-v1"` with `start`, `end`, `held_start` and `held_end`, and no data fingerprint.
 
-### 2. A corrected section can be moved after the person says yes: PROPOSED
+### 2. A corrected section can be moved after the person says yes: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** refuses to move the start or end of a section whose text a person corrected ("add another section"), and the P2-05 pipeline refused other bounds for edited text.
 - **Rebuild** asks first ("Move a corrected section?"), once per visit to the page, and then moves it; every correction is kept, as entry 1 says. The pipeline's refusal stays only for a section with edited text and no recorded text bounds (none made by the rebuild).
 - **Why:** the package asks for sections with human edits to ask before any change, and with entry 1 nothing is lost by moving.
 - **Stored data:** none beyond entry 1.
 
-### 3. Sections can be renamed and deleted, and a new section never reuses an old id: PROPOSED
+### 3. Sections can be renamed and deleted, and a new section never reuses an old id: APPROVED by the owner, 2026-11-30
 
 - **1.1.1** has Add another section only, naming the new one `cut_<number of sections + 1>`.
 - **Rebuild** also renames (1 to 200 characters) and deletes sections (never the last one; one with a transcript asks first, one without has Undo). A new section takes the first `cut_<n>`, from the number of sections + 1, that no section, receipt or package of the recording uses, so it never takes a deleted section's files. Every change is logged (`cut.bounds`, `cut.approved`, `cut.add`, `cut.name`, `cut.delete`).
