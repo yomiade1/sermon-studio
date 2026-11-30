@@ -1,16 +1,10 @@
-/** Going to a sermon's page, from the Library, Activity or a search. */
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
+/** Going to a sermon, from the Library, Activity or a search. */
+import { workspace } from '../workspace/workspace.svelte';
 
-/** The page address for sermon `id`, opened at transcript time `at` if given. */
-export function sermonHref(id: string, at?: string | null): string {
-	const query = new URLSearchParams({ id });
-	if (at) query.set('at', at);
-	return `${resolve('/(app)/sermon')}?${query.toString()}`;
-}
-
-/** Opens sermon `id`'s page. */
+/**
+ * Opens sermon `id` in the workspace at its next step, or in the Transcript
+ * at time `at` when it was found by a line of its transcript.
+ */
 export function openSermon(id: string, at?: string | null): Promise<void> {
-	// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in sermonHref
-	return goto(sermonHref(id, at));
+	return workspace.open(id, at);
 }

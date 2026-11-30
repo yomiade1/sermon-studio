@@ -15,13 +15,15 @@
  * the library already. Each check takes `importDelay` milliseconds.
  *
  * Processing, a sermon's page, the details sheet and Settings' setup checks
- * are answered by `activity/mock.ts`, reached as `window.__ssMock.sermon`.
+ * are answered by `activity/mock.ts`, reached as `window.__ssMock.sermon`;
+ * the workspace's commands by `workspace/mock.ts`, as `__ssMock.workspace`.
  *
  * Tests reach it through `window.__ssMock`.
  */
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC } from '@tauri-apps/api/mocks';
 import { NOT_MINE, sermonMock, type SermonMockControl } from '../activity/mock';
+import { workspaceMock, type WorkspaceMockControl } from '../workspace/mock';
 import type {
 	AppFailed,
 	ImportBatch_Serialize as ImportBatch,
@@ -43,6 +45,7 @@ import type {
 	LinePart,
 	NextUp_Serialize as NextUp,
 	Settings,
+	SermonView_Serialize,
 	SettingsChanged,
 	StatusTone
 } from '../bindings';
@@ -257,6 +260,8 @@ interface MockControl {
 	cancelled: number[];
 	/** Processing, sermon pages, details and setup checks. */
 	sermon: SermonMockControl;
+	/** The workspace: folders opened, the file check, the layout. */
+	workspace: WorkspaceMockControl;
 }
 
 declare global {
@@ -280,6 +285,14 @@ export function install(): void {
 		},
 		params
 	);
+	const workspace = workspaceMock({
+		projectView: async (id) =>
+			(await sermon.answer('project_view', { id })) as SermonView_Serialize,
+		percent: (id) => {
+			const row = rows.find((r) => r.id === id);
+			return row && /%|^Preparing|^Listening|^Finding/.test(row.status) ? (row.percent ?? 0) : null;
+		}
+	});
 	const control: MockControl = {
 		count: rows.length,
 		delay: Number(params.get('mockDelay') ?? 0),
@@ -296,7 +309,8 @@ export function install(): void {
 		dragging: (over) => emit('import-dragging', { sequence: ++sequence, over }),
 		queued: [],
 		cancelled: [],
-		sermon: sermon.control
+		sermon: sermon.control,
+		workspace: workspace.control
 	};
 	window.__ssMock = control;
 
@@ -668,6 +682,8 @@ export function install(): void {
 			default: {
 				const answered = await sermon.answer(cmd, args);
 				if (answered !== NOT_MINE) return answered;
+				const forWorkspace = await workspace.answer(cmd, args);
+				if (forWorkspace !== NOT_MINE) return forWorkspace;
 				throw new Error(`The mock core has no command ${cmd}`);
 			}
 		}
