@@ -18,6 +18,7 @@ use ss_core::{SermonMetadata, Stage};
 use crate::error::{Result, StoreError};
 use crate::legacy::shape::Shape;
 use crate::schema::{self, now_ms};
+use crate::sources::{self, NewProject};
 
 /// Most change requests committed in one transaction.
 const MAX_BATCH: usize = 256;
@@ -84,6 +85,9 @@ pub enum Change {
         key: String,
         record: Value,
     },
+    /// Adds a project for a new recording, queued and not yet processed.
+    /// Refused when the id or folder is taken or the details are not valid.
+    AddProject { project: NewProject },
 }
 
 /// What a request did: for each change, the change-log position it was
@@ -567,6 +571,10 @@ fn apply(conn: &Connection, change: &Change, now: i64) -> Result<Option<i64>> {
             if n == 0 {
                 return Err(StoreError::NotFound { what: "recording" });
             }
+            Ok(None)
+        }
+        Change::AddProject { project } => {
+            sources::add_project(conn, project, now)?;
             Ok(None)
         }
     }

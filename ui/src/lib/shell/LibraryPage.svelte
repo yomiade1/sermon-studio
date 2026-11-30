@@ -12,6 +12,7 @@
 	import Field from '../components/Field.svelte';
 	import Note from '../components/Note.svelte';
 	import Select from '../components/Select.svelte';
+	import { importer } from '../import/import.svelte';
 	import { toast } from '../components/toasts.svelte';
 	import type { LibrarySort } from './bridge';
 	import LibraryList from './LibraryList.svelte';
@@ -99,6 +100,7 @@
 				onchange={() => void library.setSort(sort)}
 			/>
 		{/if}
+		<Button size="sm" icon="import" onclick={() => void importer.start()}>Import</Button>
 		<Button
 			size="sm"
 			icon="check"
@@ -172,7 +174,7 @@
 			<p>Sermons you remove from the library wait here, so you can put them back.</p>
 		{:else if library.filter === 'all'}
 			<strong>Nothing here yet</strong>
-			<p>Sermons you import will show here.</p>
+			<p>Import a service to get started. Sermons you import will show here.</p>
 		{:else}
 			<strong>No sermons here right now</strong>
 			<p>Choose All sermons to see the whole library.</p>

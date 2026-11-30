@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-import-check"
+description = "Enables the import_check command without any pre-configured scope."
+commands.allow = ["import_check"]
+
+[[permission]]
+identifier = "deny-import-check"
+description = "Denies the import_check command without any pre-configured scope."
+commands.deny = ["import_check"]
