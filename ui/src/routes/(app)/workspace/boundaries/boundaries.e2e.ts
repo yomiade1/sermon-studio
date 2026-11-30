@@ -61,6 +61,8 @@ async function transcript(page: Page, id: string, cut = 'cut_1') {
 test('the page shows the suggestion, the sound, the close-ups and what was heard', async ({
 	page
 }) => {
+	// Axe reads every one of the service's 675 lines, three times.
+	test.slow();
 	await open(page);
 	await expect(page.getByText('Suggested by analysis. How sure we are: high.')).toBeVisible();
 	await expect(field(page, 'Start')).toHaveValue('00:26:00');
