@@ -6,6 +6,12 @@
 
 const COMMANDS: &[&str] = &[
     "app_ready",
+    "boundaries_open",
+    "cut_add",
+    "cut_approve",
+    "cut_delete",
+    "cut_rename",
+    "cut_set_bounds",
     "details_get",
     "details_set",
     "import_cancel",

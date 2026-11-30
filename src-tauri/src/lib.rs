@@ -16,6 +16,7 @@
 #![forbid(unsafe_code)]
 
 pub mod bridge;
+pub mod cuts;
 pub mod dialogs;
 mod error;
 pub mod import;

@@ -32,6 +32,12 @@ const BINDINGS_HEADER: &str = "// Generated from src-tauri/src/bridge.rs. Regene
 /// a test checks the two lists and the capability file agree.
 pub const COMMANDS: &[&str] = &[
     "app_ready",
+    "boundaries_open",
+    "cut_add",
+    "cut_approve",
+    "cut_delete",
+    "cut_rename",
+    "cut_set_bounds",
     "details_get",
     "details_set",
     "import_cancel",
@@ -78,6 +84,12 @@ macro_rules! bridge_builder {
             .error_handling(ErrorHandlingMode::Result)
             .commands(tauri_specta::collect_commands![
                 app_ready::<$runtime>,
+                crate::cuts::boundaries_open,
+                crate::cuts::cut_add::<$runtime>,
+                crate::cuts::cut_approve::<$runtime>,
+                crate::cuts::cut_delete::<$runtime>,
+                crate::cuts::cut_rename,
+                crate::cuts::cut_set_bounds::<$runtime>,
                 crate::sermon::details_get,
                 crate::sermon::details_set::<$runtime>,
                 crate::import::import_cancel,

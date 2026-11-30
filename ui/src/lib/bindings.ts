@@ -11,6 +11,63 @@ export const commands = {
 	/**  The interface has drawn: show the window, and note how long it took. */
 	appReady: (mark: ReadyMark, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", { mark }, options),
 	/**
+	 *  What the Boundaries page shows for sermon `id`.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or has no such sermon.
+	 */
+	boundariesOpen: (id: string, options?: InvokeOptions) => typedError<Boundaries_Serialize, LibraryError>(__TAURI_INVOKE("boundaries_open", { id }, options)),
+	/**
+	 *  Adds a section to sermon `id` (1.1.1 Add another section): named
+	 *  `name`, or "Section 2" and so on, over `start_ms`..`end_ms`, or the
+	 *  whole recording.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or saved.
+	 */
+	cutAdd: (id: string, name: string | null, startMs: number | null, endMs: number | null, options?: InvokeOptions) => typedError<SectionChange_Serialize, LibraryError>(__TAURI_INVOKE("cut_add", { id, name, startMs, endMs }, options)),
+	/**
+	 *  Approves section `cut` of sermon `id` and starts the job that writes
+	 *  its transcript (only where it is missing or its bounds moved). When it
+	 *  cannot, the answer says why.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or saved.
+	 */
+	cutApprove: (id: string, cut: string, options?: InvokeOptions) => typedError<SectionChange_Serialize, LibraryError>(__TAURI_INVOKE("cut_approve", { id, cut }, options)),
+	/**
+	 *  Deletes section `cut` of sermon `id`. One with a transcript is only
+	 *  deleted when `confirmed`; otherwise the answer asks.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or saved.
+	 */
+	cutDelete: (id: string, cut: string, confirmed: boolean, options?: InvokeOptions) => typedError<SectionChange_Serialize, LibraryError>(__TAURI_INVOKE("cut_delete", { id, cut, confirmed }, options)),
+	/**
+	 *  Renames section `cut` of sermon `id`.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or saved.
+	 */
+	cutRename: (id: string, cut: string, name: string, options?: InvokeOptions) => typedError<SectionChange_Serialize, LibraryError>(__TAURI_INVOKE("cut_rename", { id, cut, name }, options)),
+	/**
+	 *  Moves section `cut` of sermon `id` to `start_ms`..`end_ms`. It is no
+	 *  longer approved, and its lines stay as they are until it is approved
+	 *  again. A section a person corrected is only moved when `confirmed`;
+	 *  otherwise the answer asks.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the library cannot be read or saved. Times that
+	 *  cannot be used are an answer with a message, not an error.
+	 */
+	cutSetBounds: (id: string, cut: string, startMs: number, endMs: number, confirmed: boolean, options?: InvokeOptions) => typedError<SectionChange_Serialize, LibraryError>(__TAURI_INVOKE("cut_set_bounds", { id, cut, startMs, endMs, confirmed }, options)),
+	/**
 	 *  The recording details, and the details heard in the recording.
 	 * 
 	 *  # Errors
@@ -361,6 +418,43 @@ export type Appearance = {
 	reducedMotion: boolean,
 };
 
+/**  Everything the Boundaries page shows for one sermon. */
+export type Boundaries = Boundaries_Serialize | Boundaries_Deserialize;
+
+/**  Everything the Boundaries page shows for one sermon. */
+export type Boundaries_Deserialize = {
+	/**  The recording's length. */
+	durationMs: number,
+	/**  The best suggestion, or none when nothing could be suggested. */
+	suggestion?: Suggestion | null,
+	/**  Runs of the same kind of activity, for the waveform and What we heard. */
+	parts: Part[],
+	/**  Parts of the service, thirty seconds at a time. */
+	guesses: PartGuess[],
+	/**  The whole-service transcript. */
+	lines: ServiceLine[],
+	sections: Section[],
+	/**  The section to show first: the first not approved, or the first. */
+	open: string,
+};
+
+/**  Everything the Boundaries page shows for one sermon. */
+export type Boundaries_Serialize = {
+	/**  The recording's length. */
+	durationMs: number,
+	/**  The best suggestion, or none when nothing could be suggested. */
+	suggestion: Suggestion | null,
+	/**  Runs of the same kind of activity, for the waveform and What we heard. */
+	parts: Part[],
+	/**  Parts of the service, thirty seconds at a time. */
+	guesses: PartGuess[],
+	/**  The whole-service transcript. */
+	lines: ServiceLine[],
+	sections: Section[],
+	/**  The section to show first: the first not approved, or the first. */
+	open: string,
+};
+
 /**  A file the check looks at. */
 export type CheckedFile = 
 /**  The original recording. It is only read, never changed. */
@@ -482,6 +576,16 @@ export type Heard = {
 	spokenTime: string,
 	/**  The words of the line it was said in. */
 	said: string,
+};
+
+/**  A line heard in the service that led to the suggestion. */
+export type HeardCue = {
+	/**  When the line starts, from the start of the recording. */
+	timeMs: number,
+	/**  What it suggests: "Sermon start", "Closing prayer". */
+	label: string,
+	/**  The words, without the white space around them. */
+	text: string,
 };
 
 /**  The recordings one import holds. */
@@ -1053,6 +1157,31 @@ export type PackOutcome = {
 /**  A page of the workspace. */
 export type Page = "boundaries" | "transcript" | "publish";
 
+/**  A run of the same kind of activity (1.1.1 `waveform.merge_sections`). */
+export type Part = {
+	startMs: number,
+	endMs: number,
+	kind: PartKind,
+};
+
+/**
+ *  Thirty seconds of the service and what was heard in it (Parts of the
+ *  service, best guess).
+ */
+export type PartGuess = {
+	startMs: number,
+	endMs: number,
+	/**  "music, Scripture", as 1.1.1 lists them. */
+	labels: string,
+	/**  Why, in plain sentences. */
+	evidence: string[],
+	/**  What it could also be, or empty. */
+	couldBe: string,
+};
+
+/**  The kind of a part of the service, for its colour and name. */
+export type PartKind = "music" | "scripture" | "prayer" | "preaching" | "other";
+
 /**  One part, and what to say about it. */
 export type PartStatus = {
 	readiness: Readiness,
@@ -1129,6 +1258,66 @@ export type ReportSaved = {
 	fileName: string,
 };
 
+/**  A sermon section. */
+export type Section = {
+	/**  `cut_1` and so on. */
+	id: string,
+	name: string,
+	startMs: number,
+	endMs: number,
+	approved: boolean,
+	/**  A person corrected its text: moving it asks first. */
+	edited: boolean,
+	/**  Lines of its transcript inside its bounds. */
+	lines: number,
+	/**  Lines kept but hidden, outside its bounds. */
+	hiddenLines: number,
+	/**
+	 *  It has a transcript made for other bounds, brought up to date when
+	 *  it is approved.
+	 */
+	textToUpdate: boolean,
+};
+
+/**  What happened to a change a person asked for. */
+export type SectionChange = SectionChange_Serialize | SectionChange_Deserialize;
+
+/**  What happened to a change a person asked for. */
+export type SectionChange_Deserialize = {
+	/**  It was saved. */
+	done: boolean,
+	/**
+	 *  Why it was not, in words for a volunteer; or, with `ask`, the
+	 *  question to ask first.
+	 */
+	message?: string | null,
+	/**
+	 *  The section has text a person corrected or cannot get back: ask,
+	 *  and send the change again with `confirmed`.
+	 */
+	ask: boolean,
+	/**  The sections as they are now. */
+	sections: Section[],
+};
+
+/**  What happened to a change a person asked for. */
+export type SectionChange_Serialize = {
+	/**  It was saved. */
+	done: boolean,
+	/**
+	 *  Why it was not, in words for a volunteer; or, with `ask`, the
+	 *  question to ask first.
+	 */
+	message: string | null,
+	/**
+	 *  The section has text a person corrected or cannot get back: ask,
+	 *  and send the change again with `confirmed`.
+	 */
+	ask: boolean,
+	/**  The sections as they are now. */
+	sections: Section[],
+};
+
 /**  The details sheet's contents. */
 export type SermonDetails = {
 	details: Details,
@@ -1167,6 +1356,13 @@ export type SermonView_Serialize = {
 	unfinished: boolean,
 	/**  Set when processing failed. */
 	failure: Failure | null,
+};
+
+/**  One line of the whole-service transcript. */
+export type ServiceLine = {
+	startMs: number,
+	endMs: number,
+	text: string,
 };
 
 /**  Every setting the interface uses. */
@@ -1270,6 +1466,25 @@ export type Step_Serialize = {
 	 */
 	locked: string | null,
 };
+
+/**  Where the sermon seems to start and end (1.1.1 `proposals[0]`). */
+export type Suggestion = {
+	startMs: number,
+	endMs: number,
+	sure: Sureness,
+	/**  "High", "Medium" or "Low", as 1.1.1 says it. */
+	sureWords: string,
+	/**  Why these times, in plain sentences. */
+	reasons: string[],
+	/**  Up to five lines heard that point to these times. */
+	heard: HeardCue[],
+	/**  Other places the sermon might start or end, two of each. */
+	otherStarts: HeardCue[],
+	otherEnds: HeardCue[],
+};
+
+/**  How sure the suggestion is. */
+export type Sureness = "high" | "medium" | "low";
 
 /**  How big the words are, on top of the Windows text size. */
 export type TextSize = 

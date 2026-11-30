@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cut-delete"
+description = "Enables the cut_delete command without any pre-configured scope."
+commands.allow = ["cut_delete"]
+
+[[permission]]
+identifier = "deny-cut-delete"
+description = "Denies the cut_delete command without any pre-configured scope."
+commands.deny = ["cut_delete"]
