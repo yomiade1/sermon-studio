@@ -3,12 +3,17 @@
 //! Requests arrive on a channel. Consecutive change requests are batched
 //! into one transaction, each in its own savepoint, so one refused change
 //! does not undo its neighbours; every request is acknowledged after the
-//! commit. Edits commit with `synchronous = NORMAL`; a request marked
-//! [`Durability::Full`] (a stage boundary) commits with a full sync, and so
-//! does closing the store.
+//! commit. Every batch commits with `synchronous = NORMAL`, so no save waits
+//! for the disk. A request marked [`Durability::Full`] (a stage boundary) is
+//! acknowledged only once the flusher thread has synced the WAL after the
+//! commit, which is as safe from a power cut as `synchronous = FULL` (see
+//! [`crate::flush`] for why). Closing the store commits with a full sync.
 
-use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TryRecvError};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{
+    self, Receiver, RecvTimeoutError, SendError, Sender, SyncSender, TryRecvError,
+};
 use std::time::Duration;
 
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
@@ -16,6 +21,7 @@ use ss_core::json::{self, Value};
 use ss_core::{SermonMetadata, Stage};
 
 use crate::error::{Result, StoreError};
+use crate::flush::{self, Shared};
 use crate::legacy::shape::Shape;
 use crate::pipeline::{self, JobChoice, Line, NewCut, RecognisedCue};
 use crate::schema::{self, now_ms};
@@ -24,11 +30,13 @@ use crate::sources::{self, NewProject};
 /// Most change requests committed in one transaction.
 const MAX_BATCH: usize = 256;
 
-/// How long the writer waits with nothing to do before it checkpoints.
+/// How long the writer waits with nothing to do before it asks the flusher
+/// to checkpoint.
 const IDLE: Duration = Duration::from_millis(250);
 
-/// WAL pages before SQLite checkpoints during a commit. The writer
-/// checkpoints when idle, so this is only a ceiling for long bursts.
+/// WAL pages before SQLite checkpoints during a commit. The flusher
+/// checkpoints when the writer is idle and every few seconds while it is
+/// busy, so this is only a ceiling for long bursts.
 pub(crate) const AUTOCHECKPOINT_PAGES: i64 = 4_000;
 
 /// How hard a commit holds on to the disk.
@@ -38,7 +46,8 @@ pub enum Durability {
     /// for the disk (`synchronous = NORMAL` in WAL mode).
     #[default]
     Normal,
-    /// A stage boundary: also safe from a power cut.
+    /// A stage boundary: also safe from a power cut. Committed like an
+    /// edit, and acknowledged once the WAL is synced.
     Full,
 }
 
@@ -207,9 +216,110 @@ pub(crate) fn reply_pair<T>() -> (SyncSender<Result<T>>, Pending<T>) {
     (tx, Pending { rx })
 }
 
+/// How the writer is started: the connection the flusher checkpoints with,
+/// and the flush delay tests use to stand in for a slow disk.
+pub(crate) struct Setup {
+    pub(crate) checkpointer: Option<Connection>,
+    pub(crate) flush_delay: Duration,
+}
+
+/// Where the answers to [`Durability::Full`] requests go once committed.
+struct Flusher<'a> {
+    /// The flusher thread, or `None` if it could not start: the writer then
+    /// syncs and checkpoints itself, as before.
+    tx: Option<Sender<flush::Job>>,
+    wal: &'a Path,
+    delay: Duration,
+    shared: &'a Shared,
+}
+
+impl Flusher<'_> {
+    fn answer(&self, waiting: Vec<flush::Waiting>) {
+        if waiting.is_empty() {
+            return;
+        }
+        let job = flush::Job::Answer(waiting);
+        let job = match &self.tx {
+            Some(tx) => match tx.send(job) {
+                Ok(()) => return,
+                Err(SendError(job)) => job,
+            },
+            None => job,
+        };
+        // No flusher: sync here, so the answer still waits for the disk.
+        if let flush::Job::Answer(waiting) = job {
+            flush::answer(waiting, &flush::sync_wal(self.wal, self.delay));
+        }
+    }
+
+    /// Nothing to do for a while. Returns whether the writer should restart
+    /// the WAL now.
+    fn idle(&self, conn: &Connection, dirty: bool) -> bool {
+        if dirty {
+            match &self.tx {
+                Some(tx) if tx.send(flush::Job::Idle).is_ok() => {}
+                _ => {
+                    // Fold the WAL into the main file while nobody waits.
+                    if let Err(error) =
+                        conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()))
+                    {
+                        tracing::debug!(error = %error, "idle checkpoint skipped");
+                    }
+                }
+            }
+            return false;
+        }
+        self.shared.restart_wanted.swap(false, Ordering::AcqRel)
+    }
+}
+
 /// The writer thread's loop. Returns when asked to shut down or when every
-/// sender is gone.
-pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path::Path) {
+/// sender is gone, after the flusher has answered everything.
+pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &Path, setup: Setup) {
+    let wal = flush::wal_path(path);
+    let shared = Shared::default();
+    let mut shutdown = None;
+    std::thread::scope(|scope| {
+        let tx = setup.checkpointer.and_then(|checkpointer| {
+            let (tx, flush_rx) = mpsc::channel();
+            let (wal, shared, delay) = (&wal, &shared, setup.flush_delay);
+            match std::thread::Builder::new()
+                .name("ss-store-flusher".into())
+                .spawn_scoped(scope, move || {
+                    flush::run(&checkpointer, &flush_rx, wal, delay, shared);
+                }) {
+                Ok(_) => Some(tx),
+                Err(error) => {
+                    tracing::warn!(error = %error, "the flusher did not start; saving waits for the disk");
+                    None
+                }
+            }
+        });
+        let flusher = Flusher {
+            tx,
+            wal: &wal,
+            delay: setup.flush_delay,
+            shared: &shared,
+        };
+        shutdown = serve(&mut conn, rx, &flusher);
+        // Dropping the flusher's sender lets it answer what it holds and
+        // stop; the scope waits for it.
+    });
+    let result = close(&conn);
+    if let Some(reply) = shutdown {
+        let _ = reply.send(result);
+    }
+    drop(conn);
+    tracing::debug!(store = %path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), "store closed");
+}
+
+/// Serves requests until a shutdown (returned) or until every sender is
+/// gone.
+fn serve(
+    conn: &mut Connection,
+    rx: &Receiver<Request>,
+    flusher: &Flusher<'_>,
+) -> Option<SyncSender<Result<()>>> {
     let mut held: Option<Request> = None;
     let mut dirty = false;
     loop {
@@ -218,21 +328,18 @@ pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path
             None => match rx.recv_timeout(IDLE) {
                 Ok(r) => r,
                 Err(RecvTimeoutError::Timeout) => {
-                    if dirty {
-                        // Fold the WAL into the main file while nobody waits.
-                        if let Err(error) =
-                            conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()))
-                        {
-                            tracing::debug!(error = %error, "idle checkpoint skipped");
+                    if flusher.idle(conn, dirty) {
+                        // The flusher's checkpoint copied the whole WAL. The
+                        // next commit starts it again and syncs its header:
+                        // let that be this one, while nobody waits.
+                        if let Err(error) = restart_wal(conn) {
+                            tracing::debug!(error = %error, "WAL restart skipped");
                         }
-                        dirty = false;
                     }
+                    dirty = false;
                     continue;
                 }
-                Err(RecvTimeoutError::Disconnected) => {
-                    let _ = close(&conn);
-                    return;
-                }
+                Err(RecvTimeoutError::Disconnected) => return None,
             },
         };
         dirty = true;
@@ -257,11 +364,18 @@ pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path
                         Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
                     }
                 }
-                commit_batch(&mut conn, batch);
+                let waiting = commit_batch(conn, batch);
+                flusher.shared.commits.fetch_add(1, Ordering::AcqRel);
+                // This commit restarted the WAL if it was due.
+                flusher
+                    .shared
+                    .restart_wanted
+                    .store(false, Ordering::Release);
+                flusher.answer(waiting);
             }
             Request::Task { task, reply } => {
-                let result = with_full_sync(&conn, |_| Ok(())).and_then(|()| {
-                    let out = task(&mut conn);
+                let result = with_full_sync(conn, |_| Ok(())).and_then(|()| {
+                    let out = task(conn);
                     // A task writes a lot (an import); fold it in now, while
                     // its caller waits anyway, not during the next edit.
                     let _ = conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()));
@@ -269,17 +383,25 @@ pub(crate) fn run(mut conn: Connection, rx: &Receiver<Request>, path: &std::path
                     out
                 });
                 dirty = false;
+                flusher.shared.restart_wanted.store(true, Ordering::Release);
                 let _ = reply.send(result);
             }
-            Request::Shutdown { reply } => {
-                let result = close(&conn);
-                let _ = reply.send(result);
-                drop(conn);
-                tracing::debug!(store = %path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), "store closed");
-                return;
-            }
+            Request::Shutdown { reply } => return Some(reply),
         }
     }
+}
+
+/// Starts the WAL again from the beginning after a checkpoint copied all of
+/// it, by rewriting one value with itself (`user_version`, which only this
+/// build sets). SQLite restarts the WAL at the first commit after such a
+/// checkpoint and syncs the new header; doing it here keeps that sync out
+/// of a person's save.
+fn restart_wal(conn: &mut Connection) -> Result<()> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    tx.pragma_update(None, "user_version", version)?;
+    tx.commit()?;
+    Ok(())
 }
 
 fn with_full_sync(conn: &Connection, f: impl FnOnce(&Connection) -> Result<()>) -> Result<()> {
@@ -296,13 +418,13 @@ fn close(conn: &Connection) -> Result<()> {
 
 type Item = (Vec<Change>, Durability, SyncSender<Result<Applied>>);
 
-fn commit_batch(conn: &mut Connection, batch: Vec<Item>) {
-    let full = batch.iter().any(|(_, d, _)| *d == Durability::Full);
+/// Commits a batch with `synchronous = NORMAL` and answers every request
+/// that need not wait for the disk: the [`Durability::Normal`] ones and any
+/// that failed. Returns the answers to the [`Durability::Full`] ones, to be
+/// sent once the WAL is synced (see [`crate::flush`]).
+fn commit_batch(conn: &mut Connection, batch: Vec<Item>) -> Vec<flush::Waiting> {
     let mut results: Vec<Result<Applied>> = Vec::with_capacity(batch.len());
     let outcome = (|| -> Result<()> {
-        if full {
-            conn.pragma_update(None, "synchronous", "FULL")?;
-        }
         let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         for (changes, _, _) in &batch {
             let mut sp = tx.savepoint()?;
@@ -320,13 +442,16 @@ fn commit_batch(conn: &mut Connection, batch: Vec<Item>) {
         tx.commit()?;
         Ok(())
     })();
-    if full {
-        let _ = conn.pragma_update(None, "synchronous", "NORMAL");
-    }
+    let mut waiting = Vec::new();
     match outcome {
         Ok(()) => {
-            for ((_, _, reply), result) in batch.into_iter().zip(results) {
-                let _ = reply.send(result);
+            for ((_, durability, reply), result) in batch.into_iter().zip(results) {
+                match (durability, result) {
+                    (Durability::Full, Ok(applied)) => waiting.push((reply, applied)),
+                    (_, result) => {
+                        let _ = reply.send(result);
+                    }
+                }
             }
         }
         Err(error) => {
@@ -337,6 +462,7 @@ fn commit_batch(conn: &mut Connection, batch: Vec<Item>) {
             }
         }
     }
+    waiting
 }
 
 fn apply_all(conn: &Connection, changes: &[Change]) -> Result<Applied> {

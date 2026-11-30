@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 mod error;
+mod flush;
 pub mod hash;
 pub mod legacy;
 mod pipeline;
