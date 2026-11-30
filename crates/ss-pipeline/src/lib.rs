@@ -19,6 +19,7 @@ pub mod bibleref;
 pub mod checkpoints;
 pub mod chunks;
 pub mod detector;
+pub mod heard;
 pub mod queue;
 pub mod stages;
 pub mod structure;

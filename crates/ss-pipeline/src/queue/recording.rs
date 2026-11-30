@@ -60,6 +60,10 @@ pub const LANGUAGE_SETTING: &str = "language";
 /// The settings key of the output folder, as 1.1.1 keeps it.
 pub const OUTPUT_SETTING: &str = "output_dir";
 
+/// The settings key of the usual speed, kept as 1.1.1's beam width
+/// (`beam_size`): 1, 5 or 8.
+pub const SPEED_SETTING: &str = "beam_size";
+
 /// How fast or how carefully to recognise, as chosen on import or in the
 /// settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -100,10 +104,22 @@ impl Speed {
             Self::MostAccurate => 8,
         }
     }
+
+    /// The speed a saved beam width means (the settings' `beam_size`): one
+    /// beam is faster, eight or more most accurate, and anything else,
+    /// 1.1.1's 5 among them, balanced.
+    #[must_use]
+    pub fn from_beam_size(beams: Option<i64>) -> Self {
+        match beams {
+            Some(n) if n <= 1 => Self::Faster,
+            Some(n) if n >= 8 => Self::MostAccurate,
+            _ => Self::Balanced,
+        }
+    }
 }
 
 /// How to recognise `record`: as chosen for it, or else the usual
-/// language at [`Speed::Balanced`].
+/// language at the usual speed from the settings.
 ///
 /// # Errors
 ///
@@ -120,7 +136,15 @@ pub fn options_for(reader: &Reader, record: &ProjectRecord) -> Result<Transcribe
                 .filter(|l| !l.trim().is_empty())
                 .unwrap_or("en")
                 .to_owned(),
-            speed: Speed::Balanced.as_str().to_owned(),
+            speed: Speed::from_beam_size(
+                reader
+                    .setting(SPEED_SETTING)
+                    .map_err(store_error)?
+                    .as_ref()
+                    .and_then(Value::as_i64),
+            )
+            .as_str()
+            .to_owned(),
         },
     };
     Ok(TranscribeOptions {
@@ -972,5 +996,27 @@ impl<R: Recognizer + 'static> Speech for ModelSpeech<R> {
         work: &mut dyn FnMut(&mut dyn Recognizer) -> Result<(), PipelineError>,
     ) -> Result<(), PipelineError> {
         self.cache.with(&self.load, |recognizer| work(recognizer))?
+    }
+}
+
+#[cfg(test)]
+mod speed_tests {
+    use super::*;
+
+    #[test]
+    fn saved_beam_widths_read_back_as_speeds() {
+        for speed in [Speed::Faster, Speed::Balanced, Speed::MostAccurate] {
+            assert_eq!(
+                Speed::from_beam_size(Some(i64::from(speed.beam_size()))),
+                speed
+            );
+            assert_eq!(Speed::parse(speed.as_str()), speed);
+        }
+        // 1.1.1's own widths, and nothing saved.
+        assert_eq!(Speed::from_beam_size(Some(5)), Speed::Balanced);
+        assert_eq!(Speed::from_beam_size(Some(3)), Speed::Balanced);
+        assert_eq!(Speed::from_beam_size(Some(10)), Speed::MostAccurate);
+        assert_eq!(Speed::from_beam_size(Some(0)), Speed::Faster);
+        assert_eq!(Speed::from_beam_size(None), Speed::Balanced);
     }
 }
