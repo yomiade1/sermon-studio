@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-version-save"
+description = "Enables the transcript_version_save command without any pre-configured scope."
+commands.allow = ["transcript_version_save"]
+
+[[permission]]
+identifier = "deny-transcript-version-save"
+description = "Denies the transcript_version_save command without any pre-configured scope."
+commands.deny = ["transcript_version_save"]

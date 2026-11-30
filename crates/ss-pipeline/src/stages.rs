@@ -13,6 +13,10 @@
 //!   by 1.1.1), the sermon is recognised in chunks, and a later change of
 //!   bounds recognises again only the chunks whose bounds moved by more
 //!   than [`REUSE_THRESHOLD`]. Text a person edited is never replaced.
+//! - [`sermon_merge`] brings a sermon's text up to date when its bounds
+//!   move after it was written: every line is kept, and only audio the
+//!   sermon never had lines for is heard (never, when the new bounds are
+//!   inside what it holds). The store hides the lines now outside.
 //!
 //! Receipts keep 1.1.1's shape and key names (`core/pipeline.py`), so a
 //! project folder stays readable by 1.1.1. Progress goes only to the
@@ -763,7 +767,58 @@ pub fn sermon_transcript<R: Recognizer>(
             Err(PipelineError::EditedTextOtherBounds)
         };
     }
+    let legacy = cut.text_bounds == Some((cut.start, cut.end));
+    let heard = words_for(
+        store,
+        &cut.id,
+        bounds,
+        legacy,
+        audio,
+        source,
+        recognition,
+        progress,
+        cancel,
+    )?;
+    let mut inputs = heard.inputs;
+    inputs.insert("start", cut.start.as_secs_f64());
+    inputs.insert("end", cut.end.as_secs_f64());
+    let segments = slice(&heard.joined, bounds);
+    let data = segment_dicts(&segments);
+    let record = stage_record(&Value::Object(inputs), vec![], Some(&data), false)?;
+    store.save(&trans_key, &record)?;
+    Ok(SermonOutcome::New(SermonTranscript {
+        segments,
+        recognised: heard.recognised,
+        sliced: heard.sliced,
+    }))
+}
 
+/// The service's words over a range, joined into lines, with the receipt
+/// inputs that say where they came from.
+struct Heard {
+    /// Lines in the recording's time.
+    joined: Vec<Segment>,
+    inputs: Object,
+    recognised: usize,
+    sliced: bool,
+}
+
+/// The words heard over `range`: the service's own words where it has
+/// word times; otherwise `<cut>/chunks`, recognised again only for chunks
+/// whose bounds moved by more than [`REUSE_THRESHOLD`]. With `legacy`,
+/// finished 1.1.1 sermon chunks for `range` are kept.
+#[allow(clippy::too_many_arguments)]
+fn words_for<R: Recognizer>(
+    store: &mut dyn CheckpointStore,
+    cut_id: &str,
+    range: Span,
+    legacy: bool,
+    audio: &ServiceAudio,
+    source: &mut dyn AudioSource,
+    recognition: Recognition<'_, R>,
+    progress: &Progress,
+    cancel: &CancelFlag,
+) -> Result<Heard, PipelineError> {
     let service_record = store
         .record(keys::SERVICE_CHUNKS)?
         .ok_or(PipelineError::ServiceNotRecognised)?;
@@ -783,18 +838,13 @@ pub fn sermon_transcript<R: Recognizer>(
     if ours && !same_audio {
         return Err(PipelineError::ServiceNotRecognised);
     }
-    let covering: Vec<&chunks::Chunk> = service
+    let has_words = service
         .iter()
-        .filter(|c| c.span.end > cut.start && c.span.start < cut.end)
-        .collect();
-    let has_words = covering
-        .iter()
+        .filter(|c| c.span.end > range.start && c.span.start < range.end)
         .all(|c| c.provenance == chunks::Provenance::Verified);
 
     let mut inputs = Object::new();
-    inputs.insert("start", cut.start.as_secs_f64());
-    inputs.insert("end", cut.end.as_secs_f64());
-    let (segments, recognised) = if has_words {
+    if has_words {
         inputs.insert("algorithm", SERMON_SLICE_ALGORITHM);
         inputs.insert(
             "service_chunks",
@@ -803,54 +853,168 @@ pub fn sermon_transcript<R: Recognizer>(
                 .cloned()
                 .unwrap_or(Value::Null),
         );
-        (slice(&chunks::join(&service), bounds), 0)
+        return Ok(Heard {
+            joined: chunks::join(&service),
+            inputs,
+            recognised: 0,
+            sliced: true,
+        });
+    }
+    inputs.insert("algorithm", SERMON_CHUNKS_ALGORITHM);
+    inputs.insert("audio_sha256", audio.sha256.as_str());
+    inputs.insert("recognition", recognition.inputs.clone());
+    let mut chunk_inputs = Object::new();
+    chunk_inputs.insert("algorithm", ALGORITHM);
+    chunk_inputs.insert("audio", audio.sha256.as_str());
+    chunk_inputs.insert("recognition", recognition.inputs.clone());
+    chunk_inputs.insert("overlap_ms", OVERLAP.as_millis());
+    let spans: Vec<Span> = service.iter().map(|c| c.span).collect();
+    let planner = move |from: Millis| sermon_pieces(&spans, range, from);
+    #[allow(clippy::cast_precision_loss)]
+    let seconds = sample_at(range.len()) as f64 / f64::from(SAMPLE_RATE);
+    let run = ChunkRun {
+        key: &keys::cut(cut_id, "chunks"),
+        inputs: Value::Object(chunk_inputs),
+        range,
+        audible: full,
+        planner: &planner,
+        legacy: legacy.then_some(LegacyChunks {
+            origin: range.start,
+            duration_seconds: seconds,
+        }),
+        reuse: Reuse::Within(REUSE_THRESHOLD),
+    };
+    let outcome = chunks::transcribe_chunks(
+        &run,
+        store,
+        source,
+        recognition.recognizer,
+        recognition.options,
+        progress,
+        cancel,
+    )?;
+    Ok(Heard {
+        joined: chunks::join(&outcome.chunks),
+        inputs,
+        recognised: outcome.recognised,
+        sliced: false,
+    })
+}
+
+/// The receipt id for a sermon's text brought up to date with new bounds.
+pub const SERMON_MERGE_ALGORITHM: &str = "sermon-merge-v1";
+
+/// The stretch a section holds once its bounds are `bounds`, and the
+/// pieces of it it has no lines for yet: what is in `bounds` but not in
+/// `held`, and, when the two do not meet, the audio between them, so what
+/// a section holds is always one stretch.
+#[must_use]
+pub fn merge_pieces(held: Span, bounds: Span) -> (Span, Vec<Span>) {
+    let hull = Span::new(held.start.min(bounds.start), held.end.max(bounds.end));
+    let mut pieces = Vec::new();
+    if hull.start < held.start {
+        pieces.push(Span::new(hull.start, held.start));
+    }
+    if held.end < hull.end {
+        pieces.push(Span::new(held.end, hull.end));
+    }
+    (hull, pieces)
+}
+
+/// A section's text brought up to date with new bounds.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SermonMerge {
+    /// What the section now holds (`MergeText::held`).
+    pub held: Span,
+    /// New lines for the pieces it had no lines for, in milliseconds from
+    /// the new start (before it, for audio before the start).
+    pub segments: Vec<Segment>,
+    /// Sermon chunks recognised in this run.
+    pub recognised: usize,
+}
+
+/// New lines for a section whose text was made for other bounds, so its
+/// lines can be kept ([`ss_store::Change::MergeCutText`]): only audio the
+/// section has never had lines for is heard, and nothing at all when the
+/// new bounds are inside what it holds. Text a person edited is never
+/// touched, since no existing line changes.
+///
+/// `recognition` may be `None` when [`merge_pieces`] finds nothing new to
+/// hear, so the speech model need not be loaded.
+///
+/// # Errors
+///
+/// [`PipelineError::BoundsOutside`], [`PipelineError::ServiceNotRecognised`]
+/// (also when there is new audio and no `recognition`), or an audio,
+/// recognizer or store error.
+#[allow(clippy::too_many_arguments)]
+pub fn sermon_merge<R: Recognizer>(
+    store: &mut dyn CheckpointStore,
+    cut: &CutInput,
+    held: Span,
+    audio: &ServiceAudio,
+    source: &mut dyn AudioSource,
+    recognition: Option<Recognition<'_, R>>,
+    progress: &Progress,
+    cancel: &CancelFlag,
+) -> Result<SermonMerge, PipelineError> {
+    let bounds = Span::new(cut.start, cut.end);
+    if bounds.is_empty() || cut.end > audio.duration {
+        return Err(PipelineError::BoundsOutside);
+    }
+    let (hull, pieces) = merge_pieces(held, bounds);
+    let mut inputs = Object::new();
+    inputs.insert("algorithm", SERMON_MERGE_ALGORITHM);
+    let (segments, recognised) = if pieces.is_empty() {
+        (Vec::new(), 0)
     } else {
-        inputs.insert("algorithm", SERMON_CHUNKS_ALGORITHM);
-        inputs.insert("audio_sha256", audio.sha256.as_str());
-        inputs.insert("recognition", recognition.inputs.clone());
-        let mut chunk_inputs = Object::new();
-        chunk_inputs.insert("algorithm", ALGORITHM);
-        chunk_inputs.insert("audio", audio.sha256.as_str());
-        chunk_inputs.insert("recognition", recognition.inputs.clone());
-        chunk_inputs.insert("overlap_ms", OVERLAP.as_millis());
-        let spans: Vec<Span> = service.iter().map(|c| c.span).collect();
-        let planner = move |from: Millis| sermon_pieces(&spans, bounds, from);
-        #[allow(clippy::cast_precision_loss)]
-        let seconds = sample_at(bounds.len()) as f64 / f64::from(SAMPLE_RATE);
-        let run = ChunkRun {
-            key: &keys::cut(&cut.id, "chunks"),
-            inputs: Value::Object(chunk_inputs),
-            range: bounds,
-            audible: full,
-            planner: &planner,
-            legacy: (cut.text_bounds == Some((cut.start, cut.end))).then_some(LegacyChunks {
-                origin: cut.start,
-                duration_seconds: seconds,
-            }),
-            reuse: Reuse::Within(REUSE_THRESHOLD),
-        };
-        let outcome = chunks::transcribe_chunks(
-            &run,
+        let heard = words_for(
             store,
+            &cut.id,
+            hull,
+            false,
+            audio,
             source,
-            recognition.recognizer,
-            recognition.options,
+            recognition.ok_or(PipelineError::ServiceNotRecognised)?,
             progress,
             cancel,
         )?;
-        (
-            slice(&chunks::join(&outcome.chunks), bounds),
-            outcome.recognised,
-        )
+        inputs.insert("heard", Value::Object(heard.inputs));
+        let origin = cut.start.as_millis();
+        let mut segments = Vec::new();
+        for piece in &pieces {
+            let shift =
+                |t: Millis| Millis::from_millis(t.as_millis() + piece.start.as_millis() - origin);
+            segments.extend(slice(&heard.joined, *piece).into_iter().map(|s| {
+                Segment {
+                    start: shift(s.start),
+                    end: shift(s.end),
+                    words: s
+                        .words
+                        .into_iter()
+                        .map(|w| ss_speech::Word {
+                            start: shift(w.start),
+                            end: shift(w.end),
+                            ..w
+                        })
+                        .collect(),
+                    text: s.text,
+                }
+            }));
+        }
+        (segments, heard.recognised)
     };
-    let data = segment_dicts(&segments);
-    let record = stage_record(&Value::Object(inputs), vec![], Some(&data), false)?;
-    store.save(&trans_key, &record)?;
-    Ok(SermonOutcome::New(SermonTranscript {
+    inputs.insert("start", cut.start.as_secs_f64());
+    inputs.insert("end", cut.end.as_secs_f64());
+    inputs.insert("held_start", hull.start.as_secs_f64());
+    inputs.insert("held_end", hull.end.as_secs_f64());
+    let record = stage_record(&Value::Object(inputs), vec![], None, false)?;
+    store.save(&keys::cut(&cut.id, "transcript"), &record)?;
+    Ok(SermonMerge {
+        held: hull,
         segments,
         recognised,
-        sliced: has_words,
-    }))
+    })
 }
 
 #[cfg(test)]
@@ -905,6 +1069,30 @@ mod tests {
                 Span::new(t(300_000), t(610_000)),
                 Span::new(t(610_000), t(890_000))
             ]
+        );
+    }
+
+    #[test]
+    fn only_audio_a_section_never_held_is_new() {
+        let span = |a: i64, b: i64| Span::new(t(a), t(b));
+        let held = span(100_000, 400_000);
+        // Inside what it holds: nothing new, and it holds the same.
+        assert_eq!(
+            merge_pieces(held, span(101_000, 399_000)),
+            (held, Vec::new())
+        );
+        // Out at both ends.
+        assert_eq!(
+            merge_pieces(held, span(90_000, 410_000)),
+            (
+                span(90_000, 410_000),
+                vec![span(90_000, 100_000), span(400_000, 410_000)]
+            )
+        );
+        // Somewhere else: what lies between is held too, so it stays one stretch.
+        assert_eq!(
+            merge_pieces(held, span(500_000, 600_000)),
+            (span(100_000, 600_000), vec![span(400_000, 600_000)])
         );
     }
 

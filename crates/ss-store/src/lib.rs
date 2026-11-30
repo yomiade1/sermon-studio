@@ -16,22 +16,41 @@
 //! - [`Reader::same_source`], [`Reader::recent_details`] and
 //!   [`Change::AddProject`]: adding a new recording.
 //! - [`hash`]: file identity and streaming SHA-256 for the hash cache.
+//! - [`Change::EditCues`], [`Change::UndoEdit`], [`Change::RedoEdit`] and
+//!   [`Change::SaveVersion`]: a person's edits as undo steps and named
+//!   versions in the change log, read back with [`Reader::history_state`],
+//!   [`Reader::versions`] and [`Reader::cue_changes`].
+//! - [`Change::Review`]: marks made while checking passages, saved with the
+//!   edits they go with as one undo step, read back with
+//!   [`Reader::review_items`].
+//! - [`Change::SetCutBounds`], [`Change::SetCutApproved`], [`Change::AddCut`],
+//!   [`Change::RenameCut`], [`Change::DeleteCut`] and [`Change::MergeCutText`]:
+//!   a recording's sections on the Boundaries page. Moving a boundary never
+//!   discards a line: lines outside the bounds are hidden, not deleted.
 //!
 //! Nothing here may run on the interface thread.
 #![forbid(unsafe_code)]
 
+mod cuts;
+mod edits;
 mod error;
 mod flush;
 pub mod hash;
 pub mod legacy;
 mod pipeline;
 mod read;
+mod review;
 pub mod schema;
 mod search;
 mod sources;
 mod store;
 mod writer;
 
+pub use cuts::{CutDetail, MAX_CUT_NAME, MIN_CUT_MS, MergeText};
+pub use edits::{
+    CueChange, CueEdit, CueValue, HistoryState, MAX_LIST_TERMS, MAX_TERM_CHARS, MAX_VERSION_NAME,
+    UndoStep, VOCABULARY_LISTS, VersionRow,
+};
 pub use error::{Result, StoreError};
 pub use pipeline::{
     CutState, HashedFile, JobChoice, Line, NewCut, ProjectRecord, RecognisedCue, RecognisedWord,
@@ -41,6 +60,7 @@ pub use read::{
     ChangeRecord, Cue, CutSummary, MAX_PAGE, PageCursor, PageQuery, ProjectPage, ProjectSummary,
     Reader, RecoveryItem,
 };
+pub use review::{ReviewMark, ReviewRow};
 pub use schema::SCHEMA_VERSION;
 pub use search::{
     LINE_CHARS, LineMatch, LinePart, MAX_SEARCH_PAGE, SearchPage, SearchQuery, SearchRow, SortOrder,

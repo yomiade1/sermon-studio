@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-redo"
+description = "Enables the transcript_redo command without any pre-configured scope."
+commands.allow = ["transcript_redo"]
+
+[[permission]]
+identifier = "deny-transcript-redo"
+description = "Denies the transcript_redo command without any pre-configured scope."
+commands.deny = ["transcript_redo"]

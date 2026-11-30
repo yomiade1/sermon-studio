@@ -470,7 +470,7 @@ impl Reader {
         let mut stmt = self.conn.prepare_cached(
             "SELECT k.project, c.id, k.id, c.start_ms, c.text, MIN(k.position * 4294967296 + c.ord)
              FROM fts_cues f JOIN cues c ON c.id = f.rowid JOIN cuts k ON k.key = c.cut
-             WHERE fts_cues MATCH ?1 GROUP BY k.project",
+             WHERE fts_cues MATCH ?1 AND c.outside IS NULL GROUP BY k.project",
         )?;
         let rows = stmt.query_map([&fts], |r| {
             Ok((

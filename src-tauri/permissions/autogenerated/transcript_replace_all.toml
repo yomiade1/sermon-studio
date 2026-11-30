@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transcript-replace-all"
+description = "Enables the transcript_replace_all command without any pre-configured scope."
+commands.allow = ["transcript_replace_all"]
+
+[[permission]]
+identifier = "deny-transcript-replace-all"
+description = "Denies the transcript_replace_all command without any pre-configured scope."
+commands.deny = ["transcript_replace_all"]

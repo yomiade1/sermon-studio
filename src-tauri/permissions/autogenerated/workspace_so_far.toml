@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workspace-so-far"
+description = "Enables the workspace_so_far command without any pre-configured scope."
+commands.allow = ["workspace_so_far"]
+
+[[permission]]
+identifier = "deny-workspace-so-far"
+description = "Denies the workspace_so_far command without any pre-configured scope."
+commands.deny = ["workspace_so_far"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cut-set-bounds"
+description = "Enables the cut_set_bounds command without any pre-configured scope."
+commands.allow = ["cut_set_bounds"]
+
+[[permission]]
+identifier = "deny-cut-set-bounds"
+description = "Denies the cut_set_bounds command without any pre-configured scope."
+commands.deny = ["cut_set_bounds"]

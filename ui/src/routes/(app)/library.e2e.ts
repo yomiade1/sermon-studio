@@ -130,7 +130,13 @@ test.describe('search', () => {
 		await page.keyboard.press('Escape');
 		await button.click();
 		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-		await expect(page.getByText('This sermon will open at 12:34 in the transcript.')).toBeVisible();
+		// The workspace opens it in the Transcript, at that line.
+		await expect(page.getByRole('tab', { name: /^Transcript/ })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		// The caret is on the line said at that time (the editor's status line).
+		await expect(page.getByText(/^Line [\d,]+ of 1,500 · 12:[23]\d$/)).toBeVisible();
 	});
 
 	test('says when the words are in nearly every transcript', async ({ page }) => {
@@ -151,7 +157,7 @@ test.describe('removing', () => {
 		const menu = viewport(page).getByRole('button', { name: `More actions for ${title}` });
 		await menu.focus();
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('menuitem', { name: 'Open' })).toBeFocused();
+		await expect(page.getByRole('menuitem', { name: 'Open', exact: true })).toBeFocused();
 		await axe(page, 'row menu open');
 		await page.keyboard.press('End');
 		await expect(page.getByRole('menuitem', { name: 'Remove from the library' })).toBeFocused();

@@ -41,11 +41,12 @@ use ss_speech::{
     SampleRange, Segment, SpeechError, TranscribeOptions, Transcript,
 };
 use ss_store::{
-    Change, CutState, Durability, JobChoice, Line, NewCut, ProjectRecord, Reader, RecognisedCue,
-    RecognisedWord, Store, StoreError,
+    Change, CutState, Durability, JobChoice, Line, MergeText, NewCut, ProjectRecord, Reader,
+    RecognisedCue, RecognisedWord, Store, StoreError,
 };
 
 use crate::checkpoints::{CheckpointStore, StoreCheckpoints, first_artifact_sha256};
+use crate::chunks::Span;
 use crate::detector::Proposal;
 use crate::queue::relink::{self, Located};
 use crate::queue::{JobCancel, JobContext, JobError, JobProgress, RunError, Runner, StopReason};
@@ -401,6 +402,16 @@ fn adopt_legacy_audio(store: &Store, record: &ProjectRecord, work: &Path) {
     }
 }
 
+/// The name of the version kept when a sermon's text made for `start` to
+/// `end` (milliseconds) is brought up to date with new bounds.
+fn version_name(start: i64, end: i64) -> String {
+    format!(
+        "Before the boundaries changed ({} to {})",
+        Millis::from_millis(start).timestamp(),
+        Millis::from_millis(end).timestamp()
+    )
+}
+
 /// Whether there is nothing left for a job to do: the service is done and
 /// every approved sermon has text for its boundaries.
 fn nothing_to_do(record: &ProjectRecord, cuts: &[CutState]) -> bool {
@@ -645,6 +656,62 @@ impl<M: Media, S: Speech> RecordingRunner<M, S> {
                     progress(Stage::TranscribingSermon, Some(p.fraction), p.eta);
                 })
             };
+            // Text made for other bounds: every line is kept, and only audio
+            // it never had is heard (1.1.1 cleared it; `cut_review.py:716`).
+            if let Some((a, b)) = cut.text_bounds {
+                let (h0, h1) = cut.held.unwrap_or((a, b));
+                let held = Span::new(Millis::from_millis(h0), Millis::from_millis(h1));
+                let bounds = Span::new(input.start, input.end);
+                let mut merged = None;
+                if stages::merge_pieces(held, bounds).1.is_empty() {
+                    // Nothing new to hear: the speech model is not loaded.
+                    merged = Some(stages::sermon_merge::<DynRecognizer<'_>>(
+                        &mut checkpoints,
+                        &input,
+                        held,
+                        &audio,
+                        source.as_mut(),
+                        None,
+                        &report,
+                        job.cancel.speech(),
+                    )?);
+                } else {
+                    self.speech.with_recognizer(&mut |recognizer| {
+                        let mut recognizer = DynRecognizer(recognizer);
+                        let inputs = stages::recognition_inputs(recognizer.model(), &options);
+                        merged = Some(stages::sermon_merge(
+                            &mut checkpoints,
+                            &input,
+                            held,
+                            &audio,
+                            source.as_mut(),
+                            Some(Recognition {
+                                recognizer: &mut recognizer,
+                                options: &options,
+                                inputs,
+                            }),
+                            &report,
+                            job.cancel.speech(),
+                        )?);
+                        Ok(())
+                    })?;
+                }
+                let merged = merged.ok_or(PipelineError::ServiceNotRecognised)?;
+                apply(
+                    store,
+                    Change::MergeCutText {
+                        project: id.to_owned(),
+                        cut: cut.id.clone(),
+                        merge: MergeText {
+                            bounds: (cut.start_ms, cut.end_ms),
+                            held: (merged.held.start.as_millis(), merged.held.end.as_millis()),
+                            cues: cues_of(&merged.segments),
+                            version: Some(version_name(a, b)),
+                        },
+                    },
+                )?;
+                continue;
+            }
             let mut outcome = None;
             let ran = self.speech.with_recognizer(&mut |recognizer| {
                 let mut recognizer = DynRecognizer(recognizer);

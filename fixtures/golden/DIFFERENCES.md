@@ -197,3 +197,106 @@ Receipts keep 1.1.1's shape, key names and fingerprints: every `input_fingerprin
 - **Rebuild** asks for the date of the service before saving the details, as Import does (owner, 2026-11-30).
 - **Why:** one rule for the date wherever it is entered.
 - **Stored data:** none rewritten. A 1.1.1 project with no date keeps it empty until its details are next saved.
+
+## P3-02 Transcript model
+
+The paragraphs and Readable text of all five golden cuts are reproduced exactly, straight after recognition and after each fixture's review edits, and every edited line has its golden words and times (`crates/ss-transcript/tests/golden.rs`). White space and IGNORECASE follow Python's own tables (`crates/ss-transcript/tests/text_classes.rs`). The entries below are what differs.
+
+### 1. Opening an edited sermon leaves every line as it was: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`core/exporters.py` `synchronize_cut_text`, run each time the editor opens a sermon) cleans every line once the sermon has a person's edit, which strips the leading space the recogniser gives each line. Review marks hash the exact line text, so a "Kept as heard" mark made before that reopen is lost, and an approved wording suggestion makes publishing refuse ("Polished presentation changed or its source is stale") (`docs/STATUS.md`, P1-02).
+- **Rebuild** (`ss_transcript::Transcript::reconcile_draft`) changes a line only when its words differ from the saved draft; when the draft has the lines' words, nothing changes at all.
+- **Golden cases that differ:** `service-a/cut_1/edited/sermon_cues.json`, 71 of 72 lines: the rebuild keeps the leading space of the lines no one edited (1.1.1 stripped it on the scenario's reopen). Words, times, paragraphs and `raw_text` are identical.
+- **Why:** the reopen changed text no one edited and broke review marks and publishing.
+- **Stored data:** none rewritten. Lines imported from 1.1.1 keep their text as stored. Exports clean each line's white space, so `transcript.txt`, `transcript_timestamped.txt` and `sermon.srt` are unaffected.
+
+### 2. Edits are matched to lines by words: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`core/exporters.py` `edit_timed_segments`) maps an edit of the whole text to the lines with a character diff (`difflib.SequenceMatcher`, quadratic in the worst case). Characters typed between two lines always go to the line after, because the space before a line belongs to it (typing "x" right after "hope" in "…hope faith…" gives the next line "x faith…"). Every line the full path touches is cleaned.
+- **Rebuild** (`ss_transcript::align::distribute`) diffs words (Myers, at most 512 differences per pass, then window by window), so its cost is at most the length times a constant. Kept words stay in their line; new words that replace old ones go to the line of the first word they replace, as in 1.1.1; words typed between lines go to the line before, or to the line after when typed after a line break; a line whose words do not change keeps its text exactly. With the same number of lines shown, line *n* of the edit is simply line *n*.
+- **Why:** the speed budget (keystroke to screen under 16 ms, Replace all over 60,000 characters under 100 ms), and edits that land where they were typed.
+- **Stored data:** none. Only how new edits are split between lines changes; no line's times ever move, as in 1.1.1.
+
+### 3. Replace all works line by line: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`ui/transcript_review.py` `_replace_all`) applies `Replacement` to the whole text, so a phrase can match across the break between two lines; Whole words only uses Python's `\w`.
+- **Rebuild** (`ss_transcript::Transcript::replace_all`) applies the same rule (the text as typed, Match capitals, Whole words only, Python's IGNORECASE equivalences) to each line, so a match never spans two lines. Whole words only also counts as part of a word the combining marks that Unicode calls letters (U+0345 and U+0363 to U+036F) and letters added after Unicode 14; every character Python counts is counted.
+- **Why:** each line keeps its own words and times, and Replace all changes only the lines it matches. 1.1.1's own vocabulary rules (`core/vocabulary.py` `apply_approved`) already work line by line; the `service-b` golden edit is reproduced exactly.
+- **Stored data:** none.
+
+### 4. Undo is kept with the library: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`core/transcript.py` `record_edit`) keeps the last 100 snapshots of the whole transcript in memory (`history`, never saved), so Undo is lost when the app closes or crashes.
+- **Rebuild** (`ss_transcript::undo`, store `edit_steps`) makes each edit one step over the change log, kept in the library: Undo and Redo survive closing and a crash, with no limit but the change log's cap. Typing in the same lines within 2 seconds is one step. Undo refuses, and changes nothing, if a line it would write changed some other way since.
+- **Why:** PLAN section 3.4 (the change log drives undo and crash recovery).
+- **Stored data:** a new `edit_steps` table. Nothing is written to `job_manifest.json`; 1.1.1 never saved `history`.
+
+### 5. Named versions are change-log positions, and Readable is always made from the lines: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** saves a full copy of the transcript with each named version (`transcript_state.versions`), and keeps a separate Readable text (`transcript_state.readable`) once "Format readable" is used or a person types paragraph breaks into the whole text (`raw_text`).
+- **Rebuild:** a named version is a position in the change log (`versions.change_seq`); its text is the lines now with every later change written back, and going back is one edit that Undo reverses. The Readable paragraphs are made from the lines each time (1.1.1's `paragraphs_from_segments` rule, which is what "Format readable" gives), never stored.
+- **Why:** PLAN section 3.4 (versions as change-log positions; paragraphs derived, not stored twice).
+- **Stored data:** none rewritten. A 1.1.1 project's `versions`, `readable` and `raw_text` stay in its kept 1.1.1 fields and are written back to `job_manifest.json` unchanged, but the rebuild does not yet list those older versions or use a Readable text a person shaped by hand. Saving a version marks the sermon as edited by a person, as 1.1.1 does, so new recognition never replaces it. The change log keeps every entry from a sermon's oldest named version on, whatever the cap.
+
+## P3-06 Passages to check
+
+All five cuts' golden review files (`review_before` and `review_after`: `review_items.json`, `passage_review_items.json`, `bible_tags.json`) and the passage marks and wording suggestions in `transcript_state.json` are reproduced byte for byte when the fixtures' review edits are made the 1.1.1 way, including its reopen (`crates/ss-transcript/tests/review_golden.rs`): 44 items in all. A 1.1.1 project imported after review lists exactly what 1.1.1 listed (`crates/ss-transcript/tests/review.rs`). The entries below are what differs.
+
+### 1. A "Kept as heard" mark is not lost when an edited sermon is opened again: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** strips every line when an edited sermon is reopened (`synchronize_cut_text`). A passage's identity hashes its line's exact words, so every mark made before the reopen is lost, and the passage shows as not checked again.
+- **Rebuild:** follows from P3-02, 1 (approved): opening a sermon leaves its lines as they were, so the marks stay.
+- **Golden cases that differ:** `service-a/cut_1/review_after`: the first Bible reference stays checked (progress 2 of 9, not 1 of 9), and the 7 passages on lines no one edited keep the line's leading space in `text` and so have other identities. Checked by `without_the_reopen_strip_a_kept_mark_stays`.
+- **Why:** the reopen threw away the volunteer's work.
+- **Stored data:** none rewritten.
+
+### 2. Every action is an undo step, including flagging a line and checking a passage again: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** records Keep, Change, Use and turning a suggestion down in its in-memory history; flagging a line as hard to hear (`passage_review.flag_uncertain`) records nothing, so Undo then reverses the edit before it.
+- **Rebuild** (`ss_transcript::review`, store `Change::Review`): each action, Flag included, is one undo step in the change log, with the line edit it makes (a correction and its checked mark undo together, as in 1.1.1). A checked passage can also be marked to check again (the prototype's per-passage Undo); a used suggestion goes back to waiting. The line keeps its words either way.
+- **Why:** every action must be reversible (P3-06), and Undo is kept with the library (P3-02, 4).
+- **Stored data:** see 3.
+
+### 3. Marks are kept in `review_items`, beside 1.1.1's own: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** keeps marks in `transcript_state.passage_review` and suggestions in `transcript_state.polish_proposals` (suggestions name their line by its position).
+- **Rebuild:** a new mark or suggestion is a row of `review_items` (key, kind, line id, suggestion, state with 1.1.1's fields), logged in the change log so Undo writes it back. A 1.1.1 project's own marks and suggestions are read from its kept `transcript_state` and never rewritten; a row with the same key stands in front of them. Using a suggestion marks the sermon as edited by a person, as 1.1.1 does; the Readable text with suggestions in place is made when asked (`polished_readable`), never stored (P3-02, 5).
+- **Why:** row-level saves; marks undo with the edits they go with.
+- **Stored data:** new rows only. Rows are not yet written back into `job_manifest.json` (`legacy::project::compose` still gives the kept 1.1.1 values), so a project exported to the 1.1.1 format would not carry marks made in the rebuild. To settle before any export to 1.1.1 (owner).
+
+### 4. The Bible references list is worked out line by line: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`ui/transcript_review.py` `_update_stats_and_bible_refs`) runs `bible_tags` over the whole text in the editor and selects a reference by its place in that text.
+- **Rebuild** lists each line's references with the line and its time, and choosing one shows that line. A reference split across the break between two lines is not listed; each line's references are those the passage list flags.
+- **Why:** the transcript is a list of lines; the list follows a line however the text is shown.
+- **Stored data:** none.
+
+### 5. Two of Python's character rules are near, not exact: APPROVED by the owner, 2026-11-30
+
+- **Book names for Matches** are compared with simple case folding and `ß` as `ss`, not Python's full `str.casefold()`. Book names are ASCII in practice; none of the golden or synthetic cases differ.
+- **Numbers in a wording suggestion** (`polishing.protected_changes`, `\b\d+(?::\d+)?\b`): any Unicode number counts as a digit, where Python counts decimal digits only, so a suggestion that changes a superscript or a fraction sign is also refused.
+- **Why:** `ss-transcript` has no Unicode database of its own; P3-09 owns wording suggestions and may tighten the second.
+- **Stored data:** none.
+
+## P3-04 Boundaries page
+
+### 1. Moving a boundary keeps the transcript: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** (`ui/cut_review.py:716`, `_set_bounds`) clears the section's lines, paragraphs, `raw_text` and replacements whenever its start or end moves, and recognises it again from the start once approved.
+- **Rebuild** (`ss_store::Change::MergeCutText`, `ss_pipeline::stages::sermon_merge`) never touches a section's lines when its bounds move. When it is approved again, the job queue keeps every line: lines whose middle is inside the new bounds are shown, lines outside are hidden (`cues.outside`) and shown again if the bounds take them back in, lines are added only for audio the section never held (the service's words there, or chunks recognised again where the service has no word times), and times are moved to count from the new start. A named version, "Before the boundaries changed (start to end)", marks the text as it was. Nudging a boundary and back leaves lines, words, times and edits identical (`ss-pipeline` `nudging_a_boundary_and_back_leaves_the_transcript_identical`).
+- **Why:** the package's rule: changing a boundary never discards a transcript by itself.
+- **Stored data:** two nullable columns, `cuts.held_start_ms` and `held_end_ms`, and one, `cues.outside`, added to schema version 3 in place. Hidden lines are left out of `segments` in `job_manifest.json`, of search and of the transcript; 1.1.1 reading the manifest sees only the shown lines. A line straddling the new start keeps its words and can start slightly before 0; the Phase 4 exporters must clamp it. New `<cut>/transcript` receipts have `"algorithm": "sermon-merge-v1"` with `start`, `end`, `held_start` and `held_end`, and no data fingerprint.
+
+### 2. A corrected section can be moved after the person says yes: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** refuses to move the start or end of a section whose text a person corrected ("add another section"), and the P2-05 pipeline refused other bounds for edited text.
+- **Rebuild** asks first ("Move a corrected section?"), once per visit to the page, and then moves it; every correction is kept, as entry 1 says. The pipeline's refusal stays only for a section with edited text and no recorded text bounds (none made by the rebuild).
+- **Why:** the package asks for sections with human edits to ask before any change, and with entry 1 nothing is lost by moving.
+- **Stored data:** none beyond entry 1.
+
+### 3. Sections can be renamed and deleted, and a new section never reuses an old id: APPROVED by the owner, 2026-11-30
+
+- **1.1.1** has Add another section only, naming the new one `cut_<number of sections + 1>`.
+- **Rebuild** also renames (1 to 200 characters) and deletes sections (never the last one; one with a transcript asks first, one without has Undo). A new section takes the first `cut_<n>`, from the number of sections + 1, that no section, receipt or package of the recording uses, so it never takes a deleted section's files. Every change is logged (`cut.bounds`, `cut.approved`, `cut.add`, `cut.name`, `cut.delete`).
+- **Why:** the package asks for several sections with names, rename and delete; publication packages are never overwritten.
+- **Stored data:** cut rows only. Approving or moving a section puts a recording at Awaiting text review or Completed back to Awaiting cut approval while any section is not approved, as 1.1.1's `refresh_job_stage` does.

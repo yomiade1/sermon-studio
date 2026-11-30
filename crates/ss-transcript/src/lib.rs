@@ -1,4 +1,73 @@
 //! Transcript editing model, cue alignment, review queue, vocabulary, speakers and versions.
 //!
 //! Part of Sermon Studio. See `docs/PLAN.md`, section 3.2, for what belongs here.
+//!
+//! - [`model`]: lines ([`Cue`]) with corrected and heard words, the
+//!   Readable paragraphs (made when asked, never stored), and edits as
+//!   [`ChangeSet`]s that touch only the lines they change and never their
+//!   times. [`Transcript`] makes change sets in memory; [`Editor`] saves
+//!   them row by row through the store and keeps in step with its change
+//!   log.
+//! - [`align`]: which words of an edit go to which line, by a word diff
+//!   that is never quadratic, and find and replace as 1.1.1 does it.
+//! - [`undo`]: Undo and Redo from the change log, kept across closing.
+//! - [`versions`]: named versions, what changed since, and going back.
+//! - [`earlier`]: the versions 1.1.1 kept, offered beside them.
+//! - [`spelling`]: the spelling check, with the words people added.
+//! - [`review`]: Passages to check (hard-to-hear lines, Bible references
+//!   and wording suggestions), and their Keep, Change and Use the
+//!   suggestion, each saved as an undo step.
+//!
+//! The editor's commands map onto [`Editor`]: [`Editor::edit_lines`] and
+//! [`Editor::set_cue_text`] (apply an edit), [`Editor::replace_all`],
+//! [`Editor::undo`], [`Editor::redo`], [`Editor::save_version`],
+//! [`Editor::version_diff`], [`Editor::go_back`] and
+//! [`Transcript::readable`]. Each that saves waits for the commit, so none
+//! runs on the interface thread.
 #![forbid(unsafe_code)]
+
+pub mod align;
+pub mod earlier;
+pub mod model;
+pub mod review;
+pub mod spelling;
+pub mod undo;
+pub mod versions;
+
+pub use align::Find;
+pub use earlier::{OldVersion, OldVersionKind};
+pub use model::{
+    ChangeSet, Cue, EditKind, Editor, PARAGRAPH_CHARS, Paragraph, Readable, TextEdit, TimedWord,
+    Transcript, Word, paragraphs, readable_text,
+};
+pub use review::{
+    BibleTag, FindReferences, ItemKind, PassageItem, Passages, Reference, ReviewAction,
+    ReviewError, ReviewItem, ReviewLine, ReviewState, Source, Suggestion,
+};
+pub use spelling::{Misspelt, Speller};
+pub use undo::{UNDO_STEPS, UndoState};
+pub use versions::{DiffPart, LineDiff, LineState, Version};
+
+/// What can go wrong editing a transcript. Messages are written for
+/// volunteers.
+#[derive(Debug, thiserror::Error)]
+pub enum TranscriptError {
+    /// Reading or saving failed, or the save was refused.
+    #[error(transparent)]
+    Store(#[from] ss_store::StoreError),
+    /// An edit named a line that is not in this sermon.
+    #[error("That line is not in this sermon. Open the sermon again and try again.")]
+    NoSuchLine,
+    /// A version that is not in this sermon.
+    #[error("That version is not in this sermon.")]
+    NoSuchVersion,
+    /// Replace all with nothing to find.
+    #[error("Type the words to find.")]
+    EmptyFind,
+    /// The spelling dictionaries could not be read.
+    #[error("Spelling cannot be checked: the dictionary could not be read.")]
+    NoSpelling,
+    /// Checking a passage was refused.
+    #[error(transparent)]
+    Review(#[from] review::ReviewError),
+}

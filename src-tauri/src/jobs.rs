@@ -236,6 +236,13 @@ impl JobsHandle {
         }
     }
 
+    /// Whether `project` is in the queue: waiting, running or paused.
+    #[must_use]
+    pub fn is_queued(&self, project: &str) -> bool {
+        self.queue()
+            .is_ok_and(|queue| queue.status().iter().any(|job| job.project == project))
+    }
+
     /// Stops `projects` if they are being processed, keeping what is done.
     pub fn cancel(&self, projects: &[String]) {
         if let Ok(queue) = self.queue() {
@@ -315,23 +322,28 @@ impl Jobs {
 /// The runner the app uses: the library, the bundled FFmpeg and the speech
 /// engine, loaded as the recognition settings say (`prefs`) when each
 /// recording is recognised. 1.1.1 projects get their new files in `output`
-/// (or the output folder in the settings).
+/// (or the output folder in the settings). A recording in `repairs` has
+/// its working files made again instead ([`crate::workspace::RepairingRunner`]).
 #[must_use]
 pub fn app_runner(
     library: LibraryHandle,
     models: PathBuf,
     output: PathBuf,
     prefs: SpeechPrefs,
+    repairs: crate::workspace::Repairs,
 ) -> Arc<dyn Runner> {
-    let library: Arc<dyn StoreSource> = Arc::new(library);
-    Arc::new(RecordingRunner::new(
-        library,
+    let source: Arc<dyn StoreSource> = Arc::new(library.clone());
+    let processing: Arc<dyn Runner> = Arc::new(RecordingRunner::new(
+        source,
         FfmpegMedia::new(Box::new(ss_media::Ffmpeg::beside_app)),
         speech::engine(models, prefs),
         Layout {
             output,
             search: Vec::new(),
         },
+    ));
+    Arc::new(crate::workspace::RepairingRunner::new(
+        processing, repairs, library,
     ))
 }
 

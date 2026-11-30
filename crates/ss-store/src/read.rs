@@ -259,7 +259,7 @@ impl Reader {
     pub fn cuts(&self, project: &str) -> Result<Vec<CutSummary>> {
         let mut stmt = self.conn.prepare_cached(
             "SELECT key, id, name, start_ms, end_ms, approved, human_edited,
-                (SELECT COUNT(*) FROM cues WHERE cues.cut = cuts.key)
+                (SELECT COUNT(*) FROM cues WHERE cues.cut = cuts.key AND cues.outside IS NULL)
              FROM cuts WHERE project = ?1 ORDER BY position",
         )?;
         let rows = stmt.query_map([project], |r| {
@@ -277,14 +277,15 @@ impl Reader {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// A cut's cues, in order.
+    /// A cut's cues inside its bounds, in order. Lines hidden outside its
+    /// bounds are left out ([`Reader::hidden_cues`]).
     ///
     /// # Errors
     ///
     /// SQLite errors.
     pub fn cues(&self, cut_key: i64) -> Result<Vec<Cue>> {
         let mut stmt = self.conn.prepare_cached(
-            "SELECT id, start_ms, end_ms, text, heard_text, human_edited, checked FROM cues WHERE cut = ?1 ORDER BY ord",
+            "SELECT id, start_ms, end_ms, text, heard_text, human_edited, checked FROM cues WHERE cut = ?1 AND outside IS NULL ORDER BY ord",
         )?;
         let rows = stmt.query_map([cut_key], |r| {
             Ok(Cue {
