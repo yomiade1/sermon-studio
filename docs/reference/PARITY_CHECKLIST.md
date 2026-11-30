@@ -7,7 +7,7 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 ## Shell and player
 
 - [ ] Menu bar: File, Tools, Help, Navigate
-- [ ] Sidebar: Recordings (count), Import a service, This recording card, three numbered steps with ticks and locked tooltips — partly: **changed on purpose** to Library filters with counts (P1-08); Import, the recording card and the steps come in Phases 2 and 3
+- [ ] Sidebar: Recordings (count), Import a service, This recording card, three numbered steps with ticks and locked tooltips — partly: **changed on purpose** to Library filters with counts (P1-08) and a Recently removed entry (P2-07); Import a service **kept** (P2-08); the recording card and the steps come in Phase 3
 - [x] Auto / Light / Dark switch; Settings; On this computer — **kept** (P1-08)
 - [x] Sidebar collapses to an icon rail when narrow — **changed on purpose** (P1-08): becomes a drawer under 820 px, as in the prototype
 - [ ] Toolbar: page title, crumb, save state (Saved locally / Unsaved changes / Processing… / Changes not saved), search
@@ -17,27 +17,27 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 ## Recordings
 
 - [x] Month groups; All / To do / Published filters — month groups **kept**; filters **changed on purpose** to All sermons / Needs you / Working / Published (P1-08)
-- [ ] Live search over titles, details and transcript text — partly: titles and details (P1-08); transcript text waits for the cue index in Phase 2
-- [ ] Detail pane: next-step box with Continue, details with Change, 5-step list
-- [ ] Enter or double-click opens the next step; multi-select
-- [ ] Right-click: Remove from the list, Remove all…, Open the recording's folder
-- [ ] Library tools: status filter, Edit details…, Remove selected, Remove all…, Watched folders…, Import several files…, Open output folder
-- [ ] Footer: Process N recordings / Pause / Stop processing; live Transcript so far preview; library notices; watched-folder status
-- [ ] Empty state: drop zone and tutorial link
-- [ ] Row states (wording **kept** in P1-08; live progress per stage comes with the job queue in Phase 2): Not processed yet; Preparing the audio; Listening to the service; Finding the sermon; Saving the sermon audio; Writing the transcript; Creating files (each with n%); Boundaries to check; Transcript to review; Published; Needs retry; Paused; Stopped; Ready to carry on
+- [x] Live search over titles, details and transcript text — **kept** (P1-08, P2-07); **changed on purpose**: a word in more than 20,000 transcript lines is skipped with a note, and one- and two-letter words match whole words in transcripts (owner, 2026-11-29); a found line opens the sermon at that line
+- [ ] Detail pane: next-step box with Continue, details with Change, 5-step list — partly: **changed on purpose** to the Next up card with Continue (P2-07) and the Recording details sheet (P2-09); the 5-step list comes with the workspace in Phase 3
+- [ ] Enter or double-click opens the next step; multi-select — partly: multi-select **kept** (P2-07); Open goes to the sermon page (P2-09); opening at the next step comes with the workspace in Phase 3
+- [ ] Right-click: Remove from the list, Remove all…, Open the recording's folder — partly: **changed on purpose** to a row menu button (P2-07): Remove from the library, and Select all shown then Remove selected, with Undo and Recently removed; Open the recording's folder not done
+- [ ] Library tools: status filter, Edit details…, Remove selected, Remove all…, Watched folders…, Import several files…, Open output folder — partly: status filter is the sidebar filters (P1-08), Remove selected **kept** (P2-07), Import several files **kept** (P2-08), Edit details is the details sheet (P2-09); Watched folders (Folder monitor) and Open output folder not done
+- [ ] Footer: Process N recordings / Pause / Stop processing; live Transcript so far preview; library notices; watched-folder status — partly: **changed on purpose** to the Activity popover with progress, minutes left, Pause and Stop (P2-09); Transcript so far and watched-folder status not done
+- [ ] Empty state: drop zone and tutorial link — partly: drop anywhere on the window and "Import a service to get started" (P2-08); tutorial link with Help
+- [x] Row states — **kept** (P1-08, P2-07), with live stage and percent from the job queue (P2-06), each read out with the row's title: Not processed yet; Preparing the audio; Listening to the service; Finding the sermon; Saving the sermon audio; Writing the transcript; Creating files (each with n%); Boundaries to check; Transcript to review; Published; Needs retry; Paused; Stopped; Ready to carry on
 
 ## Import
 
-- [ ] File by drop, click or Enter; title; speaker; date; Bible passage; check answers with Change
-- [ ] Title and date guessed from the file name; church carried over
-- [ ] Start processing, or Add without processing
-- [ ] Multi-file import, drag-drop onto the list, folder import
-- [ ] Formats: MP4, MOV, MKV, MP3, M4A, WAV, FLAC; duplicates skipped
+- [x] File by drop, click or Enter; title; speaker; date; Bible passage; check answers with Change — **changed on purpose** (P2-08): one sheet instead of three steps, no separate check step, "Speaker" is "Preacher", one date picker, and the date is required (owner, 2026-11-30)
+- [x] Title and date guessed from the file name; church carried over — **kept** (P2-08); the preacher is remembered too, and a name with no date falls back to the day the file was last changed
+- [x] Start processing, or Add without processing — **kept** (P2-08, P2-06)
+- [x] Multi-file import, drag-drop onto the list, folder import — **kept** (P2-08); drop works anywhere on the window; a folder uses its top level only
+- [x] Formats: MP4, MOV, MKV, MP3, M4A, WAV, FLAC; duplicates skipped — **kept** (P2-01, P2-08); files are also checked with the FFmpeg probe, and duplicates are matched by content hash, including removed sermons
 
 ## Processing
 
-- [ ] Pause, resume, stop; 5-minute checkpoints; retry; safe stop on close
-- [ ] Check this recording's files (verify and repair)
+- [x] Pause, resume, stop; 5-minute checkpoints; retry; safe stop on close — **kept** (P2-05, P2-06, P2-09); chunks end at silences near each 5-minute mark; the line of jobs survives a restart
+- [ ] Check this recording's files (verify and repair) — partly: "Check the files" in Settings checks FFmpeg and the speech model (P2-09); per-recording verify and repair not done
 
 ## Boundaries
 
@@ -84,8 +84,8 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 
 ## Details
 
-- [ ] Title, church, preacher, date, passage, series, topics
-- [ ] Details heard candidates with Listen and Use this detail
+- [x] Title, church, preacher, date, passage, series, topics — **kept** (P2-09); the date is required (owner, 2026-11-30)
+- [ ] Details heard candidates with Listen and Use this detail — partly: candidates and Use this detail **kept**, with the source recorded (P2-09); Listen waits for the player in Phase 3
 
 ## Publish
 
@@ -115,10 +115,10 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 
 ## Setup and settings
 
-- [ ] FFmpeg status / Install / Find (**planned drop:** Install, replaced by the bundled copy only)
-- [ ] Model (tiny–medium); processor (CPU or CUDA / compute type) (**planned change:** Faster / Balanced / Most accurate, raw choices behind Advanced)
-- [ ] Recommended settings; download; Check the model; Import a model pack
-- [ ] Save files in; Appearance; Text size (Standard / Large / Extra large); High contrast; Reduce movement — partly: appearance, text size, higher contrast and reduce motion **kept** (P1-08, renamed "Higher contrast" and "Reduce motion"); "Save files in" comes with exports
+- [x] FFmpeg status / Install / Find — **changed on purpose** (P2-01, P2-09): status kept; Install and Find dropped, the bundled, hash-checked copy only
+- [x] Model (tiny–medium); processor (CPU or CUDA / compute type) — **changed on purpose** (P2-09): Faster / Balanced / Most accurate, with device (Auto or Processor) and threads behind More recognition choices
+- [ ] Recommended settings; download; Check the model; Import a model pack — partly: Check the model **kept** as Check the files; Import a model pack **kept**, signed packs only (needs the Phase 4 key); Recommended settings **changed on purpose** to the defaults; download comes with Updates in Phase 4 (owner, 2026-11-30)
+- [x] Save files in; Appearance; Text size (Standard / Large / Extra large); High contrast; Reduce movement — **kept** (P1-08, P2-09; renamed "Higher contrast" and "Reduce motion")
 
 ## Updates
 
@@ -141,12 +141,12 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 ## Data and safety rules (tested, not just listed)
 
 - [x] Reads `library.sqlite3` schema version 2 and `job_manifest.json`; refuses newer schemas; backs up before converting — **kept** (P1-05)
-- [ ] Canonical JSON and SHA-256 fingerprints reproduced byte for byte
+- [x] Canonical JSON and SHA-256 fingerprints reproduced byte for byte — **kept** (P1-04: 216 of 216 golden fingerprints; P2-05: every golden receipt fingerprint)
 - [x] Recovery drafts replayed at first start — **kept** (P1-05, at import)
-- [ ] Project folder layout, file names and stage receipts honoured — partly: receipts and folder names are imported as they are (P1-05); honouring them in the pipeline is Phase 2
+- [x] Project folder layout, file names and stage receipts honoured — **kept** (P1-05, P2-02, P2-05): 1.1.1 receipts and finished chunks are honoured; new folders are named as 1.1.1 names them; **changed on purpose**: continued 1.1.1 projects get a new work folder beside the old one (owner, 2026-11-30)
 - [ ] Text, SRT, VTT, package and backup formats unchanged; old packages still verify
-- [ ] Never writes to the original recording
-- [ ] Never replaces text a person edited
-- [ ] Recognition never goes online
-- [ ] The words as first recognised are always kept
+- [ ] Never writes to the original recording — partly, tested so far in the FFmpeg helper (P2-01), import (P2-08), the pipeline (P2-05) and relinking (P2-06); exports come in Phase 4
+- [ ] Never replaces text a person edited — partly, tested in the pipeline and job results (P2-05, P2-06); the editor comes in Phase 3
+- [x] Recognition never goes online — **kept**, tested with a seccomp filter that kills the process on any socket during recognition (P2-03, Linux)
+- [ ] The words as first recognised are always kept — partly: chunk records and `heard_text` keep them (P2-05, P2-06); the editor side comes in Phase 3
 - [ ] A package is never overwritten
