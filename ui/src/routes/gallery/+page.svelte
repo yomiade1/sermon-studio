@@ -33,6 +33,7 @@
 	import { clock, Waveform, type Bounds, type BoundsChange } from '#lib/waveform/index.js';
 	import { SECTIONS, SERVICE_MS, syntheticLoader } from '#lib/waveform/synthetic.js';
 	import { fakePassages, PassagesFlow, PassagesPanel } from '#lib/passages/index.js';
+	import { fakeSpeakers, SpeakersFlow, SpeakersPanel } from '#lib/speakers/index.js';
 	import { clock as playerClock } from '#lib/player/index.js';
 
 	const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -70,6 +71,11 @@
 	// Passages to check over an in-memory sermon (`passages/fake.ts`).
 	const passagesFlow = new PassagesFlow(fakePassages().commands);
 	let passagesNote = $state('Nothing played yet.');
+	// Speakers over an in-memory service (`speakers/fake.ts`); `guessMs` slows a guess.
+	const speakersFlow = new SpeakersFlow(
+		fakeSpeakers({ guessMs: Number(params.get('guessMs') ?? 0) }).commands
+	);
+	let speakersNote = $state('Nothing played yet.');
 
 	const tabs: TabItem[] = [
 		{ id: 'boundaries', label: 'Boundaries', step: 1, done: true },
@@ -358,6 +364,21 @@
 		<p class="hint passages-note" aria-live="polite">{passagesNote}</p>
 	</section>
 
+	<section aria-labelledby="g-speakers">
+		<h2 id="g-speakers">Speakers, beside the transcript</h2>
+		<div class="speakers-demo">
+			<SpeakersPanel
+				project="gallery"
+				cut="cut_1"
+				flow={speakersFlow}
+				position={() => 61_000}
+				listen={(startMs: number, endMs: number) =>
+					(speakersNote = `Played ${playerClock(startMs / 1000)} to ${playerClock(endMs / 1000)}.`)}
+			/>
+		</div>
+		<p class="hint speakers-note" aria-live="polite">{speakersNote}</p>
+	</section>
+
 	<section aria-labelledby="g-overlays">
 		<h2 id="g-overlays">Sheet, menu, toast and command palette</h2>
 		<div class="row">
@@ -472,6 +493,10 @@
 	}
 	.narrow {
 		max-width: 28rem;
+	}
+	/* As wide as the transcript's side column. */
+	.speakers-demo {
+		max-width: 22rem;
 	}
 	.hint {
 		margin: 0;

@@ -66,6 +66,7 @@
 	import { toast } from '#lib/components/toasts.svelte.js';
 	import type { SegmentOption } from '#lib/components/types.js';
 	import { PassagesPanel, passages } from '#lib/passages/index.js';
+	import { SpeakersPanel, speakers } from '#lib/speakers/index.js';
 	import { player } from '#lib/player/index.js';
 	import { commands } from '#lib/shell/bridge.js';
 	import { describeError } from '#lib/shell/library.svelte.js';
@@ -153,6 +154,7 @@
 	let readPlaying = $state(-1);
 	let versionsOpen = $state(false);
 	let passagesOpen = $state(true);
+	let speakersOpen = $state(false);
 	let versions: VersionItem[] | null = $state.raw(null);
 	let compared: { id: string; lines: LineDiffView[] | null } | null = $state.raw(null);
 	let versionProblem: string | null = $state(null);
@@ -442,6 +444,7 @@
 		if (mode === 'readable') void loadReadable();
 		// Undoing a check changes Passages to check too.
 		if (kind === 'review' && passagesOpen) void passages.load(id, data.cutId);
+		if (kind === 'speakers' && speakersOpen) void speakers.load(id, data.cutId);
 		const label = stepLabel(redo ? 'Redo' : 'Undo', kind).replace(/^(Undo|Redo) /, '');
 		say(
 			`${redo ? 'Redone' : 'Undone'}: ${label}. ${plural(result.data.lines.length, 'line')} changed.`
@@ -473,6 +476,16 @@
 		if (view === passagesSeen) return;
 		const first = passagesSeen === null;
 		passagesSeen = view;
+		if (!first && view) void refreshFromCore();
+	});
+
+	// Speakers' changes are steps on the same history.
+	let speakersSeen: unknown = null;
+	$effect(() => {
+		const view = speakers.view;
+		if (view === speakersSeen) return;
+		const first = speakersSeen === null;
+		speakersSeen = view;
 		if (!first && view) void refreshFromCore();
 	});
 
@@ -1040,6 +1053,16 @@
 			<Button
 				size="sm"
 				variant="quiet"
+				icon="volume"
+				aria-expanded={speakersOpen}
+				aria-controls="transcript-side"
+				onclick={() => (speakersOpen = !speakersOpen)}
+			>
+				Speakers
+			</Button>
+			<Button
+				size="sm"
+				variant="quiet"
 				icon="list"
 				aria-expanded={versionsOpen}
 				aria-controls="transcript-side"
@@ -1094,7 +1117,7 @@
 			and replaces.
 		</p>
 
-		<div class="tx" class:with-side={versionsOpen || passagesOpen}>
+		<div class="tx" class:with-side={versionsOpen || passagesOpen || speakersOpen}>
 			<div class="main">
 				<div class="editor" hidden={mode !== 'corrected'} bind:this={correctedHost}></div>
 				{#if heardShown}
@@ -1117,12 +1140,12 @@
 					{#if spellingReady}<span>{plural(spellLeft, 'spelling')} to check</span>{/if}
 				</p>
 			</div>
-			<!-- The side column: Passages to check (P3-06) and Earlier versions. -->
+			<!-- The side column: Passages to check (P3-06), Speakers (P3-07) and Earlier versions. -->
 			<aside
 				id="transcript-side"
 				class="side"
 				aria-label="Transcript tools"
-				hidden={!versionsOpen && !passagesOpen}
+				hidden={!versionsOpen && !passagesOpen && !speakersOpen}
 			>
 				{#if versionsOpen}
 					<VersionsPanel
@@ -1136,6 +1159,9 @@
 						onshow={showLine}
 						onclose={() => (versionsOpen = false)}
 					/>
+				{/if}
+				{#if speakersOpen}
+					<SpeakersPanel project={id} cut={data.cutId} />
 				{/if}
 				{#if passagesOpen}
 					<PassagesPanel
