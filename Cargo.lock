@@ -3773,6 +3773,12 @@ dependencies = [
 [[package]]
 name = "ss-publish"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "ss-core",
+ "thiserror 2.0.21",
+ "tracing",
+]
 
 [[package]]
 name = "ss-speech"
