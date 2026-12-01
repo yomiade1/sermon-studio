@@ -5,3 +5,4 @@
 
 // P4-02 Word and PDF.
 pub mod docx;
+pub mod pdf;
