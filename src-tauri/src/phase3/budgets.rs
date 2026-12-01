@@ -46,6 +46,18 @@ fn open_budget() -> Duration {
     }
 }
 
+/// The budget for a Library search keystroke: 30 ms optimised. The
+/// unoptimised test build sits close to that on Windows runners (p95 31 ms
+/// seen once), so it gets the same kind of headroom as `open_budget`; the
+/// optimised gate run checks the 30 ms.
+fn search_budget() -> Duration {
+    if cfg!(debug_assertions) {
+        Duration::from_millis(90)
+    } else {
+        Duration::from_millis(30)
+    }
+}
+
 fn ms(d: Duration) -> f64 {
     d.as_secs_f64() * 1_000.0
 }
@@ -392,7 +404,7 @@ fn opening_saving_and_searching_the_90_minute_sermon_are_within_budget() {
     rows.push(Row {
         what: "Library search per keystroke (library_list)",
         times: search,
-        budget: Some(Duration::from_millis(30)),
+        budget: Some(search_budget()),
         on: "p95",
     });
 
