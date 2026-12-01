@@ -498,8 +498,9 @@ test.describe('playing', () => {
 test('@timing keystroke to screen at 1,500 lines', async ({ page }) => {
 	test.setTimeout(60_000);
 	// The mock answers a save in a later task, as the app's core does: a save
-	// is never waited for while the key is handled.
-	await openTranscript(page, '&mockTranscriptDelay=2');
+	// is never waited for while the key is handled. On the Phase 3 gate's
+	// fixture: the same 1,500 lines, in the sermon of a 90-minute service.
+	await openTranscript(page, '&mockTranscriptDelay=2&mockFixture=service90');
 	// A bare text box in the same page gives the method's floor: each keystroke
 	// waits for the next frame, about 16.7 ms apart.
 	await page.evaluate(() => {
