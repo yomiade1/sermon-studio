@@ -29,6 +29,24 @@ const saved = (page: Page, i: number) =>
 const saves = (page: Page) => page.evaluate(() => window.__ssMock?.transcript.edits ?? []);
 const selection = (page: Page) => page.evaluate(() => window.__ssTranscript?.selection());
 const scrollTop = (page: Page) => page.evaluate(() => window.__ssTranscript?.scrollTop() ?? 0);
+
+/**
+ * The scroll position once it has stopped moving. CodeMirror scrolls a moved
+ * caret into view in its next measure, a frame or more later, so reading at
+ * once can catch the position from before the move.
+ */
+async function settledScrollTop(page: Page): Promise<number> {
+	let last = -1;
+	let now = await scrollTop(page);
+	for (let i = 0; i < 20 && now !== last; i++) {
+		last = now;
+		await page.evaluate(
+			() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+		);
+		now = await scrollTop(page);
+	}
+	return now;
+}
 const announced = (page: Page) => page.locator('.cm-announced').first();
 
 async function caretTo(page: Page, line: number, end = true) {
@@ -180,7 +198,7 @@ test.describe('undo and redo', () => {
 		await expect.poll(() => saved(page, 400)).toBe(`${before} indeed`);
 		await expect(page.getByRole('button', { name: 'Undo typing' })).toBeEnabled();
 		const place = await selection(page);
-		const top = await scrollTop(page);
+		const top = await settledScrollTop(page);
 
 		await page.keyboard.press('Control+z');
 		await expect.poll(() => saved(page, 400)).toBe(before);
@@ -296,7 +314,7 @@ test.describe('views', () => {
 		await page.keyboard.type(' truly');
 		await expect.poll(() => saved(page, 300)).toBe(`${before} truly`);
 		const place = await selection(page);
-		const top = await scrollTop(page);
+		const top = await settledScrollTop(page);
 
 		await page.getByRole('radio', { name: 'As heard' }).click();
 		const heard = page.getByRole('textbox', { name: 'Transcript as heard, read only' });
@@ -323,7 +341,7 @@ test.describe('views', () => {
 		await expect(page.getByText(/^Line (\d+) of 1,500 · (9:5\d|10:00)$/)).toBeVisible();
 		await caretTo(page, 900);
 		const place = await selection(page);
-		const top = await scrollTop(page);
+		const top = await settledScrollTop(page);
 		await page.getByRole('tab', { name: /^Boundaries/ }).click();
 		await expect(page).toHaveURL(/\/workspace\/boundaries/);
 		await page.getByRole('tab', { name: /^Transcript/ }).click();
