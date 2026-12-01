@@ -173,9 +173,11 @@ test.describe('Phase 3 gate: speed budgets on a 90-minute service with 1,500 lin
 		await page.goto(`/workspace/boundaries?id=${BOUNDARIES_ID}&${FIXTURE}`);
 		const start = page.getByRole('slider', { name: 'Sermon start' });
 		await expect(start).toBeVisible();
-		// Wait for the page to stop moving (the peaks, the panels and the fonts
-		// can still shift the handle after it first shows), so the drag starts
-		// on the handle and not where it was a moment ago.
+		// Bring the handle to the middle of the view (the player bar is fixed at
+		// the bottom and can cover a handle low on the page), then wait for the
+		// page to stop moving (the peaks, the panels and the fonts can still
+		// shift it), so the press lands on the handle.
+		await start.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
 		let box = await start.boundingBox();
 		for (let tries = 0; tries < 40; tries++) {
 			await page.waitForTimeout(100);
@@ -185,14 +187,14 @@ test.describe('Phase 3 gate: speed budgets on a 90-minute service with 1,500 lin
 		}
 		if (!box) throw new Error('no start handle');
 		const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-		await start.scrollIntoViewIfNeeded();
-		expect(
-			await page.evaluate(
-				({ x, y }) => document.elementFromPoint(x, y)?.closest('.handle.start') !== null,
-				from
-			),
-			'the pointer is on the start handle'
-		).toBe(true);
+		const under = await page.evaluate(({ x, y }) => {
+			const el = document.elementFromPoint(x, y);
+			if (el?.closest('.handle.start')) return 'the start handle';
+			return el
+				? `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} (${el.getAttribute('aria-label') ?? ''})`
+				: 'nothing';
+		}, from);
+		expect(under, 'what is under the pointer').toBe('the start handle');
 		await page.mouse.move(from.x, from.y);
 		await page.evaluate(() => {
 			const w = window as unknown as {
