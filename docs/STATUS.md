@@ -2,7 +2,7 @@
 
 Updated by the orchestrator when a package changes state. States: not started, in progress, in review, done.
 
-**Current phase:** Phase 3 (Phase 2 gate passed by the owner, 2026-11-30). Phase 1 gate passed with two owner deferrals: the editor's Windows screen-reader check, and required CI on `main`.
+**Current phase:** Phase 4 (Phase 3 gate passed by the owner, 2026-12-01). Phase 1 gate passed with two owner deferrals: the editor's Windows screen-reader check, and required CI on `main`.
 
 **Branching (owner, 2026-11-28):** all work goes on the session branch `y/inspiring-volta-rv17aq` instead of one branch per package; pull requests are opened from that branch, so a pull request may carry more than one package. Each package still lands as its own commits.
 
@@ -62,7 +62,7 @@ Updated by the orchestrator when a package changes state. States: not started, i
 | P3-08 Names and words | done | [#7](https://github.com/yomiade1/sermon-studio/pull/7) | Side panel: church, preachers, Bible names and other lists, common Bible names, the speech-model hint switch (now feeds recognition), corrections with Show what would change, apply and undo as one step, import and export byte for byte in 1.1.1's format; Add to dictionary goes to a library-wide Added words list |
 | P3-09 Lines and timings, tidy paragraphs | done | [#7](https://github.com/yomiade1/sermon-studio/pull/7) | Join, split (Enter), add, remove (hidden, never deleted) and retime lines, Tidy paragraphs honouring 1.1.1's hand-shaped Readable text; each one undo step. Wording suggestions dropped (owner); suggestions already in imported 1.1.1 sermons stay readable in Passages to check |
 
-**Gate (checked 2026-12-01):**
+**Gate (checked 2026-12-01; passed by the owner, 2026-12-01, with the open keys scheduled to Phase 5):**
 1. All speed budgets on a 90-minute service with 1,500 lines: passed. Optimised core: open at Transcript 109–123 ms, at Boundaries 22 ms, save p95 1.8–3.7 ms, search p95 12–14 ms, peak memory 105 MB (Linux). Interface: open at Transcript 146–157 ms the first time after the workspace code is fetched in the background (was 158–206 ms), keystroke p95 7–10 ms, Find p95 19–22 ms, drag 60 frames a second, no stall over 50 ms, page heap 11 MB. Windows memory is the real 400 MB check.
 2. Boundary changes never lose text: passed (P3-04 tests plus three on the 1,500-line sermon).
 3. Kill tests during editing: passed for typing, line edits, corrections and passage actions (at most the action in flight is lost).
@@ -113,6 +113,7 @@ Not started. Packages P5-01 to P5-08.
 | 2026-11-30 | Transcript editor: Add to dictionary uses a library-wide "Added words" list (not Church names); plain click places the cursor and Alt+click plays; saved versions can be deleted, with Undo. PR #6 merged | Owner |
 | 2026-11-30 | Wording suggestions (1.1.1's Polishing test feature, a local language model) dropped from the rebuild | Owner |
 | 2026-11-30 | Phase 2 gate passed with open checklist lines scheduled: a new P3-10 (workspace shell and Phase 2 carry-overs); watched folders stay in Phase 4. PR #5 merged | Owner |
+| 2026-12-01 | Phase 3 gate passed; Ctrl+L, F1 and Ctrl+Q scheduled to Phase 5 (P5-01); Alt-letter shortcuts dropped (no menu bar). PR #7 merged | Owner |
 
 ## Open questions for the owner
 

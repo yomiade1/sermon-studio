@@ -10,7 +10,7 @@
 
 **P5-01 Help centre**
 - Owns: `ui/src/routes/help/`, `help/topics/`.
-- Do: port the 26 Markdown guides, updated for the new interface; search; context help on F1 and Help with this page links; a test that every link resolves and every button name quoted in a guide exists in the interface (as `tests/test_help.py` did); the keyboard guide is generated from the shortcut table.
+- Do: port the 26 Markdown guides, updated for the new interface; search; context help on F1 and Help with this page links; the remaining global keys from Phase 3: Ctrl+L (focus Library search), F1 and Ctrl+Q (quit); a test that every link resolves and every button name quoted in a guide exists in the interface (as `tests/test_help.py` did); the keyboard guide is generated from the shortcut table.
 - Accept: the help test passes; the guides read at Grade 6.
 
 **P5-02 First run and onboarding**

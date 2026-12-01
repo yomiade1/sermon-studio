@@ -133,7 +133,7 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 
 ## Keyboard
 
-- [ ] Global: Ctrl+O, Ctrl+1–4, Ctrl+K / Ctrl+L, F6, F1, Ctrl+Q, Alt-mnemonics — partly: Ctrl+O, Ctrl+1–4, Ctrl+K and F6 **kept**; Ctrl+L, F1 and Ctrl+Q not done; Alt-mnemonics have no menu bar to belong to (owner decision needed)
+- [ ] Global: Ctrl+O, Ctrl+1–4, Ctrl+K / Ctrl+L, F6, F1, Ctrl+Q, Alt-mnemonics — partly: Ctrl+O, Ctrl+1–4, Ctrl+K and F6 **kept**; Ctrl+L, F1 and Ctrl+Q scheduled to Phase 5 (P5-01, owner 2026-12-01); Alt-mnemonics **dropped** (no menu bar; owner 2026-12-01)
 - [x] Transcript: Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z — **kept** (P3-05)
 - [x] Waveform and handles: ←/→ (Shift = 10 s, Alt = 0.1 s), Home/End, I/O, +/−, PgUp/PgDn — **kept** (P3-03)
 - [ ] Alt+P (speakers); Help centre Ctrl+F, Back, Esc; arrows on segmented controls and tiles; Enter on list and file chooser — partly: Alt+P, arrows on segmented controls and Enter on lists **kept**; the Help centre comes in Phase 5
