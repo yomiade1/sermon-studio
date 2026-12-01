@@ -173,10 +173,26 @@ test.describe('Phase 3 gate: speed budgets on a 90-minute service with 1,500 lin
 		await page.goto(`/workspace/boundaries?id=${BOUNDARIES_ID}&${FIXTURE}`);
 		const start = page.getByRole('slider', { name: 'Sermon start' });
 		await expect(start).toBeVisible();
-		await page.waitForTimeout(300);
-		const box = await start.boundingBox();
+		// Wait for the page to stop moving (the peaks, the panels and the fonts
+		// can still shift the handle after it first shows), so the drag starts
+		// on the handle and not where it was a moment ago.
+		let box = await start.boundingBox();
+		for (let tries = 0; tries < 40; tries++) {
+			await page.waitForTimeout(100);
+			const again = await start.boundingBox();
+			if (box && again && again.x === box.x && again.y === box.y) break;
+			box = again;
+		}
 		if (!box) throw new Error('no start handle');
 		const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+		await start.scrollIntoViewIfNeeded();
+		expect(
+			await page.evaluate(
+				({ x, y }) => document.elementFromPoint(x, y)?.closest('.handle.start') !== null,
+				from
+			),
+			'the pointer is on the start handle'
+		).toBe(true);
 		await page.mouse.move(from.x, from.y);
 		await page.evaluate(() => {
 			const w = window as unknown as {
