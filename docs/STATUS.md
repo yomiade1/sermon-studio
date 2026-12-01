@@ -71,7 +71,18 @@ Updated by the orchestrator when a package changes state. States: not started, i
 
 ## Phase 4: Publish and trust
 
-Not started. Packages P4-01 to P4-10.
+| Package | State | Pull request | Notes |
+| --- | --- | --- | --- |
+| P4-01 Text and caption exporters | in progress | | |
+| P4-02 Word and PDF | in progress | | |
+| P4-03 Sound | in progress | | |
+| P4-04 Packages | not started | | After P4-01 to P4-03 |
+| P4-05 Publish page | not started | | After P4-04 |
+| P4-06 WordPress | not started | | After P4-04 |
+| P4-07 Archive search, folder import and watching | not started | | |
+| P4-08 Backup, restore and diagnostics | not started | | |
+| P4-09 Updates and signing | not started | | Needs the code-signing certificate |
+| P4-10 Licences and compliance | not started | | |
 
 ## Phase 5: Hardening and release
 
