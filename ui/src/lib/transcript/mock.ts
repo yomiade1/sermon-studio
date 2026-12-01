@@ -9,6 +9,8 @@
  * eighteen is unsure; every 40th line has "recieve" in it, which the
  * spelling check does not know. One 1.1.1 version ("Checked once") and the
  * hand-shaped Readable text are kept, as an imported sermon has them.
+ * `?mockFixture=service90` gives the Phase 3 gate's fixture instead: the
+ * same 1,500 lines, timed to fill the sermon of a 90-minute service.
  *
  * Saves, Undo and Redo, Replace all, versions and spelling behave as the
  * core's do. Tests reach it as `window.__ssMock.transcript`: `edits` lists
@@ -33,7 +35,9 @@ import type {
 	WordView_Serialize as WordView
 } from '../bindings';
 import { NOT_MINE } from '../activity/mock';
+import type { CuesHost } from '../cues/fake';
 import { clockMs, findIn, spokenMs } from './model';
+import { FIXTURE, SERVICE90, type FixtureCue } from '../testing/service90';
 
 export interface TranscriptMockControl {
 	/** Every save, in the order it arrived. */
@@ -147,7 +151,12 @@ interface Line {
 	edited: boolean;
 }
 
-function makeLines(count: number): Line[] {
+/**
+ * `count` made-up lines. With `spanMs`, every time is scaled so the lines
+ * fill that much of the sermon, as the Phase 3 gate's fixture needs
+ * (`lib/testing/service90.ts`); the words stay the same.
+ */
+function makeLines(count: number, spanMs?: number): Line[] {
 	const r = rng(7);
 	const pick = <T>(list: readonly T[]) => list[Math.floor(r() * list.length)];
 	const lines: Line[] = [];
@@ -167,7 +176,36 @@ function makeLines(count: number): Line[] {
 		lines.push({ id: 1000 + i, start, end: t, text, heard: text, heardWords, edited: false });
 		t += 200 + Math.floor(r() * 400);
 	}
+	if (spanMs === undefined) return lines;
+	const f = spanMs / t;
+	const at = (ms: number) => Math.round(ms * f);
+	for (const l of lines) {
+		l.start = at(l.start);
+		l.end = at(l.end);
+		for (const w of l.heardWords) w.start = at(w.start);
+	}
 	return lines;
+}
+
+/**
+ * The Phase 3 gate's sermon (`lib/testing/service90.ts`): 1,500 lines that
+ * fill 26:00 to 74:00 of the 90-minute service, each word with its times
+ * (a word ends where the next starts, the last where its line ends). Times
+ * count from the sermon's start. The Rust gate tests read the same lines
+ * from `fixtures/synthetic/service-90/sermon.json`.
+ */
+export function fixtureCues(): FixtureCue[] {
+	return makeLines(SERVICE90.cues, SERVICE90.sermonEndMs - SERVICE90.sermonStartMs).map((l) => ({
+		startMs: l.start,
+		endMs: l.end,
+		text: l.text,
+		words: l.heardWords.map((w, i) => ({
+			startMs: w.start,
+			endMs: l.heardWords[i + 1]?.start ?? l.end,
+			text: w.text,
+			unsure: w.unsure
+		}))
+	}));
 }
 
 /** Word places in `text` (UTF-16), as `str.split()` finds them. */
@@ -228,6 +266,8 @@ interface Step {
 	at: number;
 	changes: { id: number; before: string; after: string }[];
 	undone: boolean;
+	/** Undoes (or, with `redo`, makes again) a step that is not a change of words: Lines and timings. */
+	restore?: (redo: boolean) => void;
 }
 
 interface Saved {
@@ -236,6 +276,8 @@ interface Saved {
 	savedAt: number | null;
 	old: boolean;
 	texts: Map<number, string>;
+	/** Deleted (a 1.1.1 one only hidden): not listed until Undo brings it back. */
+	deleted?: boolean;
 }
 
 /** Words of two texts compared, as the core's word diff does. */
@@ -269,7 +311,11 @@ function wordDiff(a: string, b: string): LineDiffView['pieces'] {
 }
 
 export function transcriptMock(params: URLSearchParams) {
-	const lines = makeLines(Number(params.get('mockCues') ?? 1500));
+	// `?mockFixture=service90`: the gate's 90-minute service, 1,500 lines in its sermon.
+	const lines =
+		params.get('mockFixture') === FIXTURE
+			? makeLines(SERVICE90.cues, SERVICE90.sermonEndMs - SERVICE90.sermonStartMs)
+			: makeLines(Number(params.get('mockCues') ?? 1500));
 	const original = new Map(lines.map((l) => [l.id, l.text]));
 	const byId = new Map(lines.map((l) => [l.id, l]));
 	const steps: Step[] = [];
@@ -291,6 +337,12 @@ export function transcriptMock(params: URLSearchParams) {
 	];
 	const known = new Set<string>();
 	let spellingLoaded = false;
+
+	/** Earlier versions as listed: not the deleted ones. */
+	const listed = (): VersionItem[] =>
+		versions
+			.filter((v) => !v.deleted)
+			.map(({ id, name, savedAt, old }) => ({ id, name, savedAt, old }));
 
 	const control: TranscriptMockControl = {
 		edits: [],
@@ -422,6 +474,10 @@ export function transcriptMock(params: URLSearchParams) {
 				const step = redo ? steps.find((s) => s.undone) : steps.findLast((s) => !s.undone);
 				if (!step) return outcome([]);
 				step.undone = !redo;
+				if (step.restore) {
+					step.restore(redo);
+					return outcome([]);
+				}
 				apply(step.changes.map((c) => ({ id: c.id, text: redo ? c.after : c.before })));
 				return outcome(step.changes.map((c) => c.id));
 			}
@@ -473,9 +529,15 @@ export function transcriptMock(params: URLSearchParams) {
 				return out;
 			}
 			case 'transcript_versions':
-				return versions.map(
-					({ id, name, savedAt, old }) => ({ id, name, savedAt, old }) satisfies VersionItem
-				);
+				return listed();
+			case 'transcript_version_delete':
+			case 'transcript_version_restore': {
+				const deleting = cmd === 'transcript_version_delete';
+				const v = versions.find((x) => x.id === args.version && !x.deleted === deleting);
+				if (!v) refused('That version is not in this sermon.');
+				v.deleted = deleting;
+				return listed();
+			}
 			case 'transcript_version_save': {
 				const name = (args.name as string).trim();
 				if (!name || name.length > 200) refused('Give the version a name of 1 to 200 characters.');
@@ -486,10 +548,10 @@ export function transcriptMock(params: URLSearchParams) {
 					old: false,
 					texts: new Map(lines.map((l) => [l.id, l.text]))
 				});
-				return versions.map(({ id, name: n, savedAt, old }) => ({ id, name: n, savedAt, old }));
+				return listed();
 			}
 			case 'transcript_version_diff': {
-				const v = versions.find((x) => x.id === args.version);
+				const v = versions.find((x) => x.id === args.version && !x.deleted);
 				if (!v) refused('That version is not in this sermon.');
 				return lines
 					.filter((l) => (v.texts.get(l.id) ?? l.text) !== l.text)
@@ -538,5 +600,55 @@ export function transcriptMock(params: URLSearchParams) {
 		}
 	}
 
-	return { control, answer };
+	/** The lines and undo history, for Names and words' corrections (`vocabulary/fake.ts`). */
+	const forVocabulary = {
+		lines: () => lines,
+		added: control.added,
+		latest: () => steps.findLast((s) => !s.undone)?.kind ?? null,
+		anyCorrections: () => steps.some((s) => !s.undone && s.kind === 'corrections'),
+		correct(changes: Step['changes']): EditOutcome {
+			record('corrections', changes, false);
+			apply(changes.map((c) => ({ id: c.id, text: c.after })));
+			return outcome(changes.map((c) => c.id));
+		},
+		undo(): EditOutcome {
+			const step = steps.findLast((s) => !s.undone);
+			if (!step) return outcome([]);
+			step.undone = true;
+			apply(step.changes.map((c) => ({ id: c.id, text: c.before })));
+			return outcome(step.changes.map((c) => c.id));
+		}
+	};
+
+	/** Lines and timings (`cues/fake.ts`) works on these lines and this history. */
+	const host: CuesHost<Line> = {
+		lines,
+		make: (id, start, end, text) => {
+			const heardWords = lines
+				.flatMap((l) => l.heardWords)
+				.filter((w) => w.start >= start && w.start < end);
+			return {
+				id,
+				start,
+				end,
+				text,
+				heard: heardWords.map((w) => w.text).join(' '),
+				heardWords,
+				edited: true
+			};
+		},
+		clone: (l) => ({ ...l, heardWords: [...l.heardWords] }),
+		record: (kind, restore) => {
+			record(kind, [], false);
+			const last = steps.at(-1);
+			if (last) last.restore = restore;
+		},
+		history,
+		changed: () => {
+			byId.clear();
+			for (const l of lines) byId.set(l.id, l);
+		}
+	};
+
+	return { control, answer, vocabulary: forVocabulary, host };
 }

@@ -4,7 +4,9 @@
  * build with `VITE_SS_MOCK=1` includes it.
  *
  * Every sermon has the made-up 90-minute service of `waveform/synthetic.ts`:
- * its parts, a line every 8 seconds, and a suggestion of 26:00 to 74:00. A
+ * its parts, a line every 8 seconds with each word's times (none with
+ * `&mockOldWords=1`, as a service 1.1.1 recognised), and a suggestion of
+ * 26:00 to 74:00. A
  * sermon whose transcript is ready has one approved section with a
  * transcript, its first line corrected by a person.
  *
@@ -20,6 +22,7 @@
  */
 import type {
 	Boundaries_Serialize as Boundaries,
+	HeardWord,
 	Part,
 	Section,
 	SectionChange_Serialize as SectionChange,
@@ -28,6 +31,8 @@ import type {
 } from '#lib/bindings.js';
 import { NOT_MINE } from '#lib/activity/mock.js';
 import { SECTIONS, SERVICE_MS } from '#lib/waveform/synthetic.js';
+import { fixtureCues } from '#lib/transcript/mock.js';
+import { SERVICE90 } from '#lib/testing/service90.js';
 
 export interface MockLine {
 	id: number;
@@ -54,6 +59,9 @@ interface MockCut {
 export interface BoundariesMockControl {
 	refuseApprove: string | null;
 	approved: string[];
+	/** After the last approval, the transcript stays "being written" until `finishWriting`. */
+	holdWriting: boolean;
+	finishWriting: (id: string) => Promise<void>;
 	transcript: (
 		id: string,
 		cut: string
@@ -63,6 +71,15 @@ export interface BoundariesMockControl {
 interface Needs {
 	/** The sermon's status, as the Library shows it. */
 	status: (id: string) => Promise<string>;
+	/** The service was recognised by version 1.1.1: no word times (`&mockOldWords=1`). */
+	oldWords?: boolean;
+	/** The Phase 3 gate's 90-minute service with 1,500 lines in its sermon (`?mockFixture=service90`). */
+	fixture?: boolean;
+	/**
+	 * Every section is approved: its transcript is being written, or is
+	 * `ready`. The sermon's status follows, and the library is told.
+	 */
+	writing?: (id: string, ready: boolean) => Promise<void>;
 }
 
 const SAID = [
@@ -77,12 +94,55 @@ const SAID = [
 
 const LINE_MS = 8_000;
 
-/** The service's lines: one every 8 seconds. */
-const LINES: ServiceLine[] = Array.from({ length: SERVICE_MS / LINE_MS }, (_, i) => ({
-	startMs: i * LINE_MS,
-	endMs: i * LINE_MS + 7_000,
-	text: SAID[i % SAID.length]
-}));
+/**
+ * A line's words with times as recognition would give them: the first starts
+ * 0.4 s into the line, each lasts longer the more letters it has, with a
+ * short pause after it. Not evenly spread, so a test can tell them apart.
+ */
+function timedWords(startMs: number, text: string): HeardWord[] {
+	let at = startMs + 400;
+	return text
+		.split(/\s+/)
+		.filter(Boolean)
+		.map((word) => {
+			const w = { startMs: at, endMs: at + 150 + 60 * word.length, text: word };
+			at = w.endMs + 120;
+			return w;
+		});
+}
+
+/**
+ * The service's lines: one every 8 seconds, with or without word times.
+ * With the Phase 3 gate's fixture (`?mockFixture=service90`), the sermon's
+ * 1,500 lines (`lib/testing/service90.ts`) take the place of those from
+ * 26:00 to 74:00, as one recognition of the whole service gives them.
+ */
+function serviceLines(withWords: boolean, fixture = false): ServiceLine[] {
+	const every = Array.from({ length: SERVICE_MS / LINE_MS }, (_, i) => ({
+		startMs: i * LINE_MS,
+		endMs: i * LINE_MS + 7_000,
+		text: SAID[i % SAID.length],
+		words: withWords ? timedWords(i * LINE_MS, SAID[i % SAID.length]) : []
+	}));
+	if (!fixture) return every;
+	const { sermonStartMs: from, sermonEndMs: to } = SERVICE90;
+	const sermon = fixtureCues().map((c) => ({
+		startMs: from + c.startMs,
+		endMs: from + c.endMs,
+		text: c.text,
+		words: withWords
+			? c.words.map((w) => ({ startMs: from + w.startMs, endMs: from + w.endMs, text: w.text }))
+			: []
+	}));
+	return [
+		...every.filter((l) => l.endMs <= from),
+		...sermon,
+		...every.filter((l) => l.startMs >= to)
+	];
+}
+
+/** The service's lines without word times; the gate's fixture's once `boundariesMock` asks for it. */
+let LINES = serviceLines(false);
 
 const PARTS: Part[] = SECTIONS.map((s) => ({ startMs: s.startMs, endMs: s.endMs, kind: s.kind }));
 
@@ -158,9 +218,15 @@ function merge(c: MockCut) {
 
 export function boundariesMock(needs: Needs) {
 	const cuts = new Map<string, MockCut[]>();
+	if (needs.fixture) LINES = serviceLines(false, true);
+	const served = needs.oldWords ? LINES : serviceLines(true, needs.fixture);
 	const control: BoundariesMockControl = {
 		refuseApprove: null,
 		approved: [],
+		holdWriting: false,
+		finishWriting: async (id) => {
+			await needs.writing?.(id, true);
+		},
 		transcript: (id, cut) => {
 			const c = cuts.get(id)?.find((x) => x.id === cut);
 			const origin = c?.text?.[0] ?? 0;
@@ -233,7 +299,7 @@ export function boundariesMock(needs: Needs) {
 						evidence: ['Best guess from the words heard.'],
 						couldBe: ''
 					})),
-					lines: LINES,
+					lines: served,
 					sections,
 					open: (sections.find((s) => !s.approved) ?? sections[0]).id
 				} satisfies Boundaries;
@@ -272,6 +338,7 @@ export function boundariesMock(needs: Needs) {
 				// The job: the text brought up to date with the bounds.
 				merge(c);
 				control.approved.push(`${id}/${c.id}`);
+				if (list.every((x) => x.approved)) await needs.writing?.(id, !control.holdWriting);
 				return answer(list, true);
 			}
 			case 'cut_add': {

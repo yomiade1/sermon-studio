@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vocabulary-undo"
+description = "Enables the vocabulary_undo command without any pre-configured scope."
+commands.allow = ["vocabulary_undo"]
+
+[[permission]]
+identifier = "deny-vocabulary-undo"
+description = "Denies the vocabulary_undo command without any pre-configured scope."
+commands.deny = ["vocabulary_undo"]

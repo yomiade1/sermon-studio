@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cues-act"
+description = "Enables the cues_act command without any pre-configured scope."
+commands.allow = ["cues_act"]
+
+[[permission]]
+identifier = "deny-cues-act"
+description = "Denies the cues_act command without any pre-configured scope."
+commands.deny = ["cues_act"]

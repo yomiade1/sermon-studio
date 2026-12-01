@@ -4,8 +4,8 @@
  * two-and-a-half-hour sermon): names and roles for screen readers, row-level
  * saves of every keystroke, Undo and Redo by kind, find and replace, the
  * spelling check with Add to dictionary, Corrected, As heard and Readable,
- * Earlier versions with the 1.1.1 version, the spoken word and Follow
- * playback, the caret and scroll kept through every operation, a failed
+ * Earlier versions with the 1.1.1 version, every side panel open at once
+ * at wide and narrow widths, the spoken word and Follow playback, the caret and scroll kept through every operation, a failed
  * save, axe in light, dark and forced colours, and keystroke-to-screen time
  * at 1,500 lines (@timing).
  */
@@ -29,6 +29,24 @@ const saved = (page: Page, i: number) =>
 const saves = (page: Page) => page.evaluate(() => window.__ssMock?.transcript.edits ?? []);
 const selection = (page: Page) => page.evaluate(() => window.__ssTranscript?.selection());
 const scrollTop = (page: Page) => page.evaluate(() => window.__ssTranscript?.scrollTop() ?? 0);
+
+/**
+ * The scroll position once it has stopped moving. CodeMirror scrolls a moved
+ * caret into view in its next measure, a frame or more later, so reading at
+ * once can catch the position from before the move.
+ */
+async function settledScrollTop(page: Page): Promise<number> {
+	let last = -1;
+	let now = await scrollTop(page);
+	for (let i = 0; i < 20 && now !== last; i++) {
+		last = now;
+		await page.evaluate(
+			() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+		);
+		now = await scrollTop(page);
+	}
+	return now;
+}
 const announced = (page: Page) => page.locator('.cm-announced').first();
 
 async function caretTo(page: Page, line: number, end = true) {
@@ -139,7 +157,8 @@ test.describe('saving', () => {
 		expect(s.edits.map((e) => e.id)).toEqual([1010, 1011, 1012]);
 		expect(await page.evaluate(() => window.__ssTranscript?.lines())).toBe(LINES);
 		expect(await text(page, 11)).toBe('');
-		// Enter never adds a line.
+		// Enter with words selected never adds a line (at the cursor it splits the line).
+		await page.evaluate(([a]) => window.__ssTranscript?.select(a - 3, a), [from] as const);
 		await page.keyboard.press('Enter');
 		await expect(announced(page)).toHaveText(
 			'Each line stays one line. A line break is not added.'
@@ -179,7 +198,7 @@ test.describe('undo and redo', () => {
 		await expect.poll(() => saved(page, 400)).toBe(`${before} indeed`);
 		await expect(page.getByRole('button', { name: 'Undo typing' })).toBeEnabled();
 		const place = await selection(page);
-		const top = await scrollTop(page);
+		const top = await settledScrollTop(page);
 
 		await page.keyboard.press('Control+z');
 		await expect.poll(() => saved(page, 400)).toBe(before);
@@ -274,7 +293,9 @@ test.describe('spelling', () => {
 		await expect(bar.getByRole('button', { name: 'receive' })).toBeFocused();
 		await bar.getByRole('button', { name: 'Add to dictionary' }).click();
 		await expect(
-			page.getByText('“recieve” was added to Names and words.', { exact: false }).first()
+			page
+				.getByText('“recieve” was added to Added words in Names and words.', { exact: false })
+				.first()
 		).toBeVisible();
 		expect(await page.evaluate(() => window.__ssMock?.transcript.added)).toEqual(['recieve']);
 		await expect(page.getByText('0 spellings to check')).toBeVisible();
@@ -293,7 +314,7 @@ test.describe('views', () => {
 		await page.keyboard.type(' truly');
 		await expect.poll(() => saved(page, 300)).toBe(`${before} truly`);
 		const place = await selection(page);
-		const top = await scrollTop(page);
+		const top = await settledScrollTop(page);
 
 		await page.getByRole('radio', { name: 'As heard' }).click();
 		const heard = page.getByRole('textbox', { name: 'Transcript as heard, read only' });
@@ -320,7 +341,7 @@ test.describe('views', () => {
 		await expect(page.getByText(/^Line (\d+) of 1,500 · (9:5\d|10:00)$/)).toBeVisible();
 		await caretTo(page, 900);
 		const place = await selection(page);
-		const top = await scrollTop(page);
+		const top = await settledScrollTop(page);
 		await page.getByRole('tab', { name: /^Boundaries/ }).click();
 		await expect(page).toHaveURL(/\/workspace\/boundaries/);
 		await page.getByRole('tab', { name: /^Transcript/ }).click();
@@ -401,6 +422,63 @@ test.describe('passages to check', () => {
 	});
 });
 
+test.describe('the side column', () => {
+	const TOOLS = ['Speakers', 'Names and words', 'Lines and timings'];
+
+	async function openAll(page: Page) {
+		await openTranscript(page);
+		for (const name of TOOLS) {
+			const toggle = page.getByRole('button', { name, exact: true });
+			await toggle.click();
+			await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		}
+		const side = page.getByRole('complementary', { name: 'Transcript tools' });
+		// Every open panel, stacked in toolbar order, with Passages to check last.
+		const headings = side.getByRole('heading', { level: 2 });
+		await expect(headings).toHaveText([...TOOLS, 'Passages to check']);
+		return side;
+	}
+
+	/** True when the page scrolls sideways. */
+	const sideways = (page: Page) =>
+		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+
+	test('holds Speakers, Names and words, Lines and timings and Passages to check together', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 900 });
+		const side = await openAll(page);
+		await caretTo(page, 3);
+		await expect(side.getByText('Line 4, from', { exact: false })).toBeVisible();
+		// Beside the transcript, scrolling on its own.
+		const main = await page.locator('.tx .main').boundingBox();
+		const box = await side.boundingBox();
+		expect(box && main && box.x >= main.x + main.width).toBe(true);
+		expect(await sideways(page)).toBe(false);
+		await everyLook(page, 'Speakers, Names and words and Lines and timings beside the transcript');
+		// Each closes on its own; the others stay.
+		await page.getByRole('button', { name: 'Names and words', exact: true }).click();
+		await expect(side.getByRole('heading', { level: 2 })).toHaveText([
+			'Speakers',
+			'Lines and timings',
+			'Passages to check'
+		]);
+	});
+
+	for (const width of [900, 400]) {
+		test(`stacks below the transcript at ${width} pixels wide`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 800 });
+			const side = await openAll(page);
+			const main = await page.locator('.tx .main').boundingBox();
+			const box = await side.boundingBox();
+			expect(box && main && box.y >= main.y + main.height).toBe(true);
+			expect(box && box.width <= width).toBe(true);
+			expect(await sideways(page)).toBe(false);
+			await axe(page, `the side column at ${width} pixels`);
+		});
+	}
+});
+
 test.describe('playing', () => {
 	test('the spoken word is highlighted; times and words play from where they are', async ({
 		page
@@ -438,8 +516,9 @@ test.describe('playing', () => {
 test('@timing keystroke to screen at 1,500 lines', async ({ page }) => {
 	test.setTimeout(60_000);
 	// The mock answers a save in a later task, as the app's core does: a save
-	// is never waited for while the key is handled.
-	await openTranscript(page, '&mockTranscriptDelay=2');
+	// is never waited for while the key is handled. On the Phase 3 gate's
+	// fixture: the same 1,500 lines, in the sermon of a 90-minute service.
+	await openTranscript(page, '&mockTranscriptDelay=2&mockFixture=service90');
 	// A bare text box in the same page gives the method's floor: each keystroke
 	// waits for the next frame, about 16.7 ms apart.
 	await page.evaluate(() => {

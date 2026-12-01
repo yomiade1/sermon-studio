@@ -19,6 +19,31 @@ export const commands = {
 	 */
 	boundariesOpen: (id: string, options?: InvokeOptions) => typedError<Boundaries_Serialize, LibraryError>(__TAURI_INVOKE("boundaries_open", { id }, options)),
 	/**
+	 *  Join, split, add, remove or retime lines, as one undo step.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: refused, with nothing changed, when the change breaks
+	 *  the rules for lines and times.
+	 */
+	cuesAct: (cut: number, action: LineAction, options?: InvokeOptions) => typedError<CuesOutcome_Serialize, LibraryError>(__TAURI_INVOKE("cues_act", { cut, action }, options)),
+	/**
+	 *  Tidy paragraphs, as one undo step. The words never change.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be saved.
+	 */
+	cuesTidy: (cut: number, options?: InvokeOptions) => typedError<CuesOutcome_Serialize, LibraryError>(__TAURI_INVOKE("cues_tidy", { cut }, options)),
+	/**
+	 *  The Lines and timings panel's view of sermon `cut` (`cuts.key`).
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if the sermon cannot be read.
+	 */
+	cuesView: (cut: number, options?: InvokeOptions) => typedError<CuesView, LibraryError>(__TAURI_INVOKE("cues_view", { cut }, options)),
+	/**
 	 *  Adds a section to sermon `id` (1.1.1 Add another section): named
 	 *  `name`, or "Section 2" and so on, over `start_ms`..`end_ms`, or the
 	 *  whole recording.
@@ -238,6 +263,45 @@ export const commands = {
 	 */
 	passagesUndo: (id: string, cut: string, options?: InvokeOptions) => typedError<PassageOutcome_Serialize, PassageError>(__TAURI_INVOKE("passages_undo", { id, cut }, options)),
 	/**
+	 *  Add or rename a speaker; add, change or remove a part; choose the
+	 *  preacher. Saved at once as one undo step.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`SpeakerError::Refused`] when the change cannot be made; nothing
+	 *  changes then.
+	 */
+	speakersChange: (id: string, cut: string, change: SpeakerChange, options?: InvokeOptions) => typedError<SpeakersOutcome_Serialize, SpeakerError>(__TAURI_INVOKE("speakers_change", { id, cut, change }, options)),
+	/**
+	 *  Who is speaking in sermon `cut` of recording `id`.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`SpeakerError`] if the library cannot be read or has no such sermon.
+	 */
+	speakersGet: (id: string, cut: string, options?: InvokeOptions) => typedError<SpeakersView_Serialize, SpeakerError>(__TAURI_INVOKE("speakers_get", { id, cut }, options)),
+	/**
+	 *  Guess who is speaking, with `count` speakers (1 to 12). Replaces every
+	 *  speaker and part as one undo step. Runs on a blocking thread; it can
+	 *  take a while for a long service.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`SpeakerError::Stopped`] when stopped; [`SpeakerError::Refused`] or
+	 *  [`SpeakerError::Unavailable`] when it cannot run.
+	 */
+	speakersGuess: (id: string, cut: string, count: number, options?: InvokeOptions) => typedError<SpeakersOutcome_Serialize, SpeakerError>(__TAURI_INVOKE("speakers_guess", { id, cut, count }, options)),
+	/**  Stops the running guess, if any. Nothing changes. */
+	speakersGuessStop: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("speakers_guess_stop", undefined, options),
+	/**
+	 *  Undo the sermon's latest step.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`SpeakerError::Refused`] when something it would undo changed since.
+	 */
+	speakersUndo: (id: string, cut: string, options?: InvokeOptions) => typedError<SpeakersOutcome_Serialize, SpeakerError>(__TAURI_INVOKE("speakers_undo", { id, cut }, options)),
+	/**
 	 *  The waveform of `project` between `from_ms` and `to_ms`, at about
 	 *  `bin_ms` milliseconds a bin. `None` while the sermon has no waveform yet.
 	 *  At most [`MAX_BINS`] bins come back; ask again from where it stopped.
@@ -336,8 +400,9 @@ export const commands = {
 	 */
 	setupStatus: (options?: InvokeOptions) => typedError<SetupStatus, LibraryError>(__TAURI_INVOKE("setup_status", undefined, options)),
 	/**
-	 *  Add to dictionary: `word` joins this sermon's Church names in Names and
-	 *  words, and the spelling check knows it in every sermon from now on.
+	 *  Add to dictionary: `word` joins Added words, the library's own list in
+	 *  Names and words, and the spelling check knows it in every sermon from
+	 *  now on (owner, 2026-11-30).
 	 * 
 	 *  # Errors
 	 * 
@@ -374,7 +439,9 @@ export const commands = {
 	 */
 	transcriptOpen: (id: string, options?: InvokeOptions) => typedError<TranscriptView_Serialize, LibraryError>(__TAURI_INVOKE("transcript_open", { id }, options)),
 	/**
-	 *  The Readable paragraphs, made from the lines as they are now.
+	 *  The Readable paragraphs, made from the lines as they are now, with each
+	 *  wording suggestion a person used in place and 1.1.1's hand-shaped
+	 *  paragraphs kept until Tidy paragraphs.
 	 * 
 	 *  # Errors
 	 * 
@@ -433,6 +500,18 @@ export const commands = {
 	 */
 	transcriptUndo: (cut: number, options?: InvokeOptions) => typedError<EditOutcome_Serialize, LibraryError>(__TAURI_INVOKE("transcript_undo", { cut }, options)),
 	/**
+	 *  Deletes a version from Earlier versions. The transcript does not
+	 *  change, and [`transcript_version_restore`] brings the version back
+	 *  (Undo). One version 1.1.1 kept is only hidden here: 1.1.1's files and
+	 *  its record of the version are never changed. Returns Earlier versions
+	 *  again.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: no such version, or it could not be saved.
+	 */
+	transcriptVersionDelete: (cut: number, version: string, options?: InvokeOptions) => typedError<VersionItem_Serialize[], LibraryError>(__TAURI_INVOKE("transcript_version_delete", { cut, version }, options)),
+	/**
 	 *  The lines that differ between a version and now, word by word.
 	 * 
 	 *  # Errors
@@ -448,6 +527,16 @@ export const commands = {
 	 *  [`LibraryError`]: no such version, or it could not be saved.
 	 */
 	transcriptVersionGoBack: (cut: number, version: string, options?: InvokeOptions) => typedError<EditOutcome_Serialize, LibraryError>(__TAURI_INVOKE("transcript_version_go_back", { cut, version }, options)),
+	/**
+	 *  Brings back a version deleted from Earlier versions (Undo), as it was.
+	 *  Returns Earlier versions again.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: no such deleted version, or it can no longer be
+	 *  brought back because the history it needs was cleared.
+	 */
+	transcriptVersionRestore: (cut: number, version: string, options?: InvokeOptions) => typedError<VersionItem_Serialize[], LibraryError>(__TAURI_INVOKE("transcript_version_restore", { cut, version }, options)),
 	/**
 	 *  Names the transcript as it is now. Returns Earlier versions again.
 	 * 
@@ -466,6 +555,118 @@ export const commands = {
 	 *  [`LibraryError`] if the sermon cannot be read.
 	 */
 	transcriptVersions: (cut: number, options?: InvokeOptions) => typedError<VersionItem_Serialize[], LibraryError>(__TAURI_INVOKE("transcript_versions", { cut }, options)),
+	/**
+	 *  Add common Bible names.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if they could not be saved.
+	 */
+	vocabularyAddBibleNames: (cut: number, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_add_bible_names", { cut }, options)),
+	/**
+	 *  Adds a word or name to a list.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: the word is empty or too long, the list is full, or it
+	 *  could not be saved.
+	 */
+	vocabularyAddTerm: (cut: number, list: WordListKind, term: string, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_add_term", { cut, list, term }, options)),
+	/**
+	 *  Apply approved corrections.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: corrections are only suggested, a line changed
+	 *  meanwhile, or it could not be saved.
+	 */
+	vocabularyApply: (cut: number, options?: InvokeOptions) => typedError<CorrectionsOutcome_Serialize, LibraryError>(__TAURI_INVOKE("vocabulary_apply", { cut }, options)),
+	/**
+	 *  Export this list: the person chooses where. Returns the file's name, or
+	 *  `None` when they cancelled.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: the place is refused, or the file could not be saved.
+	 */
+	vocabularyExport: (cut: number, options?: InvokeOptions) => typedError<string | null, LibraryError>(__TAURI_INVOKE("vocabulary_export", { cut }, options)),
+	/**
+	 *  Names and words for the sermon whose section `cut` is open.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be read.
+	 */
+	vocabularyGet: (cut: number, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_get", { cut }, options)),
+	/**
+	 *  Import a list: the person chooses a file; it replaces this sermon's
+	 *  Names and words. `None` when they cancelled.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: the file is too large, not a list, or could not be
+	 *  read or saved.
+	 */
+	vocabularyImport: (cut: number, options?: InvokeOptions) => typedError<ImportedList | null, LibraryError>(__TAURI_INVOKE("vocabulary_import", { cut }, options)),
+	/**
+	 *  Show what would change. With `approvedOnly`, what Apply approved
+	 *  corrections would do.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be read.
+	 */
+	vocabularyPreview: (cut: number, approvedOnly: boolean, options?: InvokeOptions) => typedError<CorrectionPreview[], LibraryError>(__TAURI_INVOKE("vocabulary_preview", { cut, approvedOnly }, options)),
+	/**
+	 *  Removes a correction.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be saved.
+	 */
+	vocabularyRemoveCorrection: (cut: number, id: string, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_remove_correction", { cut, id }, options)),
+	/**
+	 *  Takes a word or name out of a list.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be saved.
+	 */
+	vocabularyRemoveTerm: (cut: number, list: WordListKind, term: string, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_remove_term", { cut, list, term }, options)),
+	/**
+	 *  Adds or changes a correction.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: the words are empty or too long, or it could not be
+	 *  saved.
+	 */
+	vocabularySetCorrection: (cut: number, correction: CorrectionView, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_set_correction", { cut, correction }, options)),
+	/**
+	 *  Switches the speech-model hint, or sets the corrections policy.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`] if it could not be saved.
+	 */
+	vocabularySetOptions: (cut: number, hints: boolean | null, policy: CorrectionPolicy | null, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_set_options", { cut, hints, policy }, options)),
+	/**
+	 *  Undo last corrections.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: later changes are on top, there are none, or it could
+	 *  not be saved.
+	 */
+	vocabularyUndo: (cut: number, options?: InvokeOptions) => typedError<CorrectionsOutcome_Serialize, LibraryError>(__TAURI_INVOKE("vocabulary_undo", { cut }, options)),
+	/**
+	 *  Undo an import: what the sermon had before comes back.
+	 * 
+	 *  # Errors
+	 * 
+	 *  [`LibraryError`]: there is no import to undo, or it could not be saved.
+	 */
+	vocabularyUndoImport: (cut: number, options?: InvokeOptions) => typedError<VocabularyView, LibraryError>(__TAURI_INVOKE("vocabulary_undo_import", { cut }, options)),
 	/**
 	 *  The workspace's layout as it was left.
 	 * 
@@ -631,6 +832,94 @@ export type CheckedFile =
 /**  `waveform_peaks.npy`, the picture of the sound. */
 "waveform";
 
+/**  Only suggest corrections, or let the person apply the approved ones. */
+export type CorrectionPolicy = "suggest" | "approved";
+
+/**  What one correction would change. */
+export type CorrectionPreview = {
+	correction: CorrectionView,
+	lines: LineChangeView[],
+};
+
+/**  A correction: a row of the corrections table. */
+export type CorrectionView = {
+	/**  Empty for a new correction; the core gives it an id. */
+	id: string,
+	find: string,
+	/**  "Replace with". */
+	replace: string,
+	approved: boolean,
+	/**  Match capitals. */
+	matchCase: boolean,
+	/**  Whole words only. */
+	wholeWord: boolean,
+};
+
+/**  What Apply approved corrections or Undo last corrections did. */
+export type CorrectionsOutcome = CorrectionsOutcome_Serialize | CorrectionsOutcome_Deserialize;
+
+/**  What Apply approved corrections or Undo last corrections did. */
+export type CorrectionsOutcome_Deserialize = {
+	/**  The lines that changed, and the undo history. */
+	outcome: EditOutcome_Deserialize,
+	view: VocabularyView,
+};
+
+/**  What Apply approved corrections or Undo last corrections did. */
+export type CorrectionsOutcome_Serialize = {
+	/**  The lines that changed, and the undo history. */
+	outcome: EditOutcome_Serialize,
+	view: VocabularyView,
+};
+
+/**  What a change did. */
+export type CuesOutcome = CuesOutcome_Serialize | CuesOutcome_Deserialize;
+
+/**  What a change did. */
+export type CuesOutcome_Deserialize = {
+	/**  What happened, in words, for the screen reader and the toast. */
+	message: string,
+	/**
+	 *  The line to put the caret on afterwards (the joined, split, added or
+	 *  retimed line), if any.
+	 */
+	line?: number | null,
+	history: History_Deserialize,
+	view: CuesView,
+};
+
+/**  What a change did. */
+export type CuesOutcome_Serialize = {
+	/**  What happened, in words, for the screen reader and the toast. */
+	message: string,
+	/**
+	 *  The line to put the caret on afterwards (the joined, split, added or
+	 *  retimed line), if any.
+	 */
+	line: number | null,
+	history: History_Serialize,
+	view: CuesView,
+};
+
+/**  What the Lines and timings panel needs. */
+export type CuesView = {
+	/**
+	 *  How long the sermon's text is, in milliseconds: line times run from
+	 *  0 to this.
+	 */
+	length: number,
+	/**
+	 *  The Readable paragraphs were shaped by hand in 1.1.1, so Tidy
+	 *  paragraphs would change them.
+	 */
+	canTidy: boolean,
+	/**
+	 *  Wording suggestions used in the Readable text: only in a sermon
+	 *  brought from 1.1.1, which made them.
+	 */
+	suggestionsUsed: number,
+};
+
 /**  One of the recording details. */
 export type DetailField = "title" | "church" | "preacher" | "serviceDate" | "passage" | "series" | "topics";
 
@@ -783,6 +1072,14 @@ export type HeardCue = {
 	/**  What it suggests: "Sermon start", "Closing prayer". */
 	label: string,
 	/**  The words, without the white space around them. */
+	text: string,
+};
+
+/**  A word heard in the service, with its times as recognition heard it. */
+export type HeardWord = {
+	startMs: number,
+	endMs: number,
+	/**  The word, without the white space around it. */
 	text: string,
 };
 
@@ -997,6 +1294,13 @@ export type ImportState =
 "missing" | 
 /**  Something else stopped the check; the message says what. */
 "problem";
+
+/**  What Import a list did. */
+export type ImportedList = {
+	/**  The file's name. */
+	fileName: string,
+	view: VocabularyView,
+};
 
 /**
  *  Something went wrong in the interface. Only the kind of error and where
@@ -1337,6 +1641,38 @@ export type LibraryUpdate = {
 	sequence: number,
 };
 
+/**  A change of the lines. */
+export type LineAction = 
+/**  Join two or more lines next to each other, by id. */
+{ kind: "join"; lines: number[] } | 
+/**
+ *  Split a line in two at `at`, a place in the line as shown, in
+ *  UTF-16 code units (as the editor counts).
+ */
+{ kind: "split"; line: number; at: number } | 
+/**
+ *  Add a line with its words and times (milliseconds from the
+ *  sermon's start).
+ */
+{ kind: "add"; startMs: number; endMs: number; text: string } | 
+/**  Remove lines, by id. They are hidden, and Undo brings them back. */
+{ kind: "remove"; lines: number[] } | 
+/**  New times for a line. */
+{ kind: "retime"; line: number; startMs: number; endMs: number };
+
+/**
+ *  A line a correction would change, as shown (no white space at the
+ *  ends).
+ */
+export type LineChangeView = {
+	id: number,
+	/**  The line's time, "12:34", and in words. */
+	time: string,
+	spokenTime: string,
+	before: string,
+	after: string,
+};
+
 /**  A line that differs between a version and now. */
 export type LineDiffView = {
 	id: number,
@@ -1510,6 +1846,20 @@ export type PartStatus = {
 	readiness: Readiness,
 	/**  In words for a volunteer. */
 	words: string,
+};
+
+/**  One timed part, in milliseconds from the start of the service. */
+export type PartView = {
+	/**  The part's identity; it never changes. */
+	id: number,
+	startMs: number,
+	endMs: number,
+	/**  The speaker's key, or empty for "Not known". */
+	speaker: string,
+	/**  Talking over another part. */
+	overlap: boolean,
+	/**  Checked by a person. */
+	checked: boolean,
 };
 
 /**  One passage to check. */
@@ -1867,6 +2217,11 @@ export type ServiceLine = {
 	startMs: number,
 	endMs: number,
 	text: string,
+	/**
+	 *  Its words with their true times, in order. Empty when the line has
+	 *  none: version 1.1.1 kept no word times.
+	 */
+	words: HeardWord[],
 };
 
 /**  Every setting the interface uses. */
@@ -1922,6 +2277,111 @@ export type Span = {
 	to: number,
 };
 
+/**  What a person changed. */
+export type SpeakerChange = 
+/**  Add a speaker called `name`. */
+{ change: "addSpeaker"; name: string } | 
+/**  Rename speaker `key`. */
+{ change: "renameSpeaker"; key: string; name: string } | 
+/**  Add a 2-second part starting at `start_ms`. */
+{ change: "addPart"; startMs: number } | 
+/**  Change part `id`. */
+{ change: "setPart"; id: number; startMs: number; endMs: number; speaker: string; overlap: boolean; checked: boolean } | 
+/**  Remove part `id`. */
+{ change: "removePart"; id: number } | 
+/**  Choose the preacher (empty: not chosen). */
+{ change: "choosePreacher"; key: string };
+
+/**  Why speakers could not be read, or a change was not made. */
+export type SpeakerError = 
+/**  Another copy of Sermon Studio has this library open. */
+{ kind: "inUse" } | 
+/**  The library or the audio could not be read, or the change not saved. */
+{ kind: "unavailable"; message: string } | 
+/**  The change was refused, and nothing changed. The message says why. */
+{ kind: "refused"; message: string } | 
+/**  The guess was stopped; nothing changed. */
+{ kind: "stopped" };
+
+/**  One person speaking in the recording. */
+export type SpeakerView = {
+	/**  `speaker_1`: what parts name. */
+	key: string,
+	name: string,
+	/**  How many parts are theirs. */
+	parts: number,
+};
+
+/**  The speakers after a change, and what happened, in words. */
+export type SpeakersOutcome = SpeakersOutcome_Serialize | SpeakersOutcome_Deserialize;
+
+/**  The speakers after a change, and what happened, in words. */
+export type SpeakersOutcome_Deserialize = {
+	view: SpeakersView_Deserialize,
+	/**  "Speaker added.", for the live region. */
+	message: string,
+	/**
+	 *  The part or speaker the change made or touched, to move focus to:
+	 *  a part's id as text, or a speaker's key.
+	 */
+	focus?: string | null,
+};
+
+/**  The speakers after a change, and what happened, in words. */
+export type SpeakersOutcome_Serialize = {
+	view: SpeakersView_Serialize,
+	/**  "Speaker added.", for the live region. */
+	message: string,
+	/**
+	 *  The part or speaker the change made or touched, to move focus to:
+	 *  a part's id as text, or a speaker's key.
+	 */
+	focus: string | null,
+};
+
+/**  The speakers of one recording, as the panel beside a sermon shows them. */
+export type SpeakersView = SpeakersView_Serialize | SpeakersView_Deserialize;
+
+/**  The speakers of one recording, as the panel beside a sermon shows them. */
+export type SpeakersView_Deserialize = {
+	speakers: SpeakerView[],
+	/**  In time order. */
+	parts: PartView[],
+	/**  The preacher's key, or empty when not chosen. */
+	preacher: string,
+	/**  The recording's length, when known. */
+	durationMs?: number | null,
+	/**  Where this sermon starts and ends in the service. */
+	sermonStartMs: number,
+	sermonEndMs: number,
+	/**  Whether the parts came from a guess. */
+	guessed: boolean,
+	/**  "24 parts, 3 checked", or "No parts yet". */
+	summary: string,
+	/**  What Undo would undo ("Undo speaker change"), if anything. */
+	undo?: string | null,
+};
+
+/**  The speakers of one recording, as the panel beside a sermon shows them. */
+export type SpeakersView_Serialize = {
+	speakers: SpeakerView[],
+	/**  In time order. */
+	parts: PartView[],
+	/**  The preacher's key, or empty when not chosen. */
+	preacher: string,
+	/**  The recording's length, when known. */
+	durationMs: number | null,
+	/**  Where this sermon starts and ends in the service. */
+	sermonStartMs: number,
+	sermonEndMs: number,
+	/**  Whether the parts came from a guess. */
+	guessed: boolean,
+	/**  "24 parts, 3 checked", or "No parts yet". */
+	summary: string,
+	/**  What Undo would undo ("Undo speaker change"), if anything. */
+	undo: string | null,
+};
+
 /**  Speed or accuracy, as in the recognition settings. */
 export type Speed = "faster" | "balanced" | "mostAccurate";
 
@@ -1945,7 +2405,15 @@ export type StepKey = "prepareAudio" | "analyseService" | "boundaries" | "transc
 /**  What kind of edit Undo or Redo would reverse or make again. */
 export type StepKind = "typing" | "edit" | "replace" | "goBack" | 
 /**  Keep, Change or Use the suggestion in Passages to check ("Undo checking"). */
-"review";
+"review" | 
+/**  A change in Speakers ("Undo speaker change"). */
+"speakers" | 
+/**  Apply approved corrections in Names and words ("Undo corrections"). */
+"corrections" | 
+/**  Edit lines and timings: join, split, add, remove or retime lines. */
+"lines" | 
+/**  Tidy paragraphs. */
+"tidy";
 
 /**  Where a step is. */
 export type StepState = "done" | 
@@ -2066,8 +2534,8 @@ export type VersionItem_Deserialize = {
 	/**  When it was saved, in milliseconds since 1970, if known. */
 	savedAt?: number | null,
 	/**
-	 *  Kept by version 1.1.1: it can be compared and gone back to, not
-	 *  removed.
+	 *  Kept by version 1.1.1: it can be compared and gone back to;
+	 *  deleting it only hides it here, and 1.1.1's files are never changed.
 	 */
 	old: boolean,
 };
@@ -2083,11 +2551,46 @@ export type VersionItem_Serialize = {
 	/**  When it was saved, in milliseconds since 1970, if known. */
 	savedAt: number | null,
 	/**
-	 *  Kept by version 1.1.1: it can be compared and gone back to, not
-	 *  removed.
+	 *  Kept by version 1.1.1: it can be compared and gone back to;
+	 *  deleting it only hides it here, and 1.1.1's files are never changed.
 	 */
 	old: boolean,
 };
+
+/**  Names and words for the sermon open in the Transcript page. */
+export type VocabularyView = {
+	/**  Church names, Preachers, Bible names, Church words, Added words. */
+	lists: WordList[],
+	/**  Help the speech model recognise these words next time. */
+	hints: boolean,
+	policy: CorrectionPolicy,
+	corrections: CorrectionView[],
+	/**  How many approved corrections would change a line now. */
+	ready: number,
+	/**  Undo last corrections would do something now. */
+	canUndo: boolean,
+};
+
+/**  One word list and its terms. */
+export type WordList = {
+	kind: WordListKind,
+	/**  Its name, as 1.1.1's help centre names it. */
+	name: string,
+	terms: string[],
+};
+
+/**  A word list. */
+export type WordListKind = 
+/**  Church names (1.1.1 `church_terms`). */
+"church" | 
+/**  Preachers (`preacher_terms`). */
+"preachers" | 
+/**  Bible names (`biblical_terms`). */
+"bible" | 
+/**  Church words (`theological_terms`): the other words. */
+"other" | 
+/**  Added words: Add to dictionary's list, for every sermon. */
+"added";
 
 /**  A word of a line, with its time when it matches a word heard. */
 export type WordView = WordView_Serialize | WordView_Deserialize;
@@ -2143,6 +2646,12 @@ export type WorkspaceView_Deserialize = {
 	 *  has been analysed: the workspace then shows the processing state.
 	 */
 	next?: Page | null,
+	/**
+	 *  Every section's boundaries are approved and its transcript is
+	 *  still being written: the Transcript step opens, and shows the
+	 *  transcript so far until the words are ready.
+	 */
+	writing: boolean,
 };
 
 /**  A sermon, as the workspace shows it. */
@@ -2157,6 +2666,12 @@ export type WorkspaceView_Serialize = {
 	 *  has been analysed: the workspace then shows the processing state.
 	 */
 	next: Page | null,
+	/**
+	 *  Every section's boundaries are approved and its transcript is
+	 *  still being written: the Transcript step opens, and shows the
+	 *  transcript so far until the words are ready.
+	 */
+	writing: boolean,
 };
 
 /* Tauri Specta runtime */

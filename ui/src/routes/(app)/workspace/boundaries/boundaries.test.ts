@@ -79,14 +79,34 @@ describe('times', () => {
 
 describe('words near a boundary', () => {
 	const lines = [
-		{ startMs: 0, endMs: 4000, text: 'one two three four' },
-		{ startMs: 10_000, endMs: 12_000, text: 'five six' },
-		{ startMs: 100_000, endMs: 101_000, text: 'far away' }
+		{ startMs: 0, endMs: 4000, text: 'one two three four', words: [] },
+		{ startMs: 10_000, endMs: 12_000, text: 'five six', words: [] },
+		{ startMs: 100_000, endMs: 101_000, text: 'far away', words: [] }
 	];
-	it('spreads words across their line and splits them at the boundary', () => {
+	it('without word times (1.1.1), spreads words across their line, as a guess', () => {
 		const near = wordsNear(lines, 10_500);
 		expect(near.before.map((w) => w.text)).toEqual(['one', 'two', 'three', 'four', 'five']);
-		expect(near.after.map((w) => [w.text, w.timeMs])).toEqual([['six', 11_000]]);
+		expect(near.after.map((w) => [w.text, w.timeMs, w.endMs])).toEqual([['six', 11_000, 12_000]]);
+		expect(near.exact).toBe(false);
+	});
+	it('uses the true word times where recognition kept them', () => {
+		const timed = [
+			{
+				startMs: 10_000,
+				endMs: 12_000,
+				text: 'five six',
+				words: [
+					{ startMs: 10_100, endMs: 10_300, text: 'five' },
+					{ startMs: 11_600, endMs: 11_900, text: 'six' }
+				]
+			}
+		];
+		const near = wordsNear(timed, 10_500);
+		expect(near.before.map((w) => [w.text, w.timeMs, w.endMs])).toEqual([['five', 10_100, 10_300]]);
+		expect(near.after.map((w) => [w.text, w.timeMs, w.endMs])).toEqual([['six', 11_600, 11_900]]);
+		expect(near.exact).toBe(true);
+		// Mixed: one line with times, one without, is a guess.
+		expect(wordsNear([lines[0], ...timed], 10_500).exact).toBe(false);
 	});
 	it('says what was heard just outside the section', () => {
 		expect(edgeHints(lines, 10_000, 50_000)).toEqual({
@@ -148,10 +168,27 @@ describe('BoundariesState', () => {
 		const state = new BoundariesState(s);
 		await state.load('s1');
 		expect(await state.approve()).toBe(false);
+		expect(state.allApproved).toBe(false);
 		expect(state.said).toEqual({ tone: 'problem', text: 'This recording is being processed.' });
 		expect(await state.approve()).toBe(true);
 		expect(state.said?.tone).toBe('done');
 		expect(state.current?.approved).toBe(true);
+		// The only section: the page goes on to Transcript.
+		expect(state.allApproved).toBe(true);
+	});
+
+	it('with another section to check, approving shows it next and stays', async () => {
+		const two = [section(), section({ id: 'cut_2', name: 'Section 2' })];
+		const s = source(two);
+		s.cutApprove.mockReturnValueOnce(change(true, [section({ approved: true }), two[1]]));
+		const state = new BoundariesState(s);
+		await state.load('s1');
+		expect(await state.approve()).toBe(true);
+		expect(state.allApproved).toBe(false);
+		expect(state.current?.id).toBe('cut_2');
+		expect(state.said?.text).toBe(
+			'Main Sermon is approved. Its transcript is being written. Now check Section 2.'
+		);
 	});
 
 	it('a refused move goes back to what the core has', async () => {
@@ -206,7 +243,7 @@ describe('components', () => {
 			startMs: 60_000,
 			endMs: 540_000,
 			durationMs: 600_000,
-			lines: [{ startMs: 58_000, endMs: 62_000, text: 'turn to Ruth' }],
+			lines: [{ startMs: 58_000, endMs: 62_000, text: 'turn to Ruth', words: [] }],
 			loadPeaks: () => Promise.resolve(null),
 			hint: 'Just before: “x”',
 			onmove,
@@ -223,10 +260,49 @@ describe('components', () => {
 		await user.type(box, 'soon{Enter}');
 		expect(box.getAttribute('aria-invalid')).toBe('true');
 		const words = screen.getByRole('group', { name: 'Words heard around the start' });
-		await user.click(within(words).getByRole('button', { name: /^Ruth/ }));
+		await user.click(within(words).getByRole('button', { name: /^Ruth, at about/ }));
 		expect(onmove).toHaveBeenLastCalledWith(60_667);
+		expect(onlisten).toHaveBeenLastCalledWith(60_667, 62_000);
+		expect(screen.getByText(/these times are a guess/)).toBeTruthy();
 		await user.click(screen.getByRole('button', { name: 'Play 10 seconds before the start' }));
 		expect(onlisten).toHaveBeenCalledWith(50_000, 60_000);
+		await expectNoAxeViolations();
+	});
+
+	it('a close-up with true word times plays exactly the word chosen', async () => {
+		const onmove = vi.fn();
+		const onlisten = vi.fn();
+		render(CloseUp, {
+			edge: 'end',
+			startMs: 0,
+			endMs: 60_000,
+			durationMs: 600_000,
+			lines: [
+				{
+					startMs: 58_000,
+					endMs: 62_000,
+					text: 'turn to Ruth',
+					words: [
+						{ startMs: 58_200, endMs: 58_500, text: 'turn' },
+						{ startMs: 58_600, endMs: 58_700, text: 'to' },
+						{ startMs: 61_100, endMs: 61_800, text: 'Ruth' }
+					]
+				}
+			],
+			loadPeaks: () => Promise.resolve(null),
+			hint: 'Just after: “x”',
+			onmove,
+			onlisten
+		});
+		const words = screen.getByRole('group', { name: 'Words heard around the end' });
+		within(words)
+			.getByRole('button', { name: /^Ruth, at .*hear the word$/ })
+			.focus();
+		await userEvent.setup().keyboard('{Enter}');
+		expect(onmove).toHaveBeenLastCalledWith(61_100);
+		expect(onlisten).toHaveBeenLastCalledWith(61_100, 61_800);
+		expect(screen.queryByText(/guess/)).toBeNull();
+		expect(screen.getByText(/You hear the word as you select it\./)).toBeTruthy();
 		await expectNoAxeViolations();
 	});
 
@@ -237,7 +313,8 @@ describe('components', () => {
 			lines: [0, 1, 2, 3].map((i) => ({
 				startMs: i * 8000,
 				endMs: i * 8000 + 7000,
-				text: `L${i}`
+				text: `L${i}`,
+				words: []
 			})),
 			onuse,
 			onlisten

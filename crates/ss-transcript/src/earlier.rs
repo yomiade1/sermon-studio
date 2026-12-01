@@ -31,6 +31,18 @@ pub enum OldVersionKind {
     Readable,
 }
 
+impl OldVersionKind {
+    /// How the store names it when a person deletes it here: its position,
+    /// or `readable`.
+    #[must_use]
+    pub fn key(self) -> String {
+        match self {
+            Self::Named(n) => n.to_string(),
+            Self::Readable => "readable".to_owned(),
+        }
+    }
+}
+
 /// A version 1.1.1 kept.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OldVersion {
@@ -76,12 +88,50 @@ impl Editor {
     }
 
     /// The versions 1.1.1 kept for this sermon, oldest first, then its
-    /// hand-shaped Readable text.
+    /// hand-shaped Readable text; not those a person deleted here.
     ///
     /// # Errors
     ///
     /// Store errors.
     pub fn old_versions(&self) -> Result<Vec<OldVersion>, TranscriptError> {
+        let hidden = self.reader.hidden_old_versions(self.cut)?;
+        Ok(self
+            .all_old_versions()?
+            .into_iter()
+            .filter(|v| !hidden.contains(&v.kind.key()))
+            .collect())
+    }
+
+    /// Deletes one of the versions 1.1.1 kept, or brings it back
+    /// (`hidden` false). It is only hidden here: 1.1.1's record of it is
+    /// never changed.
+    ///
+    /// # Errors
+    ///
+    /// [`TranscriptError::NoSuchVersion`] if 1.1.1 kept no such version;
+    /// store errors.
+    pub fn hide_old_version(
+        &mut self,
+        store: &Store,
+        kind: OldVersionKind,
+        hidden: bool,
+    ) -> Result<(), TranscriptError> {
+        if !self.all_old_versions()?.iter().any(|v| v.kind == kind) {
+            return Err(TranscriptError::NoSuchVersion);
+        }
+        store.apply(
+            vec![ss_store::Change::SetOldVersionHidden {
+                cut: self.cut,
+                version: kind.key(),
+                hidden,
+            }],
+            ss_store::Durability::Normal,
+        )?;
+        Ok(())
+    }
+
+    /// Every version 1.1.1 kept, hidden or not.
+    fn all_old_versions(&self) -> Result<Vec<OldVersion>, TranscriptError> {
         let Some(state) = self.legacy_state()? else {
             return Ok(Vec::new());
         };
@@ -112,7 +162,8 @@ impl Editor {
         Ok(out)
     }
 
-    /// Every line as the 1.1.1 version has it, in order.
+    /// Every line as the 1.1.1 version has it, in order (lines removed
+    /// since are as they are now).
     ///
     /// # Errors
     ///
@@ -156,19 +207,20 @@ impl Editor {
                             && end.is_some_and(|e| (e.as_millis() - c.end.as_millis()).abs() <= 1)
                     });
                 if lined_up {
-                    return Ok(now
-                        .into_iter()
-                        .zip(segments)
-                        .map(|((id, line), (_, _, text))| {
-                            (
-                                id,
-                                LineState {
-                                    text: text.to_owned(),
-                                    ..line
-                                },
-                            )
-                        })
-                        .collect());
+                    return Ok(self.with_removed(
+                        now.into_iter()
+                            .zip(segments)
+                            .map(|((id, line), (_, _, text))| {
+                                (
+                                    id,
+                                    LineState {
+                                        text: text.to_owned(),
+                                        ..line
+                                    },
+                                )
+                            })
+                            .collect(),
+                    ));
                 }
                 segments
                     .iter()
@@ -184,7 +236,7 @@ impl Editor {
                 lines[position].1.text = edit.after;
             }
         }
-        Ok(lines)
+        Ok(self.with_removed(lines))
     }
 
     /// The lines that differ between a 1.1.1 version and now.

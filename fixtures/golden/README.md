@@ -116,6 +116,8 @@ The four recordings give only three proposals between them, so `common/text_anal
 
 `common/python_text_classes.json` records which characters Python 3.11's `re` counts as `\w`, `\d` and `\s` (Unicode 14.0) and which non-ASCII characters IGNORECASE matches to an ASCII letter. The Rust port maps text to those classes before matching and checks its tables against this file.
 
+`common/speakers_cases.json` records what 1.1.1's `core/speakers.py` `diarize` guesses for synthetic recordings built by `speakers_cases.py` from integer recipes (square and sawtooth waves, smoothed noise from a fixed generator, silence) and the legacy test's two tones: the speakers found, every part's exact times and speaker, and the method, or the refusal. The Rust test rebuilds each recording sample for sample.
+
 ## Determinism and normalised values
 
 Run twice, the script gives identical files. That needs these fixes, all applied without changing the legacy code:
@@ -165,6 +167,7 @@ Found while capturing. These are 1.1.1 behaviour, kept as is in the goldens:
 | `common/canonical_json_cases.json` | Canonical JSON and fingerprint cases: key order, non-ASCII, integral floats, big ints, errors. |
 | `common/fileutil_cases.json` | safe_name (with max lengths), job_folder_name, is_supported and unique_folder cases. |
 | `common/python_text_classes.json` | Which characters Python 3.11's re treats as \w, \d and \s, and which match an ASCII letter ignoring case. |
+| `common/speakers_cases.json` | speakers.diarize over synthetic recordings: speakers, every part's exact times and speaker, method; refusals (speakers_cases.py). |
 | `common/text_analysis_cases.json` | find_references, find_cues, propose and analyze over synthetic lines and services (text_analysis_cases.py). |
 | `common/timeutil_cases.json` | to_seconds, parse_time, timestamp, srt_timestamp, human_duration and clock: inputs, outputs, errors. |
 | `fingerprints.json` | Canonical-JSON SHA-256 (core/checkpoints.py fingerprint) of every other JSON file here, as parsed by Python. |

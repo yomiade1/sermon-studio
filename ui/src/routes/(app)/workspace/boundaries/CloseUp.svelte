@@ -8,7 +8,9 @@
     click to move it there (a pointer convenience, as in 1.1.1; the field,
     the buttons and the words do the same by keyboard);
   - the words heard around it, each a button that moves the boundary to
-    where that word seems to start;
+    where that word starts and plays exactly that word. The times are
+    recognition's own; a service version 1.1.1 recognised kept none, so
+    there they are spread evenly across each line and called a guess;
   - what was said just outside the section.
 
   The page owns the times; this asks it to move them (`onmove`).
@@ -18,7 +20,7 @@
 	import { clock, type PeakLoader } from '#lib/waveform/index.js';
 	import type { ServiceLine } from '#lib/bindings.js';
 	import { fieldTime, readTime } from './time';
-	import { wordsNear } from './words';
+	import { wordsNear, type NearWord } from './words';
 
 	interface Props {
 		edge: 'start' | 'end';
@@ -85,6 +87,19 @@
 	}
 
 	const near = $derived(wordsNear(lines, at));
+
+	function wordName(w: NearWord): string {
+		const time = clock(w.timeMs, true);
+		return w.exact
+			? `${w.text}, at ${time}: move the ${lower} here and hear the word`
+			: `${w.text}, at about ${time}: move the ${lower} here and hear it`;
+	}
+
+	/** Moves the boundary to where the word starts, and plays exactly that word. */
+	function pickWord(w: NearWord) {
+		onmove(w.timeMs);
+		if (w.endMs > w.timeMs) onlisten(w.timeMs, w.endMs);
+	}
 
 	// ---- The sound around it ---------------------------------------------
 
@@ -264,8 +279,8 @@
 				<button
 					type="button"
 					class:out={edge === 'start'}
-					aria-label="{w.text}, at {clock(w.timeMs, true)}: move the {lower} here"
-					onclick={() => onmove(w.timeMs)}
+					aria-label={wordName(w)}
+					onclick={() => pickWord(w)}
 				>
 					{w.text}
 				</button>
@@ -275,16 +290,20 @@
 				<button
 					type="button"
 					class:out={edge === 'end'}
-					aria-label="{w.text}, at {clock(w.timeMs, true)}: move the {lower} here"
-					onclick={() => onmove(w.timeMs)}
+					aria-label={wordName(w)}
+					onclick={() => pickWord(w)}
 				>
 					{w.text}
 				</button>
 			{/each}
 		</div>
 		<p class="hint">
-			Select a word to move the {lower} to where it seems to start. Word times are a guess, so listen
-			to check.
+			{#if near.exact}
+				Select a word to move the {lower} to where it starts. You hear the word as you select it.
+			{:else}
+				Select a word to move the {lower} to where it seems to start. Version 1.1.1 kept no word times,
+				so these times are a guess. Listen to check.
+			{/if}
 		</p>
 	{:else}
 		<p class="hint">No words were heard within 40 seconds of the {lower}.</p>

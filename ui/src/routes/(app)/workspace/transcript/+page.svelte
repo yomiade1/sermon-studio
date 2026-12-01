@@ -19,7 +19,10 @@
     session.
 
   `&at=12:34` (a line a search found) opens at that line. The side column is
-  shared: Earlier versions here; P3-06's Passages to check mounts beside it.
+  shared: Earlier versions here; P3-06's Passages to check, P3-07's Speakers,
+  P3-08's Names and words (from the toolbar or the command palette) and
+  P3-09's Lines and timings (`#lib/cues`) mount beside it, stacked in toolbar
+  order with Passages to check last. Enter splits the line at the cursor.
 -->
 <script module lang="ts">
 	/** Where the person was in each sermon, for coming back in this session. */
@@ -66,6 +69,16 @@
 	import { toast } from '#lib/components/toasts.svelte.js';
 	import type { SegmentOption } from '#lib/components/types.js';
 	import { PassagesPanel, passages } from '#lib/passages/index.js';
+	import { SpeakersPanel, speakers } from '#lib/speakers/index.js';
+	import { VocabularyPanel, vocabulary, vocabularyRequests } from '#lib/vocabulary/index.js';
+	import {
+		LinesPanel,
+		cues,
+		targetOf,
+		type CuesOutcome,
+		type LineAction,
+		type LineTarget
+	} from '#lib/cues/index.js';
 	import { player } from '#lib/player/index.js';
 	import { commands } from '#lib/shell/bridge.js';
 	import { describeError } from '#lib/shell/library.svelte.js';
@@ -94,7 +107,7 @@
 		plural,
 		stepLabel
 	} from '#lib/transcript/model.js';
-	import { workspace, workspaceHref } from '#lib/workspace/workspace.svelte.js';
+	import { focusHeading, workspace, workspaceHref } from '#lib/workspace/workspace.svelte.js';
 	import '#lib/transcript/test-hooks.js';
 
 	const id = $derived(page.url.searchParams.get('id') ?? '');
@@ -153,6 +166,14 @@
 	let readPlaying = $state(-1);
 	let versionsOpen = $state(false);
 	let passagesOpen = $state(true);
+	let speakersOpen = $state(false);
+	// Names and words (P3-08): opened from the toolbar or the command palette.
+	let namesOpen = $state(false);
+	let namesFocus = $state(false);
+	let linesOpen = $state(false);
+	let lineTarget: LineTarget | null = $state.raw(null);
+	// The side column shows when any of its panels is open; they stack in it.
+	let sideOpen = $derived(versionsOpen || passagesOpen || speakersOpen || namesOpen || linesOpen);
 	let versions: VersionItem[] | null = $state.raw(null);
 	let compared: { id: string; lines: LineDiffView[] | null } | null = $state.raw(null);
 	let versionProblem: string | null = $state(null);
@@ -274,7 +295,8 @@
 				onPlay: playFrom,
 				onFind: () => void openFind(),
 				onSpellingNext: (dir) => void nextSpelling(dir),
-				onSelection: (state) => selectionMoved(state)
+				onSelection: (state) => selectionMoved(state),
+				onSplit: (line, at) => void splitAt(line, at)
 			}
 		});
 		const view = new EditorView({
@@ -440,8 +462,12 @@
 		applyUpdates(result.data.lines, true);
 		paragraphs = null;
 		if (mode === 'readable') void loadReadable();
-		// Undoing a check changes Passages to check too.
+		// Undoing a check changes Passages to check too; lines may come or go.
 		if (kind === 'review' && passagesOpen) void passages.load(id, data.cutId);
+		if (kind === 'speakers' && speakersOpen) void speakers.load(id, data.cutId);
+		if (kind === 'corrections' && namesOpen) void vocabulary.load(data.cut);
+		if (kind === 'lines') await load(id, true);
+		if ((kind === 'lines' || kind === 'tidy') && linesOpen && data) void cues.load(data.cut);
 		const label = stepLabel(redo ? 'Redo' : 'Undo', kind).replace(/^(Undo|Redo) /, '');
 		say(
 			`${redo ? 'Redone' : 'Undone'}: ${label}. ${plural(result.data.lines.length, 'line')} changed.`
@@ -476,6 +502,16 @@
 		if (!first && view) void refreshFromCore();
 	});
 
+	// Speakers' changes are steps on the same history.
+	let speakersSeen: unknown = null;
+	$effect(() => {
+		const view = speakers.view;
+		if (view === speakersSeen) return;
+		const first = speakersSeen === null;
+		speakersSeen = view;
+		if (!first && view) void refreshFromCore();
+	});
+
 	function showPassageLine(line: number) {
 		if (mode !== 'corrected') void setMode('corrected');
 		if (!corrected || line < 0 || line >= corrected.view.state.doc.lines) return;
@@ -489,6 +525,36 @@
 	function listenPassage(startMs: number, endMs: number) {
 		if (!data) return;
 		void player.playRange((data.offset + startMs) / 1000, (data.offset + endMs) / 1000);
+	}
+
+	// -------------------------------------------------------------------------
+	// Lines and timings
+	// -------------------------------------------------------------------------
+
+	/** A change of the lines was saved: read them again, and put the cursor on the changed line. */
+	async function linesChanged(outcome: CuesOutcome, action: LineAction | 'tidy' | 'enter') {
+		history = outcome.history;
+		paragraphs = null;
+		if (mode === 'readable') void loadReadable();
+		if (passagesOpen && data) void passages.load(id, data.cutId);
+		if (action === 'tidy') return;
+		await load(id, true);
+		if (action === 'enter' && outcome.line !== null && corrected) {
+			const i = indexOf.get(outcome.line) ?? -1;
+			if (i < 0) return;
+			const line = corrected.view.state.doc.line(i + 1);
+			corrected.view.dispatch({ selection: EditorSelection.cursor(line.from) });
+			corrected.view.focus();
+			say(outcome.message);
+		}
+	}
+
+	/** Enter in the text: split the line at the cursor. */
+	async function splitAt(line: number, at: number) {
+		if (!data || busy) return;
+		const done = await cues.act({ kind: 'split', line: ids[line], at }, data.cut);
+		if (done) await linesChanged(done, 'enter');
+		else if (cues.refusal) say(cues.refusal);
 	}
 
 	// -------------------------------------------------------------------------
@@ -531,6 +597,7 @@
 	// -------------------------------------------------------------------------
 
 	function selectionMoved(state: EditorState) {
+		lineTarget = targetOf(state, ids, (i) => data?.lines[i]);
 		const head = state.selection.main.head;
 		const n = state.doc.lineAt(head).number - 1;
 		if (n !== caretLine) caretLine = n;
@@ -623,8 +690,37 @@
 		countSpelling();
 		spellWord = null;
 		corrected.view.focus();
-		toast(`“${word}” was added to Names and words. It is not marked again.`);
+		toast(`“${word}” was added to Added words in Names and words. It is not marked again.`);
+		if (namesOpen) void vocabulary.load(data.cut);
 	}
+
+	// -------------------------------------------------------------------------
+	// Names and words
+	// -------------------------------------------------------------------------
+
+	/** Lines Apply approved corrections or Undo last corrections changed. */
+	function fromNames(outcome: EditOutcome) {
+		history = outcome.history;
+		applyUpdates(outcome.lines, true);
+		paragraphs = null;
+		if (mode === 'readable') void loadReadable();
+	}
+
+	function toggleNames() {
+		namesFocus = false;
+		namesOpen = !namesOpen;
+	}
+
+	$effect(() => {
+		if (vocabularyRequests.pending && data) {
+			vocabularyRequests.take();
+			namesFocus = true;
+			// Already open: its heading takes focus now; else it does as it opens.
+			if (namesOpen)
+				document.querySelector<HTMLElement>('#transcript-side [data-names-heading]')?.focus();
+			namesOpen = true;
+		}
+	});
 
 	function backToWord() {
 		corrected?.view.focus();
@@ -823,6 +919,41 @@
 		return true;
 	}
 
+	/** Deletes a version; the toast's Undo brings it back. The text does not change. */
+	async function deleteVersion(version: string): Promise<boolean> {
+		if (!data || busy) return false;
+		const cut = data.cut;
+		const item = versions?.find((v) => v.id === version);
+		const name = item?.name ?? 'the version';
+		busy = true;
+		const result = await commands.transcriptVersionDelete(cut, version);
+		busy = false;
+		if (result.status === 'error') {
+			versionProblem = describeError(result.error);
+			return false;
+		}
+		versionProblem = null;
+		versions = result.data;
+		if (compared?.id === version) compared = null;
+		toast(
+			item?.old
+				? `Deleted “${name}” from this list. Version 1.1.1’s files are not changed.`
+				: `Deleted the version “${name}”. The transcript has not changed.`,
+			{ action: { label: 'Undo', run: () => void restoreVersion(cut, version, name) } }
+		);
+		return true;
+	}
+
+	async function restoreVersion(cut: number, version: string, name: string) {
+		const result = await commands.transcriptVersionRestore(cut, version);
+		if (result.status === 'error') {
+			toast(describeError(result.error));
+			return;
+		}
+		if (data?.cut === cut) versions = result.data;
+		say(`Brought back the version “${name}”.`);
+	}
+
 	async function compare(version: string) {
 		if (!data) return;
 		if (compared?.id === version) {
@@ -913,9 +1044,11 @@
 		}
 	}
 
-	function continueToPublish() {
+	async function continueToPublish() {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in workspaceHref
-		void goto(workspaceHref(id, 'publish'), { reset: false });
+		await goto(workspaceHref(id, 'publish'), { reset: false });
+		// The button is gone with this page: focus goes to the new page's heading.
+		await focusHeading('step-heading');
 	}
 
 	/** For browser tests only: where the caret and the page are. Left out of every other build. */
@@ -958,9 +1091,11 @@
 
 	onMount(() => {
 		const stop = player.onPosition(onPosition);
+		cues.flush = () => saver.flush();
 		testHooks();
 		return () => {
 			stop();
+			cues.flush = null;
 			stopScroll?.();
 			if (import.meta.env.VITE_SS_MOCK === '1') delete window.__ssTranscript;
 			if (!placeSaved) {
@@ -1040,6 +1175,36 @@
 			<Button
 				size="sm"
 				variant="quiet"
+				icon="volume"
+				aria-expanded={speakersOpen}
+				aria-controls="transcript-side"
+				onclick={() => (speakersOpen = !speakersOpen)}
+			>
+				Speakers
+			</Button>
+			<Button
+				size="sm"
+				variant="quiet"
+				icon="book"
+				aria-expanded={namesOpen}
+				aria-controls="transcript-side"
+				onclick={toggleNames}
+			>
+				Names and words
+			</Button>
+			<Button
+				size="sm"
+				variant="quiet"
+				icon="menu"
+				aria-expanded={linesOpen}
+				aria-controls="transcript-side"
+				onclick={() => (linesOpen = !linesOpen)}
+			>
+				Lines and timings
+			</Button>
+			<Button
+				size="sm"
+				variant="quiet"
 				icon="list"
 				aria-expanded={versionsOpen}
 				aria-controls="transcript-side"
@@ -1055,7 +1220,9 @@
 				/>
 			</div>
 			<div class="grow"></div>
-			<Button size="sm" variant="primary" onclick={continueToPublish}>Continue to Publish</Button>
+			<Button size="sm" variant="primary" onclick={() => void continueToPublish()}>
+				Continue to Publish
+			</Button>
 		</div>
 
 		{#if findOpen}
@@ -1089,12 +1256,12 @@
 		{/if}
 
 		<p id="transcript-keys" class="keys">
-			Each line is one caption. Alt+T says the line and its time. Alt+Enter, or Alt and click, plays
-			from a word. F8 goes to the next unsure word, F7 to the next spelling to check. Ctrl+F finds
-			and replaces.
+			Each line is one caption. Enter splits the line at the cursor. Alt+T says the line and its
+			time. Alt+Enter, or Alt and click, plays from a word. F8 goes to the next unsure word, F7 to
+			the next spelling to check. Ctrl+F finds and replaces.
 		</p>
 
-		<div class="tx" class:with-side={versionsOpen || passagesOpen}>
+		<div class="tx" class:with-side={sideOpen}>
 			<div class="main">
 				<div class="editor" hidden={mode !== 'corrected'} bind:this={correctedHost}></div>
 				{#if heardShown}
@@ -1117,13 +1284,32 @@
 					{#if spellingReady}<span>{plural(spellLeft, 'spelling')} to check</span>{/if}
 				</p>
 			</div>
-			<!-- The side column: Passages to check (P3-06) and Earlier versions. -->
-			<aside
-				id="transcript-side"
-				class="side"
-				aria-label="Transcript tools"
-				hidden={!versionsOpen && !passagesOpen}
-			>
+			<!-- The side column: Passages to check (P3-06), Speakers (P3-07),
+			     Names and words (P3-08), Lines and timings (P3-09) and Earlier versions. -->
+			<aside id="transcript-side" class="side" aria-label="Transcript tools" hidden={!sideOpen}>
+				{#if speakersOpen}
+					<SpeakersPanel project={id} cut={data.cutId} />
+				{/if}
+				{#if namesOpen}
+					<VocabularyPanel
+						cut={data.cut}
+						beforechange={() => saver.flush()}
+						onlines={fromNames}
+						onwords={() => void loadSpelling()}
+						onshow={showLine}
+						onclose={() => (namesOpen = false)}
+						focusOnOpen={namesFocus}
+						undoKind={history.undo}
+					/>
+				{/if}
+				{#if linesOpen}
+					<LinesPanel
+						cut={data.cut}
+						target={lineTarget}
+						onchanged={(o: CuesOutcome, a: LineAction | 'tidy') => void linesChanged(o, a)}
+						onclose={() => (linesOpen = false)}
+					/>
+				{/if}
 				{#if versionsOpen}
 					<VersionsPanel
 						{versions}
@@ -1133,6 +1319,7 @@
 						onsave={saveVersion}
 						oncompare={(v: string) => void compare(v)}
 						ongoback={(v: string) => void goBack(v)}
+						ondelete={deleteVersion}
 						onshow={showLine}
 						onclose={() => (versionsOpen = false)}
 					/>
@@ -1232,6 +1419,15 @@
 	}
 	.side[hidden] {
 		display: none;
+	}
+	/* Open panels stack in the side column in toolbar order, with Passages
+	   to check (open by default) last; each has a rule above it and the
+	   same inner space. */
+	.side > :global(section) {
+		padding: var(--space-3);
+	}
+	.side > :global(section + section) {
+		border-top: 1px solid var(--border);
 	}
 	.hint {
 		margin: 0;

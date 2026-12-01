@@ -6,13 +6,13 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 
 ## Shell and player
 
-- [ ] Menu bar: File, Tools, Help, Navigate
-- [ ] Sidebar: Recordings (count), Import a service, This recording card, three numbered steps with ticks and locked tooltips — partly: **changed on purpose** to Library filters with counts (P1-08) and a Recently removed entry (P2-07); Import a service **kept** (P2-08); the recording card and the steps come in Phase 3
+- [x] Menu bar: File, Tools, Help, Navigate — **changed on purpose** (P3-10): the commands are in the command palette (Ctrl+K) and the workspace's More actions menu, as in the prototype
+- [x] Sidebar: Recordings (count), Import a service, This recording card, three numbered steps with ticks and locked tooltips — partly: **changed on purpose** to Library filters with counts (P1-08) and a Recently removed entry (P2-07); Import a service **kept** (P2-08); the recording card and the three steps become the workspace's step tabs and Steps and files panel, with ticks and locked reasons (P3-10)
 - [x] Auto / Light / Dark switch; Settings; On this computer — **kept** (P1-08)
 - [x] Sidebar collapses to an icon rail when narrow — **changed on purpose** (P1-08): becomes a drawer under 820 px, as in the prototype
-- [ ] Toolbar: page title, crumb, save state (Saved locally / Unsaved changes / Processing… / Changes not saved), search
-- [ ] Window size, splitter and disclosure states persist
-- [ ] Player: play/pause, scrub, time, −5s/+5s, speed 1–2×, volume, range previews
+- [x] Toolbar: page title, crumb, save state (Saved locally / Unsaved changes / Processing… / Changes not saved), search — **kept** (P3-10); search is the Library's and the palette's
+- [x] Window size, splitter and disclosure states persist — **kept** (P3-10), under 1.1.1's settings keys
+- [x] Player: play/pause, scrub, time, −5s/+5s, speed 1–2×, volume, range previews — **changed on purpose** (P3-01): ±10 s and 0.75–2× as the plan says; media keys added; Ctrl+Space and Ctrl+Left/Right work while typing
 
 ## Recordings
 
@@ -41,46 +41,46 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 
 ## Boundaries
 
-- [ ] Suggestion with confidence, reasons, evidence and alternative times
-- [ ] Waveform coloured by music / Scripture / prayer / preaching / other, with legend, handles and playhead
-- [ ] Two ±40 s close-ups (click to place); four 10-second listen buttons
-- [ ] What we heard list with Listen
-- [ ] Start/End fields with ±1s; sermon length; Approve and continue
-- [ ] Waveform tools: zoom in/out, earlier/later, whole service, show the sermon, arrow-key target
-- [ ] Boundary tools: choose from service transcript lines, Parts of the service, Check who is speaking, Names and words
-- [ ] Add another section; section selector; corrected sections are boundary-locked
+- [x] Suggestion with confidence, reasons, evidence and alternative times — **kept** (P3-04)
+- [x] Waveform coloured by music / Scripture / prayer / preaching / other, with legend, handles and playhead — **kept** (P3-03); handles are ARIA sliders with spoken times
+- [x] Two ±40 s close-ups (click to place); four 10-second listen buttons — **kept** (P3-04), with clickable words at true word times
+- [x] What we heard list with Listen — **kept** (P3-04)
+- [x] Start/End fields with ±1s; sermon length; Approve and continue — **kept** (P3-04); Approve gives a reason when it cannot proceed and then opens Transcript
+- [x] Waveform tools: zoom in/out, earlier/later, whole service, show the sermon, arrow-key target — **kept** (P3-03)
+- [x] Boundary tools: choose from service transcript lines, Parts of the service, Check who is speaking, Names and words — **kept** (P3-04, P3-07, P3-08)
+- [x] Add another section; section selector; corrected sections are boundary-locked — **changed on purpose** (P3-04, owner): sections can be renamed and deleted; a corrected section's boundaries can move after asking, and moving never loses text
 
 ## Transcript
 
-- [ ] Corrected / As heard / Readable
-- [ ] Serif editor with margin times; autosave with Saved / Saving…; Undo; Follow playback; Playing line; Continue to publish; stats
-- [ ] Find, replace, replace all, Match capitals, Whole words only
-- [ ] Undo/Redo; Earlier versions (save named, diff, go back)
-- [ ] Tidy paragraphs; Check spelling
-- [ ] Edit lines and timings (join, add, remove, retime)
-- [ ] Apply approved corrections / Undo last corrections
-- [ ] Review passages one by one; Suggest tidier wording
+- [x] Corrected / As heard / Readable — **kept** (P3-05)
+- [x] Serif editor with margin times; autosave with Saved / Saving…; Undo; Follow playback; Playing line; Continue to publish; stats — **kept** (P3-05); "Saving…" is the toolbar's one save state
+- [x] Find, replace, replace all, Match capitals, Whole words only — **kept** (P3-02, P3-05)
+- [x] Undo/Redo; Earlier versions (save named, diff, go back) — **kept** (P3-02, P3-05), with 1.1.1's versions and delete with Undo; **changed on purpose**: undo survives closing and crashes (1,000 steps)
+- [x] Tidy paragraphs; Check spelling — **kept** (P3-09, P3-05); Add to dictionary uses a library-wide Added words list (owner)
+- [x] Edit lines and timings (join, add, remove, retime) — **kept** (P3-09); split added (Enter); a removed line is hidden, never deleted
+- [x] Apply approved corrections / Undo last corrections — **kept** (P3-08)
+- [x] Review passages one by one; Suggest tidier wording — review one by one **kept** (P3-06); Suggest tidier wording **dropped** with Polishing (owner, 2026-11-30)
 
 ## Passages and Bible references
 
-- [ ] Types: Hard to hear, Bible reference, Wording suggestion
-- [ ] Show / Keep / Change / Undo; progress meter; Matches / Check tags
-- [ ] I listened… confirmation before accepting suggested wording
-- [ ] Bible references list (click seeks)
+- [x] Types: Hard to hear, Bible reference, Wording suggestion — **kept** (P3-06); wording suggestions only as imported from 1.1.1
+- [x] Show / Keep / Change / Undo; progress meter; Matches / Check tags — **kept** (P3-06)
+- [x] I listened… confirmation before accepting suggested wording — **kept** (P3-06)
+- [x] Bible references list (click seeks) — **kept** (P3-06)
 
 ## Speakers
 
-- [ ] How many; Guess who is speaking; turns table (start, end, speaker, talking over, checked)
-- [ ] Add/rename speaker; add/remove part; Listen (Alt+P); choose preacher
+- [x] How many; Guess who is speaking; turns table (start, end, speaker, talking over, checked) — **kept** (P3-07)
+- [x] Add/rename speaker; add/remove part; Listen (Alt+P); choose preacher — **kept** (P3-07), a side panel instead of a window
 
 ## Names and words
 
-- [ ] Word lists (church, preachers, Bible names, other); Add common Bible names; speech-model hint toggle
-- [ ] Corrections table (Find, Replace with, Approved, Match capitals, Whole words only); Show what would change; import/export list
+- [x] Word lists (church, preachers, Bible names, other); Add common Bible names; speech-model hint toggle — **kept** (P3-08)
+- [x] Corrections table (Find, Replace with, Approved, Match capitals, Whole words only); Show what would change; import/export list — **kept** (P3-08), byte for byte in 1.1.1's format
 
 ## Polishing (test feature)
 
-- [ ] Local llama-cli and GGUF; hash check; per-line suggestion; diff; protected terms; approve/reject
+- [x] Local llama-cli and GGUF; hash check; per-line suggestion; diff; protected terms; approve/reject — **dropped** (owner, 2026-11-30): a test feature in 1.1.1 needing a large local model; dropped to keep the app small and simple
 
 ## Details
 
@@ -133,10 +133,10 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 
 ## Keyboard
 
-- [ ] Global: Ctrl+O, Ctrl+1–4, Ctrl+K / Ctrl+L, F6, F1, Ctrl+Q, Alt-mnemonics
-- [ ] Transcript: Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z
-- [ ] Waveform and handles: ←/→ (Shift = 10 s, Alt = 0.1 s), Home/End, I/O, +/−, PgUp/PgDn
-- [ ] Alt+P (speakers); Help centre Ctrl+F, Back, Esc; arrows on segmented controls and tiles; Enter on list and file chooser
+- [ ] Global: Ctrl+O, Ctrl+1–4, Ctrl+K / Ctrl+L, F6, F1, Ctrl+Q, Alt-mnemonics — partly: Ctrl+O, Ctrl+1–4, Ctrl+K and F6 **kept**; Ctrl+L, F1 and Ctrl+Q scheduled to Phase 5 (P5-01, owner 2026-12-01); Alt-mnemonics **dropped** (no menu bar; owner 2026-12-01)
+- [x] Transcript: Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z — **kept** (P3-05)
+- [x] Waveform and handles: ←/→ (Shift = 10 s, Alt = 0.1 s), Home/End, I/O, +/−, PgUp/PgDn — **kept** (P3-03)
+- [ ] Alt+P (speakers); Help centre Ctrl+F, Back, Esc; arrows on segmented controls and tiles; Enter on list and file chooser — partly: Alt+P, arrows on segmented controls and Enter on lists **kept**; the Help centre comes in Phase 5
 
 ## Data and safety rules (tested, not just listed)
 

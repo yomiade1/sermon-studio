@@ -120,7 +120,8 @@ impl Speed {
 }
 
 /// How to recognise `record`: as chosen for it, or else the usual
-/// language at the usual speed from the settings.
+/// language at the usual speed from the settings; with its Names and words
+/// as the speech-model hint when that is switched on.
 ///
 /// # Errors
 ///
@@ -148,9 +149,19 @@ pub fn options_for(reader: &Reader, record: &ProjectRecord) -> Result<Transcribe
             .to_owned(),
         },
     };
+    // Names and words: with the speech-model hint on, the terms of the
+    // sermon's four lists (1.1.1 `core/vocabulary.py`
+    // `recognition_options`).
+    let vocabulary = reader.vocabulary(&record.id).map_err(store_error)?;
+    let initial_prompt = if vocabulary.hints_enabled {
+        ss_speech::hints::initial_prompt(vocabulary.terms())
+    } else {
+        None
+    };
     Ok(TranscribeOptions {
         language: choice.language,
         beam_size: Speed::parse(&choice.speed).beam_size(),
+        initial_prompt,
         ..TranscribeOptions::default()
     })
 }

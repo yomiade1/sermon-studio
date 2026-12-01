@@ -4,7 +4,9 @@
 //!   suggestion with how sure it is, its reasons, the words heard and other
 //!   times; the parts of the service (best guesses) for the waveform, the
 //!   What we heard table and Parts of the service; the service's lines to
-//!   choose the sermon from; and the sections (1.1.1 `ui/cut_review.py`).
+//!   choose the sermon from, each with its words at the times recognition
+//!   heard them (none for a service 1.1.1 recognised); and the sections
+//!   (1.1.1 `ui/cut_review.py`).
 //! - [`cut_set_bounds`]: moves a section's start and end. Its text is
 //!   never discarded (1.1.1 cleared it, `ui/cut_review.py:716`): the lines
 //!   stay as they are until the section is approved again, and then the job
@@ -23,7 +25,10 @@
 use serde::{Deserialize, Serialize};
 use ss_core::Millis;
 use ss_core::json::{self, Value};
+use ss_pipeline::checkpoints::first_artifact_sha256;
+use ss_pipeline::chunks;
 use ss_pipeline::detector::{Evidence, Level, Proposal, TextSegment};
+use ss_pipeline::stages::keys;
 use ss_pipeline::structure::{self, Region, SectionLabel};
 use ss_store::{Change, CutDetail, Durability, NewCut, Reader, StoreError};
 use tauri::{AppHandle, Runtime, State};
@@ -129,6 +134,16 @@ pub struct PartGuess {
     pub could_be: String,
 }
 
+/// A word heard in the service, with its times as recognition heard it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct HeardWord {
+    pub start_ms: u32,
+    pub end_ms: u32,
+    /// The word, without the white space around it.
+    pub text: String,
+}
+
 /// One line of the whole-service transcript.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -136,6 +151,9 @@ pub struct ServiceLine {
     pub start_ms: u32,
     pub end_ms: u32,
     pub text: String,
+    /// Its words with their true times, in order. Empty when the line has
+    /// none: version 1.1.1 kept no word times.
+    pub words: Vec<HeardWord>,
 }
 
 /// A sermon section.
@@ -315,23 +333,80 @@ pub(crate) fn read_boundaries(reader: &Reader, id: &str) -> Result<Boundaries, L
         .into_iter()
         .map(Section::from)
         .collect();
+    let mut lines: Vec<ServiceLine> = lines
+        .into_iter()
+        .filter(|l| 0 <= l.start_ms && l.start_ms < l.end_ms && l.end_ms <= duration)
+        .map(|l| ServiceLine {
+            start_ms: ms(l.start_ms),
+            end_ms: ms(l.end_ms),
+            text: l.text.trim().to_owned(),
+            words: Vec::new(),
+        })
+        .collect();
+    give_words(&mut lines, timed_words(reader, id, duration)?);
     Ok(Boundaries {
         duration_ms: ms(duration),
         suggestion: suggestion(&reader.proposals(id)?),
         parts: parts(&regions),
         guesses: regions.iter().map(guess).collect(),
-        lines: lines
-            .into_iter()
-            .filter(|l| 0 <= l.start_ms && l.start_ms < l.end_ms && l.end_ms <= duration)
-            .map(|l| ServiceLine {
-                start_ms: ms(l.start_ms),
-                end_ms: ms(l.end_ms),
-                text: l.text.trim().to_owned(),
-            })
-            .collect(),
+        lines,
         open: first_open(&sections),
         sections,
     })
+}
+
+/// The service's words with their true times, from the `service/chunks`
+/// receipt recognition wrote. None for a service version 1.1.1 recognised
+/// (it kept no word times), or for words heard from other working audio
+/// than the recording's now.
+fn timed_words(reader: &Reader, id: &str, duration: i64) -> Result<Vec<HeardWord>, LibraryError> {
+    let Some(record) = reader.receipt(id, keys::SERVICE_CHUNKS)? else {
+        return Ok(Vec::new());
+    };
+    let heard_from = record
+        .get("inputs")
+        .and_then(|i| i.get("audio"))
+        .and_then(Value::as_str);
+    if let Some(heard_from) = heard_from {
+        let audio = reader.receipt(id, keys::SERVICE_AUDIO)?;
+        if audio.as_ref().and_then(first_artifact_sha256) != Some(heard_from) {
+            return Ok(Vec::new());
+        }
+    }
+    Ok(
+        chunks::service_words(&record, Millis::from_millis(duration))
+            .into_iter()
+            .filter_map(|w| {
+                let text = w.text.trim();
+                (!text.is_empty() && w.start <= w.end).then(|| HeardWord {
+                    start_ms: ms(w.start.as_millis()),
+                    end_ms: ms(w.end.as_millis()),
+                    text: text.to_owned(),
+                })
+            })
+            .collect(),
+    )
+}
+
+/// Gives each line the words whose middle is within it. Lines and words
+/// are both in time order.
+fn give_words(lines: &mut [ServiceLine], words: Vec<HeardWord>) {
+    let mut at = 0;
+    for word in words {
+        let mid2 = u64::from(word.start_ms) + u64::from(word.end_ms);
+        while lines
+            .get(at)
+            .is_some_and(|l| 2 * u64::from(l.end_ms) < mid2)
+        {
+            at += 1;
+        }
+        let Some(line) = lines.get_mut(at) else {
+            break;
+        };
+        if 2 * u64::from(line.start_ms) <= mid2 {
+            line.words.push(word);
+        }
+    }
 }
 
 /// What the Boundaries page shows for sermon `id`.

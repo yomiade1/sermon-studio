@@ -156,6 +156,135 @@ fn the_page_reads_the_suggestion_parts_lines_and_sections() {
     assert!(!page.sections[0].text_to_update);
 }
 
+/// A `service/audio` receipt for working audio `sha`, and a
+/// `service/chunks` receipt of this build heard from `heard_from`, with
+/// the words of the second line.
+fn word_receipts(app: &tauri::App<MockRuntime>, id: &str, sha: &str, heard_from: &str) {
+    let segments = json::parse(
+        r#"[{"start_ms": 60000, "end_ms": 64000, "text": " Open your Bibles to Ruth.",
+             "words": [
+               {"start_ms": 60000, "end_ms": 60400, "text": " Open", "probability": 0.9},
+               {"start_ms": 60450, "end_ms": 60700, "text": " your", "probability": 0.9},
+               {"start_ms": 60800, "end_ms": 61900, "text": " Bibles", "probability": 0.9},
+               {"start_ms": 62600, "end_ms": 62800, "text": " to", "probability": 0.9},
+               {"start_ms": 62900, "end_ms": 63800, "text": " Ruth.", "probability": 0.9}
+             ]}]"#,
+    )
+    .unwrap();
+    let digest = json::fingerprint(&segments).unwrap();
+    let mut chunk = json::Object::new();
+    chunk.insert("start_ms", 0_i64);
+    chunk.insert("end_ms", 600_000_i64);
+    chunk.insert(
+        "window_ms",
+        json::Value::Array(vec![0_i64.into(), 600_000_i64.into()]),
+    );
+    chunk.insert("provenance", "verified");
+    chunk.insert("digest", digest);
+    chunk.insert("segments", segments);
+    let mut inputs = json::Object::new();
+    inputs.insert("audio", heard_from);
+    let mut chunks = json::Object::new();
+    chunks.insert("status", "completed");
+    chunks.insert("algorithm", ss_pipeline::chunks::ALGORITHM);
+    chunks.insert("inputs", json::Value::Object(inputs));
+    chunks.insert(
+        "chunks",
+        json::Value::Array(vec![json::Value::Object(chunk)]),
+    );
+    let audio = json::parse(&format!(
+        r#"{{"status": "completed", "artifacts": [{{"path": "full_service.mp3", "sha256": "{sha}"}}]}}"#
+    ))
+    .unwrap();
+    apply(
+        app,
+        vec![
+            Change::SetReceipt {
+                project: id.to_owned(),
+                key: keys::SERVICE_AUDIO.into(),
+                record: audio,
+            },
+            Change::SetReceipt {
+                project: id.to_owned(),
+                key: keys::SERVICE_CHUNKS.into(),
+                record: json::Value::Object(chunks),
+            },
+        ],
+    );
+}
+
+fn page_of(main: &tauri::WebviewWindow<MockRuntime>, id: &str) -> Boundaries {
+    serde_json::from_value(invoke(main, "boundaries_open", json!({ "id": id })).unwrap()).unwrap()
+}
+
+#[test]
+fn close_ups_get_the_true_word_times_from_recognition() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = app(&dir);
+    let main = window(&app, "main");
+
+    // Recognised by 1.1.1, or not yet: lines with no word times.
+    let id = analysed(&app, true);
+    let page = page_of(&main, &id);
+    assert!(page.lines.iter().all(|l| l.words.is_empty()));
+
+    // Recognised by this build: each line has its words, at their times.
+    word_receipts(&app, &id, "abc", "abc");
+    let page = page_of(&main, &id);
+    assert!(page.lines[0].words.is_empty());
+    let words: Vec<(u32, u32, &str)> = page.lines[1]
+        .words
+        .iter()
+        .map(|w| (w.start_ms, w.end_ms, w.text.as_str()))
+        .collect();
+    assert_eq!(
+        words,
+        [
+            (60_000, 60_400, "Open"),
+            (60_450, 60_700, "your"),
+            (60_800, 61_900, "Bibles"),
+            (62_600, 62_800, "to"),
+            (62_900, 63_800, "Ruth."),
+        ]
+    );
+
+    // Words heard from other working audio than the recording's now are
+    // not used.
+    word_receipts(&app, &id, "abc", "older");
+    let page = page_of(&main, &id);
+    assert!(page.lines.iter().all(|l| l.words.is_empty()));
+}
+
+#[test]
+fn words_go_to_the_line_their_middle_is_in() {
+    let line = |start_ms: u32, end_ms: u32| ServiceLine {
+        start_ms,
+        end_ms,
+        text: String::new(),
+        words: Vec::new(),
+    };
+    let word = |start_ms: u32, end_ms: u32, text: &str| HeardWord {
+        start_ms,
+        end_ms,
+        text: text.into(),
+    };
+    let mut lines = vec![line(0, 1_000), line(1_000, 2_000), line(5_000, 6_000)];
+    give_words(
+        &mut lines,
+        vec![
+            word(100, 900, "a"),
+            word(800, 1_400, "b"),
+            word(3_000, 3_500, "lost"),
+            word(5_500, 5_600, "c"),
+            word(9_000, 9_100, "after"),
+        ],
+    );
+    let texts = |l: &ServiceLine| l.words.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
+    assert_eq!(texts(&lines[0]), ["a"]);
+    assert_eq!(texts(&lines[1]), ["b"]);
+    assert_eq!(texts(&lines[2]), ["c"]);
+}
+
 #[test]
 fn moving_a_corrected_section_asks_first_and_never_touches_its_lines() {
     let dir = tempfile::tempdir().unwrap();
@@ -326,7 +455,19 @@ fn approving_starts_the_job_that_writes_the_transcript() {
         .project_record(&id)
         .unwrap()
         .unwrap();
-    assert!(record.requested, "the job was asked for");
+    // The test library has no recording, so the job that approving starts
+    // can run and fail at once, which clears the request. Either the request
+    // is still waiting, or the job has run and said why it stopped.
+    let reader = store(&app).store().reader().unwrap();
+    assert!(
+        record.requested || reader.error_message(&id).unwrap().is_some(),
+        "the job was asked for"
+    );
+    // The workspace now opens at Transcript, which shows the transcript so
+    // far while the words are written.
+    let view = invoke(&main, "workspace_open", json!({ "id": id })).unwrap();
+    assert_eq!(view["next"], "transcript");
+    assert_eq!(view["writing"], true);
 }
 
 #[test]

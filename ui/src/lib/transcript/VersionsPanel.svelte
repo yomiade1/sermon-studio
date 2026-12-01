@@ -1,10 +1,13 @@
 <!--
   Earlier versions, beside the transcript: name the transcript as it is now
   (Save this version), and for each version saved here or kept by version
-  1.1.1, Compare (the lines that differ, word by word) and Go back to it.
-  Going back is one edit, so Undo, or the toast's Undo, reverses it.
+  1.1.1, Compare (the lines that differ, word by word), Go back to it, and
+  Delete it. Going back is one edit, so Undo, or the toast's Undo, reverses
+  it. Deleting never changes the text, and the toast's Undo brings the
+  version back; one 1.1.1 kept is only hidden, its files never changed.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import type { LineDiffView, VersionItem } from '../bindings';
 	import Button from '../components/Button.svelte';
 	import IconButton from '../components/IconButton.svelte';
@@ -21,6 +24,8 @@
 		onsave: (name: string) => Promise<boolean>;
 		oncompare: (id: string) => void;
 		ongoback: (id: string) => void;
+		/** Delete a version (Undo brings it back). Resolves with whether it was deleted. */
+		ondelete: (id: string) => Promise<boolean>;
 		onshow: (line: number) => void;
 		onclose: () => void;
 	}
@@ -34,6 +39,7 @@
 		onsave,
 		oncompare,
 		ongoback,
+		ondelete,
 		onshow,
 		onclose
 	}: Props = $props();
@@ -57,12 +63,21 @@
 		if (await onsave(name)) name = '';
 	}
 
+	let heading: HTMLHeadingElement | undefined = $state();
+
+	/** Deletes a version; its buttons go, so focus goes to the panel's heading. */
+	async function remove(id: string) {
+		if (!(await ondelete(id))) return;
+		await tick();
+		heading?.focus();
+	}
+
 	const comparedName = $derived(versions?.find((v) => v.id === compared?.id)?.name ?? '');
 </script>
 
 <section class="panel" aria-labelledby="versions-heading">
 	<div class="head">
-		<h2 id="versions-heading">Earlier versions</h2>
+		<h2 id="versions-heading" tabindex="-1" bind:this={heading}>Earlier versions</h2>
 		<IconButton label="Close earlier versions" icon="x" size="sm" onclick={onclose} />
 	</div>
 	{#if !readOnly}
@@ -84,6 +99,11 @@
 	{:else if versions.length === 0}
 		<p class="hint">No versions yet. Save one before a big change, so you can go back to it.</p>
 	{:else}
+		{#if !readOnly && versions.some((v) => v.old)}
+			<p class="hint">
+				Deleting a version kept by version 1.1.1 only hides it here. Its files are not changed.
+			</p>
+		{/if}
 		<ul class="list">
 			{#each [...versions].reverse() as v (v.id)}
 				<li class="version" class:open={compared?.id === v.id}>
@@ -111,6 +131,15 @@
 								onclick={() => ongoback(v.id)}
 							>
 								Go back
+							</Button>
+							<Button
+								size="sm"
+								variant="quiet"
+								disabled={busy}
+								aria-label={`Delete “${v.name}”`}
+								onclick={() => void remove(v.id)}
+							>
+								Delete
 							</Button>
 						{/if}
 					</div>

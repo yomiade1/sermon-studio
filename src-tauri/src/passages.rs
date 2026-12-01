@@ -289,6 +289,10 @@ fn view(
             EditKind::ReplaceAll => "Undo replace all",
             EditKind::GoBack => "Undo going back",
             EditKind::Review => "Undo checking",
+            EditKind::Speakers => "Undo speaker change",
+            EditKind::Corrections => "Undo corrections",
+            EditKind::Lines => "Undo line change",
+            EditKind::Tidy => "Undo Tidy paragraphs",
         }
         .to_owned()
     });

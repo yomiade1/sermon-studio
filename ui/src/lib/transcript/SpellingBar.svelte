@@ -1,8 +1,8 @@
 <!--
   Spelling, for the word at the caret that the spelling check does not
   know: what to write instead (each a button that changes the word), and
-  Add to dictionary, which puts the word in this sermon's Names and words
-  (Church names) so it is never marked again. F7 and Shift+F7 in the
+  Add to dictionary, which puts the word in Added words, the library's own
+  list in Names and words, so it is never marked again in any sermon. F7 and Shift+F7 in the
   transcript go to the next or previous word and bring focus here; Escape
   goes back to the word.
 -->

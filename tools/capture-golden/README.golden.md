@@ -103,6 +103,8 @@ The four recordings give only three proposals between them, so `common/text_anal
 
 `common/python_text_classes.json` records which characters Python 3.11's `re` counts as `\w`, `\d` and `\s` (Unicode 14.0) and which non-ASCII characters IGNORECASE matches to an ASCII letter. The Rust port maps text to those classes before matching and checks its tables against this file.
 
+`common/speakers_cases.json` records what 1.1.1's `core/speakers.py` `diarize` guesses for synthetic recordings built by `speakers_cases.py` from integer recipes (square and sawtooth waves, smoothed noise from a fixed generator, silence) and the legacy test's two tones: the speakers found, every part's exact times and speaker, and the method, or the refusal. The Rust test rebuilds each recording sample for sample.
+
 ## Determinism and normalised values
 
 Run twice, the script gives identical files. That needs these fixes, all applied without changing the legacy code:

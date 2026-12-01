@@ -1,0 +1,1465 @@
+[
+  {
+    "name": "silence, insufficient evidence (legacy test)",
+    "recording": [
+      "zeros",
+      64000
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        4
+      ]
+    ],
+    "count": 2,
+    "samples": 64000,
+    "result": {
+      "labels": {},
+      "turns": [
+        [
+          0.0,
+          2.0,
+          ""
+        ],
+        [
+          2.0,
+          4.0,
+          ""
+        ]
+      ],
+      "method": "cepstral-clusters-v1; insufficient speech",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "two tones (legacy test)",
+    "recording": [
+      "sines"
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        16
+      ]
+    ],
+    "count": 2,
+    "samples": 256000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1",
+        "speaker_2": "Speaker 2"
+      },
+      "turns": [
+        [
+          0.0,
+          2.0,
+          "speaker_1"
+        ],
+        [
+          2.0,
+          4.0,
+          "speaker_1"
+        ],
+        [
+          4.0,
+          6.0,
+          "speaker_1"
+        ],
+        [
+          6.0,
+          8.0,
+          "speaker_1"
+        ],
+        [
+          8.0,
+          10.0,
+          "speaker_2"
+        ],
+        [
+          10.0,
+          12.0,
+          "speaker_2"
+        ],
+        [
+          12.0,
+          14.0,
+          "speaker_2"
+        ],
+        [
+          14.0,
+          16.0,
+          "speaker_2"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "two voices taking turns",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        36
+      ]
+    ],
+    "count": 2,
+    "samples": 576000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1",
+        "speaker_2": "Speaker 2"
+      },
+      "turns": [
+        [
+          0.0,
+          2.0,
+          "speaker_1"
+        ],
+        [
+          2.0,
+          4.0,
+          "speaker_1"
+        ],
+        [
+          4.0,
+          6.0,
+          "speaker_1"
+        ],
+        [
+          6.0,
+          8.0,
+          "speaker_2"
+        ],
+        [
+          8.0,
+          10.0,
+          "speaker_2"
+        ],
+        [
+          10.0,
+          12.0,
+          "speaker_2"
+        ],
+        [
+          12.0,
+          14.0,
+          "speaker_1"
+        ],
+        [
+          14.0,
+          16.0,
+          "speaker_1"
+        ],
+        [
+          16.0,
+          18.0,
+          "speaker_1"
+        ],
+        [
+          18.0,
+          20.0,
+          "speaker_2"
+        ],
+        [
+          20.0,
+          22.0,
+          "speaker_2"
+        ],
+        [
+          22.0,
+          24.0,
+          "speaker_2"
+        ],
+        [
+          24.0,
+          26.0,
+          "speaker_1"
+        ],
+        [
+          26.0,
+          28.0,
+          "speaker_1"
+        ],
+        [
+          28.0,
+          30.0,
+          "speaker_1"
+        ],
+        [
+          30.0,
+          32.0,
+          "speaker_2"
+        ],
+        [
+          32.0,
+          34.0,
+          "speaker_2"
+        ],
+        [
+          34.0,
+          36.0,
+          "speaker_2"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "two voices with gaps and odd times",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "silence",
+        1,
+        0,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "silence",
+        1,
+        0,
+        0
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "silence",
+        1,
+        0,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "silence",
+        1,
+        0,
+        0
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "silence",
+        1,
+        0,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0.25,
+        5.9
+      ],
+      [
+        5.5,
+        6.75
+      ],
+      [
+        7.0,
+        13.0
+      ],
+      [
+        14.1,
+        20.000000000000004
+      ],
+      [
+        21.0,
+        27.0
+      ],
+      [
+        28.0,
+        34.3
+      ],
+      [
+        35.0,
+        371.40999999999997
+      ],
+      [
+        35.5,
+        41.0
+      ]
+    ],
+    "count": 2,
+    "samples": 656000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1",
+        "speaker_2": "Speaker 2"
+      },
+      "turns": [
+        [
+          0.25,
+          2.25,
+          "speaker_1"
+        ],
+        [
+          2.25,
+          4.25,
+          "speaker_1"
+        ],
+        [
+          4.25,
+          6.25,
+          "speaker_2"
+        ],
+        [
+          6.25,
+          6.75,
+          ""
+        ],
+        [
+          7.0,
+          9.0,
+          "speaker_1"
+        ],
+        [
+          9.0,
+          11.0,
+          "speaker_1"
+        ],
+        [
+          11.0,
+          13.0,
+          "speaker_1"
+        ],
+        [
+          14.1,
+          16.1,
+          "speaker_1"
+        ],
+        [
+          16.1,
+          18.1,
+          "speaker_1"
+        ],
+        [
+          18.1,
+          20.000000000000004,
+          "speaker_1"
+        ],
+        [
+          21.0,
+          23.0,
+          "speaker_1"
+        ],
+        [
+          23.0,
+          25.0,
+          "speaker_1"
+        ],
+        [
+          25.0,
+          27.0,
+          "speaker_1"
+        ],
+        [
+          28.0,
+          30.0,
+          "speaker_1"
+        ],
+        [
+          30.0,
+          32.0,
+          "speaker_1"
+        ],
+        [
+          32.0,
+          34.0,
+          "speaker_1"
+        ],
+        [
+          34.0,
+          34.3,
+          ""
+        ],
+        [
+          35.5,
+          37.5,
+          "speaker_1"
+        ],
+        [
+          37.5,
+          39.5,
+          "speaker_1"
+        ],
+        [
+          39.5,
+          41.0,
+          "speaker_1"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "three voices",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "saw",
+        6,
+        37,
+        0
+      ],
+      [
+        "noise",
+        6,
+        24,
+        11
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "saw",
+        6,
+        37,
+        0
+      ],
+      [
+        "noise",
+        6,
+        24,
+        11
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "saw",
+        6,
+        37,
+        0
+      ],
+      [
+        "noise",
+        6,
+        24,
+        11
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        54
+      ]
+    ],
+    "count": 3,
+    "samples": 864000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1",
+        "speaker_2": "Speaker 2",
+        "speaker_3": "Speaker 3"
+      },
+      "turns": [
+        [
+          0.0,
+          2.0,
+          "speaker_1"
+        ],
+        [
+          2.0,
+          4.0,
+          "speaker_1"
+        ],
+        [
+          4.0,
+          6.0,
+          "speaker_1"
+        ],
+        [
+          6.0,
+          8.0,
+          "speaker_3"
+        ],
+        [
+          8.0,
+          10.0,
+          "speaker_3"
+        ],
+        [
+          10.0,
+          12.0,
+          "speaker_3"
+        ],
+        [
+          12.0,
+          14.0,
+          "speaker_2"
+        ],
+        [
+          14.0,
+          16.0,
+          "speaker_2"
+        ],
+        [
+          16.0,
+          18.0,
+          "speaker_2"
+        ],
+        [
+          18.0,
+          20.0,
+          "speaker_1"
+        ],
+        [
+          20.0,
+          22.0,
+          "speaker_1"
+        ],
+        [
+          22.0,
+          24.0,
+          "speaker_1"
+        ],
+        [
+          24.0,
+          26.0,
+          "speaker_3"
+        ],
+        [
+          26.0,
+          28.0,
+          "speaker_3"
+        ],
+        [
+          28.0,
+          30.0,
+          "speaker_3"
+        ],
+        [
+          30.0,
+          32.0,
+          "speaker_2"
+        ],
+        [
+          32.0,
+          34.0,
+          "speaker_2"
+        ],
+        [
+          34.0,
+          36.0,
+          "speaker_2"
+        ],
+        [
+          36.0,
+          38.0,
+          "speaker_1"
+        ],
+        [
+          38.0,
+          40.0,
+          "speaker_1"
+        ],
+        [
+          40.0,
+          42.0,
+          "speaker_1"
+        ],
+        [
+          42.0,
+          44.0,
+          "speaker_3"
+        ],
+        [
+          44.0,
+          46.0,
+          "speaker_3"
+        ],
+        [
+          46.0,
+          48.0,
+          "speaker_3"
+        ],
+        [
+          48.0,
+          50.0,
+          "speaker_2"
+        ],
+        [
+          50.0,
+          52.0,
+          "speaker_2"
+        ],
+        [
+          52.0,
+          54.0,
+          "speaker_2"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "three groups asked of two voices",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        36
+      ]
+    ],
+    "count": 3,
+    "samples": 576000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1",
+        "speaker_2": "Speaker 2",
+        "speaker_3": "Speaker 3"
+      },
+      "turns": [
+        [
+          0.0,
+          2.0,
+          "speaker_1"
+        ],
+        [
+          2.0,
+          4.0,
+          "speaker_1"
+        ],
+        [
+          4.0,
+          6.0,
+          "speaker_1"
+        ],
+        [
+          6.0,
+          8.0,
+          "speaker_2"
+        ],
+        [
+          8.0,
+          10.0,
+          "speaker_3"
+        ],
+        [
+          10.0,
+          12.0,
+          "speaker_3"
+        ],
+        [
+          12.0,
+          14.0,
+          "speaker_1"
+        ],
+        [
+          14.0,
+          16.0,
+          "speaker_1"
+        ],
+        [
+          16.0,
+          18.0,
+          "speaker_1"
+        ],
+        [
+          18.0,
+          20.0,
+          "speaker_2"
+        ],
+        [
+          20.0,
+          22.0,
+          "speaker_3"
+        ],
+        [
+          22.0,
+          24.0,
+          "speaker_3"
+        ],
+        [
+          24.0,
+          26.0,
+          "speaker_1"
+        ],
+        [
+          26.0,
+          28.0,
+          "speaker_1"
+        ],
+        [
+          28.0,
+          30.0,
+          "speaker_1"
+        ],
+        [
+          30.0,
+          32.0,
+          "speaker_2"
+        ],
+        [
+          32.0,
+          34.0,
+          "speaker_3"
+        ],
+        [
+          34.0,
+          36.0,
+          "speaker_3"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "one voice",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        18
+      ]
+    ],
+    "count": 1,
+    "samples": 288000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1"
+      },
+      "turns": [
+        [
+          0.0,
+          2.0,
+          "speaker_1"
+        ],
+        [
+          2.0,
+          4.0,
+          "speaker_1"
+        ],
+        [
+          4.0,
+          6.0,
+          "speaker_1"
+        ],
+        [
+          6.0,
+          8.0,
+          "speaker_1"
+        ],
+        [
+          8.0,
+          10.0,
+          "speaker_1"
+        ],
+        [
+          10.0,
+          12.0,
+          "speaker_1"
+        ],
+        [
+          12.0,
+          14.0,
+          "speaker_1"
+        ],
+        [
+          14.0,
+          16.0,
+          "speaker_1"
+        ],
+        [
+          16.0,
+          18.0,
+          "speaker_1"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "quiet and short parts are not known",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "quiet",
+        4,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        6
+      ],
+      [
+        6,
+        10
+      ],
+      [
+        10.0,
+        10.5
+      ],
+      [
+        10.9,
+        16.0
+      ],
+      [
+        16.0,
+        28.0
+      ]
+    ],
+    "count": 2,
+    "samples": 448000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1",
+        "speaker_2": "Speaker 2"
+      },
+      "turns": [
+        [
+          0.0,
+          2.0,
+          "speaker_1"
+        ],
+        [
+          2.0,
+          4.0,
+          "speaker_1"
+        ],
+        [
+          4.0,
+          6.0,
+          "speaker_1"
+        ],
+        [
+          6.0,
+          8.0,
+          ""
+        ],
+        [
+          8.0,
+          10.0,
+          ""
+        ],
+        [
+          10.0,
+          10.5,
+          ""
+        ],
+        [
+          10.9,
+          12.9,
+          "speaker_2"
+        ],
+        [
+          12.9,
+          14.9,
+          "speaker_2"
+        ],
+        [
+          14.9,
+          16.9,
+          "speaker_2"
+        ],
+        [
+          16.9,
+          18.9,
+          "speaker_1"
+        ],
+        [
+          18.9,
+          20.9,
+          "speaker_1"
+        ],
+        [
+          20.9,
+          22.9,
+          "speaker_2"
+        ],
+        [
+          22.9,
+          24.9,
+          "speaker_2"
+        ],
+        [
+          24.9,
+          26.9,
+          "speaker_2"
+        ],
+        [
+          26.9,
+          28.0,
+          "speaker_2"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "segments out of order, outside and backwards",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        12,
+        24
+      ],
+      [
+        0,
+        6
+      ],
+      [
+        -1,
+        3
+      ],
+      [
+        6,
+        12
+      ],
+      [
+        30,
+        20
+      ],
+      [
+        20,
+        24.05
+      ],
+      [
+        23,
+        24.2
+      ],
+      [
+        24.0,
+        25.0
+      ]
+    ],
+    "count": 2,
+    "samples": 384000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1",
+        "speaker_2": "Speaker 2"
+      },
+      "turns": [
+        [
+          0.0,
+          2.0,
+          "speaker_1"
+        ],
+        [
+          2.0,
+          4.0,
+          "speaker_1"
+        ],
+        [
+          4.0,
+          6.0,
+          "speaker_1"
+        ],
+        [
+          6.0,
+          8.0,
+          "speaker_2"
+        ],
+        [
+          8.0,
+          10.0,
+          "speaker_2"
+        ],
+        [
+          10.0,
+          12.0,
+          "speaker_2"
+        ],
+        [
+          12.0,
+          14.0,
+          "speaker_1"
+        ],
+        [
+          14.0,
+          16.0,
+          "speaker_1"
+        ],
+        [
+          16.0,
+          18.0,
+          "speaker_1"
+        ],
+        [
+          18.0,
+          20.0,
+          "speaker_2"
+        ],
+        [
+          20.0,
+          22.0,
+          "speaker_2"
+        ],
+        [
+          22.0,
+          24.0,
+          "speaker_2"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "8 kHz recording",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ],
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ]
+    ],
+    "rate": 8000,
+    "segments": [
+      [
+        0,
+        24
+      ]
+    ],
+    "count": 2,
+    "samples": 192000,
+    "result": {
+      "labels": {
+        "speaker_1": "Speaker 1",
+        "speaker_2": "Speaker 2"
+      },
+      "turns": [
+        [
+          0.0,
+          2.0,
+          "speaker_1"
+        ],
+        [
+          2.0,
+          4.0,
+          "speaker_1"
+        ],
+        [
+          4.0,
+          6.0,
+          "speaker_1"
+        ],
+        [
+          6.0,
+          8.0,
+          "speaker_2"
+        ],
+        [
+          8.0,
+          10.0,
+          "speaker_2"
+        ],
+        [
+          10.0,
+          12.0,
+          "speaker_2"
+        ],
+        [
+          12.0,
+          14.0,
+          "speaker_1"
+        ],
+        [
+          14.0,
+          16.0,
+          "speaker_1"
+        ],
+        [
+          16.0,
+          18.0,
+          "speaker_1"
+        ],
+        [
+          18.0,
+          20.0,
+          "speaker_2"
+        ],
+        [
+          20.0,
+          22.0,
+          "speaker_2"
+        ],
+        [
+          22.0,
+          24.0,
+          "speaker_2"
+        ]
+      ],
+      "method": "cepstral-clusters-v1",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "too little speech for the groups",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        3
+      ]
+    ],
+    "count": 2,
+    "samples": 192000,
+    "result": {
+      "labels": {},
+      "turns": [
+        [
+          0.0,
+          2.0,
+          ""
+        ],
+        [
+          2.0,
+          3.0,
+          ""
+        ]
+      ],
+      "method": "cepstral-clusters-v1; insufficient speech",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "no segments",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ],
+      [
+        "noise",
+        6,
+        3,
+        7
+      ]
+    ],
+    "rate": 16000,
+    "segments": [],
+    "count": 2,
+    "samples": 192000,
+    "result": {
+      "labels": {},
+      "turns": [],
+      "method": "cepstral-clusters-v1; insufficient speech",
+      "preacher": "",
+      "experimental": true,
+      "all_unverified": true
+    }
+  },
+  {
+    "name": "too many groups",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        6
+      ]
+    ],
+    "count": 13,
+    "samples": 96000,
+    "error": "Choose 1–12 acoustic groups and a sample rate of at least 8 kHz"
+  },
+  {
+    "name": "no groups",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ]
+    ],
+    "rate": 16000,
+    "segments": [
+      [
+        0,
+        6
+      ]
+    ],
+    "count": 0,
+    "samples": 96000,
+    "error": "Choose 1–12 acoustic groups and a sample rate of at least 8 kHz"
+  },
+  {
+    "name": "rate under 8 kHz",
+    "recording": [
+      [
+        "square",
+        6,
+        80,
+        0
+      ]
+    ],
+    "rate": 7999,
+    "segments": [
+      [
+        0,
+        6
+      ]
+    ],
+    "count": 2,
+    "samples": 47994,
+    "error": "Choose 1–12 acoustic groups and a sample rate of at least 8 kHz"
+  }
+]

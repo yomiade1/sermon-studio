@@ -54,26 +54,46 @@ const STEPS: [Step['key'], string, string][] = [
 
 const LOCK_PROCESS = 'Process the recording first.';
 const LOCK_BOUNDARIES = 'Check the boundaries first. The transcript is written after that.';
+const LOCK_WRITING = 'The transcript is being written. Publish opens when it is ready.';
 
 function workspaceView(sermon: SermonView, processing: boolean): WorkspaceView {
 	const status = sermon.status;
 	const complete = status === 'Published';
 	const transcript = complete || status === 'Transcript to review';
-	const analysed = transcript || status === 'Boundaries to check';
+	// Every section approved, its transcript still being written.
+	const writing = status.startsWith('Writing the transcript');
+	const analysed = transcript || writing || status === 'Boundaries to check';
 	const audio = analysed || sermon.unfinished || processing;
-	const done = complete ? 5 : transcript ? 3 : analysed ? 2 : audio && !processing ? 1 : 0;
+	const done = complete
+		? 5
+		: transcript || writing
+			? 3
+			: analysed
+				? 2
+				: audio && !processing
+					? 1
+					: 0;
 	const steps = STEPS.map(([key, name, about], i): Step => {
 		let locked: string | null = null;
 		if (key === 'boundaries' && !analysed) locked = LOCK_PROCESS;
-		if ((key === 'transcript' || key === 'publish') && !transcript)
+		if (key === 'transcript' && !transcript && !writing)
 			locked = analysed ? LOCK_BOUNDARIES : LOCK_PROCESS;
+		if (key === 'publish' && !transcript)
+			locked = writing ? LOCK_WRITING : analysed ? LOCK_BOUNDARIES : LOCK_PROCESS;
 		const state: StepState = i < done ? 'done' : i === done ? 'current' : 'toDo';
 		return { key, name, about, state, locked };
 	});
 	return {
 		sermon,
 		steps,
-		next: complete ? 'publish' : transcript ? 'transcript' : analysed ? 'boundaries' : null
+		next: complete
+			? 'publish'
+			: transcript || writing
+				? 'transcript'
+				: analysed
+					? 'boundaries'
+					: null,
+		writing
 	};
 }
 

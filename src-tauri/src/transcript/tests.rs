@@ -288,6 +288,15 @@ fn the_commands_answer_through_the_bridge() {
     )
     .unwrap();
     assert!(spelling.is_empty());
+    // Added to Added words, the library's list, not to Church names.
+    let words: crate::vocabulary::VocabularyView = serde_json::from_value(
+        crate::tests::invoke(&window, "vocabulary_get", serde_json::json!({ "cut": cut })).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(words.lists[0].name, "Church names");
+    assert!(words.lists[0].terms.is_empty());
+    assert_eq!(words.lists[4].name, "Added words");
+    assert_eq!(words.lists[4].terms, ["recieve"]);
 
     let replaced: ReplaceOutcome = serde_json::from_value(
         crate::tests::invoke(
@@ -374,6 +383,39 @@ fn the_commands_answer_through_the_bridge() {
     .unwrap();
     assert_eq!(back.lines[0].text, "Let we prey.");
     assert_eq!(back.history.undo, Some(StepKind::GoBack));
+
+    // Delete the version, and Undo brings it back; the text never changes.
+    let call = |cmd: &str| -> Vec<VersionItem> {
+        serde_json::from_value(
+            crate::tests::invoke(
+                &window,
+                cmd,
+                serde_json::json!({ "cut": cut, "version": versions[0].id }),
+            )
+            .unwrap(),
+        )
+        .unwrap()
+    };
+    assert!(call("transcript_version_delete").is_empty());
+    assert!(
+        crate::tests::invoke(
+            &window,
+            "transcript_version_diff",
+            serde_json::json!({ "cut": cut, "version": versions[0].id }),
+        )
+        .is_err()
+    );
+    assert_eq!(call("transcript_version_restore"), versions);
+    let reopened: TranscriptView = serde_json::from_value(
+        crate::tests::invoke(
+            &window,
+            "transcript_open",
+            serde_json::json!({ "id": PROJECT }),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(reopened.lines.iter().any(|l| l.text == "Let we prey."));
     crate::tests::invoke(
         &window,
         "transcript_close",

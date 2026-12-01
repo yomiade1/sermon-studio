@@ -14,5 +14,6 @@ test(search_is_fast_at_a_thousand_recordings)
 | test(opening_at_the_next_step_is_fast_with_a_thousand_sermons)
 | test(a_search_is_fast_and_finds_by_word_start)
 | test(/^jobs::gate::/)
+| test(/^phase3::budgets::/)
 """
 threads-required = "num-cpus"

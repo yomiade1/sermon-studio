@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vocabulary-apply"
+description = "Enables the vocabulary_apply command without any pre-configured scope."
+commands.allow = ["vocabulary_apply"]
+
+[[permission]]
+identifier = "deny-vocabulary-apply"
+description = "Denies the vocabulary_apply command without any pre-configured scope."
+commands.deny = ["vocabulary_apply"]

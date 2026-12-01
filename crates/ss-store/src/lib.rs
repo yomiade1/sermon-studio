@@ -28,6 +28,10 @@
 //!   a recording's sections on the Boundaries page. Moving a boundary never
 //!   discards a line: lines outside the bounds are hidden, not deleted.
 //!
+//! - [`Change::Speakers`]: who is speaking in a recording, saved row by row
+//!   as one undo step on a sermon's history, read back with
+//!   [`Reader::speakers`].
+//!
 //! Nothing here may run on the interface thread.
 #![forbid(unsafe_code)]
 
@@ -43,13 +47,15 @@ mod review;
 pub mod schema;
 mod search;
 mod sources;
+mod speakers;
 mod store;
+mod vocabulary;
 mod writer;
 
 pub use cuts::{CutDetail, MAX_CUT_NAME, MIN_CUT_MS, MergeText};
 pub use edits::{
     CueChange, CueEdit, CueValue, HistoryState, MAX_LIST_TERMS, MAX_TERM_CHARS, MAX_VERSION_NAME,
-    UndoStep, VOCABULARY_LISTS, VersionRow,
+    NewLine, UndoStep, VOCABULARY_LISTS, VersionRow,
 };
 pub use error::{Result, StoreError};
 pub use pipeline::{
@@ -66,5 +72,9 @@ pub use search::{
     LINE_CHARS, LineMatch, LinePart, MAX_SEARCH_PAGE, SearchPage, SearchQuery, SearchRow, SortOrder,
 };
 pub use sources::{NewProject, RecentDetails, SourceFile, SourceMatch};
+pub use speakers::{
+    MAX_SPEAKER_NAME, SpeakerLabel, SpeakerRows, SpeakerTurn, SpeakerWrite, TurnValues,
+};
 pub use store::Store;
+pub use vocabulary::{CorrectionRow, MAX_ADDED_WORDS, MAX_RULES, POLICIES, VocabularyRows};
 pub use writer::{Applied, Change, Durability, Pending};
