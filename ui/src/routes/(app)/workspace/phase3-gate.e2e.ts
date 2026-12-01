@@ -114,8 +114,11 @@ test.describe('Phase 3 gate: speed budgets on a 90-minute service with 1,500 lin
 				info
 			);
 		}
-		expect(Math.max(...transcript)).toBeLessThan(200);
-		expect(Math.max(...boundaries)).toBeLessThan(200);
+		// Every open counts, the first after start-up too: it also loads the
+		// page's code and the editor (on the development machine, 160 to 210 ms
+		// at Transcript against about 100 ms after it).
+		expect(Math.max(...transcript), `at Transcript: ${transcript.join(', ')} ms`).toBeLessThan(200);
+		expect(Math.max(...boundaries), `at Boundaries: ${boundaries.join(', ')} ms`).toBeLessThan(200);
 	});
 
 	test('Find in the transcript reaches the screen within 30 ms a keystroke', async ({
