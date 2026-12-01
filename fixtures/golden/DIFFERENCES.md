@@ -305,35 +305,35 @@ All five cuts' golden review files (`review_before` and `review_after`: `review_
 
 The guess itself has no differences: on the 15 cases in `common/speakers_cases.json` (made by `tools/capture-golden/speakers_cases.py` with 1.1.1 `core/speakers.py` and numpy 2.4.6), every speaker, every part's exact start and end, and the method are reproduced (`crates/ss-transcript/tests/speakers_golden.rs`), and the three refusals give 1.1.1's message. Fed the same samples in uneven pieces, and told only the range the length is in, the guess is the same.
 
-### 1. Each change is saved at once and can be undone; there is no Save or Cancel: PROPOSED
+### 1. Each change is saved at once and can be undone; there is no Save or Cancel: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** (`ui/speakers_dialog.py`) edits a copy in a dialog and writes it on Save; Cancel discards everything since the dialog opened. Guessing again asks "Guess again?" because it replaces changes not yet saved.
 - **Rebuild** is a side panel. Each change (add or rename a speaker, add, change or remove a part, choose the preacher, a guess) is saved at once, row by row, and is one step on the sermon's undo history, so Undo in the panel or the transcript (Ctrl+Z) reverses it. A guess does not ask first; the panel says that guessing again replaces the speakers and parts and that Undo brings them back, and the message after it says how many speakers were found.
 - **Why:** the package rules: row-level saves, undoable on the sermon's one history; the design's "Undo, not a confirmation".
 - **Stored data:** the same `speakers` and `speaker_turns` rows the importer writes. Each change is logged (`speaker.label`, `speaker.turn`, `speaker.info`) with the row before and after; `speaker.info` holds what the manifest's `speakers` object keeps beside the names and parts (`preacher`, `method`, `experimental`, unknown members), kept in the project's `extra` as before. `overlap` and `verified` stay in each part's `extra`, so a 1.1.1 project writes back to its manifest exactly, and Undo puts it back byte for byte (`crates/ss-store/tests/speakers.rs`). No schema change.
 
-### 2. A new speaker never takes a key in use: PROPOSED
+### 2. A new speaker never takes a key in use: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** (`change_label`) names a new speaker `speaker_<number of speakers + 1>`. After a guess that left a group empty (labels `speaker_1` and `speaker_3`), Add a speaker takes `speaker_3` and renames Speaker 3 instead of adding one.
 - **Rebuild** takes the first free `speaker_<n>` from the number of speakers + 1 (`speaker_4` there).
 - **Why:** adding a speaker must not rename another; its parts would change hands.
 - **Stored data:** none beyond new keys.
 
-### 3. Add a part starts at the playhead: PROPOSED
+### 3. Add a part starts at the playhead: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** adds a part from 0:00 to 0:02 (or to the end of a shorter recording), which the person then retypes.
 - **Rebuild** adds a 2-second part at the playhead (the start of the sermon when nothing has played), moved back to fit inside the recording, and puts focus on its times. Like 1.1.1's Save, a part that overlaps another is marked as talking over, and so is the other part; the rebuild does this for the part being saved and the parts it overlaps, not for every pair in the recording.
 - **Why:** the part is usually wanted where the person is listening; row-level saves touch only the rows a change concerns.
 - **Stored data:** none.
 
-### 4. Parts are shown and written back in time order; times are shown to the tenth of a second: PROPOSED
+### 4. Parts are shown and written back in time order; times are shown to the tenth of a second: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** sorts the parts by start time on Save and shows each time as Python's `str(float)` (`371.40999999999997`).
 - **Rebuild** keeps each part's identity (`speaker_turns.ord`) and reads and writes them ordered by start time, then that identity; the manifest gets them in that order too. Times show as `6:11.4` and are read back from that, `M:SS`, `H:MM:SS` or seconds; a time whose text is not changed keeps its exact value. A guessed part's times are kept as 1.1.1 works them out, so the manifest has `371.40999999999997` where 1.1.1 would.
 - **Why:** plain times; editing one part never renumbers the others.
 - **Stored data:** a 1.1.1 manifest whose parts were not in time order (only by hand-editing; 1.1.1 itself always sorted) would be written back sorted.
 
-### 5. The guess reads the audio as it streams: PROPOSED
+### 5. The guess reads the audio as it streams: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** decodes the whole service into memory (about 230 MB an hour) before guessing, and takes the stretches of speech from the service lines' times as stored.
 - **Rebuild** feeds the guess as FFmpeg decodes `full_service.mp3`, keeping only the part being measured (and the last seconds, whose parts depend on the exact length). The service lines' times are whole milliseconds in the rebuild's store, so for a 1.1.1 project whose lines had times like `371.40999999999997` a stretch can start or end up to half a millisecond differently. The guess runs on its own thread, one at a time, and Stop leaves everything as it was.
@@ -344,34 +344,34 @@ The guess itself has no differences: on the 15 cases in `common/speakers_cases.j
 
 The approved correction of the golden `service-b` sermon (Habakuk → Habakkuk) changes the same two lines, with the same words before and after, as 1.1.1's `transcript_state.applied_rules`, and leaves the lines as `edited/sermon_cues.json` has them (`crates/ss-transcript/tests/vocabulary.rs`). The list file is written byte for byte as 1.1.1's "Export this list…" writes it, and read with every rule of `validate_profile`. The legacy vocabulary tests are ported. The entries below are what differs.
 
-### 1. Add to dictionary goes to a library-wide Added words list: PROPOSED (behaviour decided by the owner, 2026-11-30)
+### 1. Add to dictionary goes to a library-wide Added words list: APPROVED by the owner, 2026-12-01 (behaviour decided by the owner, 2026-11-30)
 
 - **1.1.1** has no Add to dictionary (its spelling check only lists the unknown words). P3-05 first put the word in the sermon's Church names.
 - **Rebuild:** the word goes to Added words, one list for the whole library (new table `added_words`), shown as a fifth list in Names and words and known to every sermon's spelling check. The spelling check also knows every term in any sermon's four lists, as P3-05 built it. Added words is not one of the sermon's lists, so it is not part of the speech-model hint, of a list file (Export this list), or of `job_manifest.json`.
 - **Words added before this change:** when a store from an earlier development build opens, the words in Church names of projects the rebuild made (`origin = 'new'`) move to Added words, once, since Add to dictionary was the only way a word reached those lists. In a project imported from 1.1.1 they cannot be told from imported words, so they stay in Church names.
 - **Stored data:** a new table; a 1.1.1 export never carries Added words.
 
-### 2. Names and words saves each change as it is made: PROPOSED
+### 2. Names and words saves each change as it is made: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** (`ui/vocabulary_dialog.py`) edits a copy in a dialog with Save and Cancel; each list is a box of lines, kept as typed (trimmed) with any repeats.
 - **Rebuild:** a side panel beside the transcript. Adding or removing a word, and changing, adding or removing a correction, saves only that row at once; removing offers Undo in a toast. A list keeps each word once, whatever its capitals. Import a list replaces the sermon's lists and corrections at once and offers Undo (1.1.1 replaced the dialog's contents until Save). As in 1.1.1, an imported list's corrections come in not approved, with the policy set to only suggest and the hint off.
 - **Why:** row-level saves; tools open beside the work; every destructive action can be undone (DESIGN principles 4 and 5).
 - **Stored data:** lists imported from 1.1.1 keep their repeats until a word is changed; the manifest is written from the rows.
 
-### 3. Applied corrections are an undo step, not an `applied_rules` batch: PROPOSED
+### 3. Applied corrections are an undo step, not an `applied_rules` batch: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** (`core/vocabulary.py` `apply_approved`) stores each batch in `transcript_state.applied_rules` with a full copy of the sermon before it, and `reverse_last_batch` puts that copy back while the text's digest is unchanged. Show what would change also lists every past batch.
 - **Rebuild:** Apply approved corrections is one step of the sermon's undo history (kind `corrections`, P3-02 entry 4) that changes only the matched lines and never a time. Undo last corrections reverses it while it is the latest change, and refuses otherwise ("There are later changes…"), which is when 1.1.1's digest would differ; the transcript's own Undo ("Undo corrections") reverses it too. Show what would change lists, for each correction that matches, every line before and after; past batches are in the undo history and Earlier versions instead.
 - **Why:** the change log already keeps every edit for Undo and crash recovery; a second copy of the sermon per batch is not needed (PLAN section 3.4).
 - **Stored data:** a 1.1.1 project's own `applied_rules` stay in its kept `transcript_state` and are written back unchanged, but are not offered for undo. Corrections applied in the rebuild are not written to `applied_rules`.
 
-### 4. A damaged vocabulary does not stop processing; messages are plain: PROPOSED
+### 4. A damaged vocabulary does not stop processing; messages are plain: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** runs `validate_profile` before each recognition (`recognition_options`), so a project whose vocabulary breaks a rule fails to process; its messages are technical ("Vocabulary must be an object").
 - **Rebuild:** a kept policy or hint switch of the wrong kind reads as the default (only suggest, hint off), and processing goes on. An imported list file is checked with every rule of `validate_profile`, with plain messages ("Each list holds up to 1,000 words or names of up to 200 characters.").
 - **Stored data:** none.
 
-### 5. A list is exported only as a `.json` file outside the sermon's and library's folders: PROPOSED
+### 5. A list is exported only as a `.json` file outside the sermon's and library's folders: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** writes the list wherever the person chooses.
 - **Rebuild:** the core refuses a name that does not end in `.json`, and a place inside the sermon's folders or the library's folder ("Save the list as a .json file, somewhere other than the sermon's or the library's folder."), as it does for reports.
@@ -389,7 +389,7 @@ The approved correction of the golden `service-b` sermon (Habakuk → Habakkuk) 
 
 ## P4-01 Text and caption exporters
 
-### 1. sermon.vtt is built from the captions, with WebVTT escaping: PROPOSED
+### 1. sermon.vtt is built from the captions, with WebVTT escaping: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** (`core/publication.py` `text_payloads`) writes `WEBVTT` and a blank line, then the SRT text with every `00:00:00,000`-shaped time changed to use a full stop, including any inside the words. Nothing is escaped.
 - **Rebuild:** the same numbered cues and times, written from the captions; `&`, `<` and `>` in the words become `&amp;`, `&lt;` and `&gt;`, and times inside the words are left alone.
@@ -400,43 +400,43 @@ The long-caption split (by length and line count) is a new option, off by defaul
 
 ## P4-02 Word and PDF
 
-### 1. Characters a document cannot hold are left out instead of failing: PROPOSED
+### 1. Characters a document cannot hold are left out instead of failing: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** refuses to make the document when the text has control characters XML cannot hold.
 - **Rebuild:** those characters (control codes other than tab, line feed and carriage return; U+FFFE; U+FFFF) are left out, and vertical tab and form feed become a space. The stored text is never changed.
 - **Why:** the plan asks for it; one stray character should not stop a publication. **Stored data:** none.
 
-### 2. Each PDF line is written once: PROPOSED
+### 2. Each PDF line is written once: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** draws each page through a clip, so the last line of one page and the first of the next are often also written, hidden, on the neighbouring page; screen readers and text extraction read them twice.
 - **Rebuild:** each line is written once. The golden comparison allows those hidden copies and checks everything else exactly. **Stored data:** none.
 
-### 3. The PDF is tagged (PDF/UA-1) with a title, language and outline: PROPOSED
+### 3. The PDF is tagged (PDF/UA-1) with a title, language and outline: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** writes an untagged Qt PDF.
 - **Rebuild:** PDF/UA-1, with headings and paragraphs tagged, page numbers marked as artifacts, `/Lang` (default `en`), `/Title` shown as the window title, and an outline. veraPDF 1.30 passes all five golden documents.
 - **Why:** accessibility (plan section 4). **Stored data:** none.
 
-### 4. The PDF always uses the bundled DejaVu Sans: PROPOSED
+### 4. The PDF always uses the bundled DejaVu Sans: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** uses the system font through Qt (Segoe UI on Windows; the goldens were captured on Linux with DejaVu Sans), with Qt's fallback fonts for missing characters.
 - **Rebuild:** DejaVu Sans 2.37 is compiled in, so line and page breaks are the same on every machine and match the goldens; on Windows they differ from 1.1.1's Segoe UI layout. A character the font lacks is drawn as a replacement mark, with the real words kept as ActualText for copying and screen readers. Mixed right-to-left text on one line is not reordered.
 - **Why:** the same document on every machine, with no dependence on installed fonts. **Stored data:** none.
 
-### 5. The same content gives the same bytes: PROPOSED
+### 5. The same content gives the same bytes: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** stamps the current time in the PDF and in the Word zip, so their hashes change on every run (marked VOLATILE in the goldens).
 - **Rebuild:** no creation date in the PDF, and a fixed 1980-01-01 date on Word zip entries. **Stored data:** none; P4-04 may later stop marking these hashes as volatile, as a separate change.
 
 ## P4-03 Sound
 
-### 1. sermon.mp3 with podcast loudness: PROPOSED
+### 1. sermon.mp3 with podcast loudness: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** has no MP3.
 - **Rebuild:** a new `sermon.mp3`: levelled to -16 LUFS with a -1 dBTP ceiling (the usual podcast delivery advice), 44.1 kHz, mono, 96 kbit/s constant bit rate, with the recording's own tags not copied. Noise and balance apply when Improve the sound is on; levelling always applies. The ceiling is checked on the decoded MP3 with 1.1.1's 0.1 dB tolerance. The encoder is the bundled FFmpeg's LGPL `libmp3lame`.
 - **Stored data:** none.
 
-### 2. An existing sound file is never replaced: PROPOSED
+### 2. An existing sound file is never replaced: APPROVED by the owner, 2026-12-01
 
 - **1.1.1** runs FFmpeg with `-y`, replacing any file of the same name.
 - **Rebuild:** each file is written under a `.partial` name, checked (length within 25 ms of the cut, true peak under the ceiling) and only then renamed; an existing file is refused.
