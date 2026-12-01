@@ -107,7 +107,7 @@
 		plural,
 		stepLabel
 	} from '#lib/transcript/model.js';
-	import { workspace, workspaceHref } from '#lib/workspace/workspace.svelte.js';
+	import { focusHeading, workspace, workspaceHref } from '#lib/workspace/workspace.svelte.js';
 	import '#lib/transcript/test-hooks.js';
 
 	const id = $derived(page.url.searchParams.get('id') ?? '');
@@ -1044,9 +1044,11 @@
 		}
 	}
 
-	function continueToPublish() {
+	async function continueToPublish() {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in workspaceHref
-		void goto(workspaceHref(id, 'publish'), { reset: false });
+		await goto(workspaceHref(id, 'publish'), { reset: false });
+		// The button is gone with this page: focus goes to the new page's heading.
+		await focusHeading('step-heading');
 	}
 
 	/** For browser tests only: where the caret and the page are. Left out of every other build. */
@@ -1218,7 +1220,9 @@
 				/>
 			</div>
 			<div class="grow"></div>
-			<Button size="sm" variant="primary" onclick={continueToPublish}>Continue to Publish</Button>
+			<Button size="sm" variant="primary" onclick={() => void continueToPublish()}>
+				Continue to Publish
+			</Button>
 		</div>
 
 		{#if findOpen}
