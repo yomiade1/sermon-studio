@@ -16,7 +16,7 @@
 -->
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, preloadCode } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { activity } from '../activity/activity.svelte';
@@ -278,6 +278,16 @@
 			await library.reload();
 			await tick();
 			await commands.appReady('libraryShown');
+			// Fetch the workspace pages' code while the Library sits idle, so the
+			// first sermon opened is as quick as the ones after it (the editor is
+			// the largest piece; PLAN section 8: opening under 200 ms).
+			const warm = () =>
+				void Promise.all([
+					preloadCode('/(app)/workspace/transcript'),
+					preloadCode('/(app)/workspace/boundaries')
+				]).catch(() => {});
+			if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 2000 });
+			else setTimeout(warm, 500);
 		})().catch(fail);
 
 		return () => stops.forEach((stop) => stop());
