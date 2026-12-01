@@ -9,3 +9,7 @@ pub mod text;
 pub mod vtt;
 
 pub use text::{CaptionOptions, CaptionSplit, ExportError, TimedLine};
+
+// P4-02 Word and PDF.
+pub mod docx;
+pub mod pdf;

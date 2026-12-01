@@ -10,14 +10,21 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-# P4-01 text and caption exports.
 ss-core = { path = "../ss-core" }
+# P4-02 Word and PDF: text shaping with the same `read-fonts` as krilla's
+# `skrifa`; krilla's own shaping feature pulls in the unmaintained `rustybuzz`.
+harfrust = "0.8.4"
+krilla = { version = "0.8.2", default-features = false }
+read-fonts = "0.39"
+serde = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+zip = { workspace = true, features = ["deflate-flate2"] }
 
 [dev-dependencies]
-# P4-01: reads the golden cues and paragraphs.
+# Golden comparisons (P4-01, P4-02).
 serde_json = { workspace = true }
+tempfile = { workspace = true }
 
 [lints]
 workspace = true
