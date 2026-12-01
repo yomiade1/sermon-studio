@@ -386,3 +386,58 @@ The approved correction of the golden `service-b` sermon (Habakuk → Habakkuk) 
 - **Rebuild:** there is no way to make a new wording suggestion: no runner, no setting, no command and no button. Wording suggestions already in a project imported from 1.1.1 are still read: Passages to check lists them and a person can still Keep or use them (P3-06), and one already used still reads in the Readable text. The golden review files, which hold such suggestions, are still reproduced.
 - **Why:** a test feature in 1.1.1, needing a large local model; dropped to keep the app small and simple.
 - **Stored data:** none changed. 1.1.1's `transcript_state.polish_proposals` in imported data is kept and written back unchanged, with each suggestion's state as a person leaves it in Passages to check.
+
+## P4-01 Text and caption exporters
+
+### 1. sermon.vtt is built from the captions, with WebVTT escaping: PROPOSED
+
+- **1.1.1** (`core/publication.py` `text_payloads`) writes `WEBVTT` and a blank line, then the SRT text with every `00:00:00,000`-shaped time changed to use a full stop, including any inside the words. Nothing is escaped.
+- **Rebuild:** the same numbered cues and times, written from the captions; `&`, `<` and `>` in the words become `&amp;`, `&lt;` and `&gt;`, and times inside the words are left alone.
+- **Why:** an unescaped `<` starts a tag and a `-->` in the words breaks the caption, so players drop or garble it.
+- **Golden files that differ:** none (no golden caption has these characters). **Stored data:** none; old packages' checksums are not recomputed.
+
+The long-caption split (by length and line count) is a new option, off by default; with it off every text, SRT and VTT file equals the golden bytes (60 files).
+
+## P4-02 Word and PDF
+
+### 1. Characters a document cannot hold are left out instead of failing: PROPOSED
+
+- **1.1.1** refuses to make the document when the text has control characters XML cannot hold.
+- **Rebuild:** those characters (control codes other than tab, line feed and carriage return; U+FFFE; U+FFFF) are left out, and vertical tab and form feed become a space. The stored text is never changed.
+- **Why:** the plan asks for it; one stray character should not stop a publication. **Stored data:** none.
+
+### 2. Each PDF line is written once: PROPOSED
+
+- **1.1.1** draws each page through a clip, so the last line of one page and the first of the next are often also written, hidden, on the neighbouring page; screen readers and text extraction read them twice.
+- **Rebuild:** each line is written once. The golden comparison allows those hidden copies and checks everything else exactly. **Stored data:** none.
+
+### 3. The PDF is tagged (PDF/UA-1) with a title, language and outline: PROPOSED
+
+- **1.1.1** writes an untagged Qt PDF.
+- **Rebuild:** PDF/UA-1, with headings and paragraphs tagged, page numbers marked as artifacts, `/Lang` (default `en`), `/Title` shown as the window title, and an outline. veraPDF 1.30 passes all five golden documents.
+- **Why:** accessibility (plan section 4). **Stored data:** none.
+
+### 4. The PDF always uses the bundled DejaVu Sans: PROPOSED
+
+- **1.1.1** uses the system font through Qt (Segoe UI on Windows; the goldens were captured on Linux with DejaVu Sans), with Qt's fallback fonts for missing characters.
+- **Rebuild:** DejaVu Sans 2.37 is compiled in, so line and page breaks are the same on every machine and match the goldens; on Windows they differ from 1.1.1's Segoe UI layout. A character the font lacks is drawn as a replacement mark, with the real words kept as ActualText for copying and screen readers. Mixed right-to-left text on one line is not reordered.
+- **Why:** the same document on every machine, with no dependence on installed fonts. **Stored data:** none.
+
+### 5. The same content gives the same bytes: PROPOSED
+
+- **1.1.1** stamps the current time in the PDF and in the Word zip, so their hashes change on every run (marked VOLATILE in the goldens).
+- **Rebuild:** no creation date in the PDF, and a fixed 1980-01-01 date on Word zip entries. **Stored data:** none; P4-04 may later stop marking these hashes as volatile, as a separate change.
+
+## P4-03 Sound
+
+### 1. sermon.mp3 with podcast loudness: PROPOSED
+
+- **1.1.1** has no MP3.
+- **Rebuild:** a new `sermon.mp3`: levelled to -16 LUFS with a -1 dBTP ceiling (the usual podcast delivery advice), 44.1 kHz, mono, 96 kbit/s constant bit rate, with the recording's own tags not copied. Noise and balance apply when Improve the sound is on; levelling always applies. The ceiling is checked on the decoded MP3 with 1.1.1's 0.1 dB tolerance. The encoder is the bundled FFmpeg's LGPL `libmp3lame`.
+- **Stored data:** none.
+
+### 2. An existing sound file is never replaced: PROPOSED
+
+- **1.1.1** runs FFmpeg with `-y`, replacing any file of the same name.
+- **Rebuild:** each file is written under a `.partial` name, checked (length within 25 ms of the cut, true peak under the ceiling) and only then renamed; an existing file is refused.
+- **Why:** a publication package is never overwritten. **Stored data:** none. The `sermon.wav` and `untreated.wav` of three golden packages are equal byte for byte, as are their manifest entries.

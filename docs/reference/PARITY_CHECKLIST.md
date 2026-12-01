@@ -94,8 +94,8 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 - [ ] Folder name; Save in; Preview tree with content preview; error summary
 - [ ] Create the files (cancellable); Files created sheet (package reference, Show in folder, Back to recordings)
 - [ ] Saved choices (save/load preset JSON)
-- [ ] Document options: text version, Letter/A4, 11/12/14 pt, timestamps
-- [ ] Improve the sound: master, noise, balance, LUFS, dBTP, 48/44.1 kHz, stereo/mono, Compare before and after
+- [ ] Document options: text version, Letter/A4, 11/12/14 pt, timestamps — partly: core **kept** (P4-02); Publish page controls come with P4-05
+- [ ] Improve the sound: master, noise, balance, LUFS, dBTP, 48/44.1 kHz, stereo/mono, Compare before and after — partly: core **kept** with golden-equal audio (P4-03); Publish page controls come with P4-05
 - [ ] Credits and permissions
 - [ ] Recreate basic files
 
@@ -144,9 +144,9 @@ Source: a read of `sermon_studio/ui`, the help topics and the docs on 28 Novembe
 - [x] Canonical JSON and SHA-256 fingerprints reproduced byte for byte — **kept** (P1-04: 216 of 216 golden fingerprints; P2-05: every golden receipt fingerprint)
 - [x] Recovery drafts replayed at first start — **kept** (P1-05, at import)
 - [x] Project folder layout, file names and stage receipts honoured — **kept** (P1-05, P2-02, P2-05): 1.1.1 receipts and finished chunks are honoured; new folders are named as 1.1.1 names them; **changed on purpose**: continued 1.1.1 projects get a new work folder beside the old one (owner, 2026-11-30)
-- [ ] Text, SRT, VTT, package and backup formats unchanged; old packages still verify
+- [ ] Text, SRT, VTT, package and backup formats unchanged; old packages still verify — partly: text, SRT and VTT equal all 60 golden files (P4-01); packages (P4-04) and backups (P4-08) to come
 - [ ] Never writes to the original recording — partly, tested so far in the FFmpeg helper (P2-01), import (P2-08), the pipeline (P2-05) and relinking (P2-06); exports come in Phase 4
 - [ ] Never replaces text a person edited — partly, tested in the pipeline and job results (P2-05, P2-06); the editor comes in Phase 3
 - [x] Recognition never goes online — **kept**, tested with a seccomp filter that kills the process on any socket during recognition (P2-03, Linux)
-- [ ] The words as first recognised are always kept — partly: chunk records and `heard_text` keep them (P2-05, P2-06); the editor side comes in Phase 3
+- [ ] The words as first recognised are always kept — partly: chunk records and `heard_text` keep them (P2-05, P2-06); the editor side comes in Phase 3; recognized.txt writes the heard words, never a correction (P4-01)
 - [ ] A package is never overwritten

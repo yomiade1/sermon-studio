@@ -73,9 +73,9 @@ Updated by the orchestrator when a package changes state. States: not started, i
 
 | Package | State | Pull request | Notes |
 | --- | --- | --- | --- |
-| P4-01 Text and caption exporters | in progress | | |
-| P4-02 Word and PDF | in progress | | |
-| P4-03 Sound | in progress | | |
+| P4-01 Text and caption exporters | done | | Easy to read, word for word, as heard, timestamped, SRT and VTT equal 60 golden files byte for byte; long-caption split is an option, off by default. Takes plain timed lines (ss-publish may not depend on ss-transcript); P4-04 passes the cut's `human_edited` for the verbatim file. One PROPOSED difference (VTT escaping) |
+| P4-02 Word and PDF | done | | Word parts equal the golden files byte for byte; PDF lines, page breaks and footers equal the golden text on all five documents. Tagged PDF/UA-1 with krilla (veraPDF passes, by hand; not in CI); DejaVu Sans bundled. New dependencies: krilla, harfrust, read-fonts (all MIT or Apache-2.0). Five PROPOSED differences |
+| P4-03 Sound | done | | 1.1.1's filters kept: `sermon.wav` and `untreated.wav` equal the golden hashes on three packages. Lengths within 25 ms on multi-track and offset-start recordings; cancel 0–37 ms, nothing left behind. New `sermon.mp3` with the bundled `libmp3lame`. Each output renders separately (shared passes could come later). Two PROPOSED differences |
 | P4-04 Packages | not started | | After P4-01 to P4-03 |
 | P4-05 Publish page | not started | | After P4-04 |
 | P4-06 WordPress | not started | | After P4-04 |
