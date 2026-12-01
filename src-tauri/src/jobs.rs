@@ -764,4 +764,4 @@ pub async fn job_list(jobs: State<'_, Jobs>) -> Result<JobList, LibraryError> {
 pub(crate) mod tests;
 
 #[cfg(test)]
-mod gate;
+pub(crate) mod gate;
