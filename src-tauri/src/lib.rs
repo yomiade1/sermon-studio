@@ -31,6 +31,8 @@ mod navigation;
 mod panic;
 pub mod passages;
 pub mod peaks;
+#[cfg(test)]
+mod phase3;
 pub mod protocol_media;
 pub mod sermon;
 pub mod settings;

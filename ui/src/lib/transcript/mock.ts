@@ -9,6 +9,8 @@
  * eighteen is unsure; every 40th line has "recieve" in it, which the
  * spelling check does not know. One 1.1.1 version ("Checked once") and the
  * hand-shaped Readable text are kept, as an imported sermon has them.
+ * `?mockFixture=service90` gives the Phase 3 gate's fixture instead: the
+ * same 1,500 lines, timed to fill the sermon of a 90-minute service.
  *
  * Saves, Undo and Redo, Replace all, versions and spelling behave as the
  * core's do. Tests reach it as `window.__ssMock.transcript`: `edits` lists
@@ -35,6 +37,7 @@ import type {
 import { NOT_MINE } from '../activity/mock';
 import type { CuesHost } from '../cues/fake';
 import { clockMs, findIn, spokenMs } from './model';
+import { FIXTURE, SERVICE90, type FixtureCue } from '../testing/service90';
 
 export interface TranscriptMockControl {
 	/** Every save, in the order it arrived. */
@@ -148,7 +151,12 @@ interface Line {
 	edited: boolean;
 }
 
-function makeLines(count: number): Line[] {
+/**
+ * `count` made-up lines. With `spanMs`, every time is scaled so the lines
+ * fill that much of the sermon, as the Phase 3 gate's fixture needs
+ * (`lib/testing/service90.ts`); the words stay the same.
+ */
+function makeLines(count: number, spanMs?: number): Line[] {
 	const r = rng(7);
 	const pick = <T>(list: readonly T[]) => list[Math.floor(r() * list.length)];
 	const lines: Line[] = [];
@@ -168,7 +176,36 @@ function makeLines(count: number): Line[] {
 		lines.push({ id: 1000 + i, start, end: t, text, heard: text, heardWords, edited: false });
 		t += 200 + Math.floor(r() * 400);
 	}
+	if (spanMs === undefined) return lines;
+	const f = spanMs / t;
+	const at = (ms: number) => Math.round(ms * f);
+	for (const l of lines) {
+		l.start = at(l.start);
+		l.end = at(l.end);
+		for (const w of l.heardWords) w.start = at(w.start);
+	}
 	return lines;
+}
+
+/**
+ * The Phase 3 gate's sermon (`lib/testing/service90.ts`): 1,500 lines that
+ * fill 26:00 to 74:00 of the 90-minute service, each word with its times
+ * (a word ends where the next starts, the last where its line ends). Times
+ * count from the sermon's start. The Rust gate tests read the same lines
+ * from `fixtures/synthetic/service-90/sermon.json`.
+ */
+export function fixtureCues(): FixtureCue[] {
+	return makeLines(SERVICE90.cues, SERVICE90.sermonEndMs - SERVICE90.sermonStartMs).map((l) => ({
+		startMs: l.start,
+		endMs: l.end,
+		text: l.text,
+		words: l.heardWords.map((w, i) => ({
+			startMs: w.start,
+			endMs: l.heardWords[i + 1]?.start ?? l.end,
+			text: w.text,
+			unsure: w.unsure
+		}))
+	}));
 }
 
 /** Word places in `text` (UTF-16), as `str.split()` finds them. */
@@ -274,7 +311,11 @@ function wordDiff(a: string, b: string): LineDiffView['pieces'] {
 }
 
 export function transcriptMock(params: URLSearchParams) {
-	const lines = makeLines(Number(params.get('mockCues') ?? 1500));
+	// `?mockFixture=service90`: the gate's 90-minute service, 1,500 lines in its sermon.
+	const lines =
+		params.get('mockFixture') === FIXTURE
+			? makeLines(SERVICE90.cues, SERVICE90.sermonEndMs - SERVICE90.sermonStartMs)
+			: makeLines(Number(params.get('mockCues') ?? 1500));
 	const original = new Map(lines.map((l) => [l.id, l.text]));
 	const byId = new Map(lines.map((l) => [l.id, l]));
 	const steps: Step[] = [];

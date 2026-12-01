@@ -219,6 +219,10 @@ jobs:
           cargo nextest run -p ss-app --cargo-profile startup --locked --no-capture -E 'test(/^jobs::gate::/)'
           cargo nextest run -p ss-pipeline --test process_kill --locked --no-capture
 
+      - name: Phase 3 gate budgets, optimised (90-minute service with 1,500 lines)
+        # The Tests step above runs them unoptimised, where opening gets headroom.
+        run: cargo nextest run -p ss-app --cargo-profile startup --locked --no-capture -E 'test(/^phase3::budgets::/)'
+
       - name: Check the generated bindings are committed
         # The bindings_are_generated test above rewrites ui/src/lib/bindings.ts.
         run: git diff --exit-code -- ui/src/lib/bindings.ts

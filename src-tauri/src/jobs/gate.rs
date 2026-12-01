@@ -107,7 +107,7 @@ fn vocabulary() -> Vec<String> {
 
 /// A library of 1,000 synthetic sermons, each with a transcript of
 /// `lines` lines of 14 words.
-fn big_library(path: &Path, lines: usize) {
+pub(crate) fn big_library(path: &Path, lines: usize) {
     crate::testing::make_library(path, 1_000).unwrap();
     let vocab = vocabulary();
     let mut conn = rusqlite::Connection::open(path).unwrap();
