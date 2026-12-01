@@ -8,6 +8,10 @@
 //! - [`decode`]: the working audio, `full_service.mp3`, its peaks and the
 //!   original's SHA-256 in one streaming pass, and samples for the speech
 //!   engine (P2-02).
+//! - [`master`]: the sermon's sound for a package: `sermon.wav`,
+//!   `untreated.wav` and the podcast `sermon.mp3`, cut from the original on
+//!   the pinned stream and timeline, optionally improved, and Compare before
+//!   and after (P4-03).
 //! - [`peaks`]: waveform peaks at several zoom levels, and 1.1.1's
 //!   `waveform_peaks.npy`.
 //! - [`hash`]: file checksums and the hash-cache interface.
@@ -16,6 +20,7 @@
 pub mod decode;
 pub mod ffmpeg;
 pub mod hash;
+pub mod master;
 pub mod peaks;
 
 pub use decode::{SampleSink, WorkingAudio, WorkingAudioPaths};
